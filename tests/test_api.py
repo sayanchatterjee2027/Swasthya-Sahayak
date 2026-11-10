@@ -1,0 +1,280 @@
+from .conftest import API, login, register_patient, register_worker
+
+PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
+
+
+# ---------- auth & users ----------
+def test_register_and_login_patient(client):
+    r = register_patient(client, profile={"gender": "female", "blood_group": "O+", "date_of_birth": "1990-05-01"})
+    assert r.status_code == 201, r.text
+    data = r.json()
+    assert data["role"] == "patient"
+    assert data["preferred_language"] == "bn"
+    assert data["patient_profile"]["blood_group"] == "O+"
+    assert "password" not in data and "hashed_password" not in data
+
+    h = login(client, "9876543210")
+    me = client.get(f"{API}/auth/me", headers=h).json()
+    assert me["full_name"] == "Rina Das"
+
+
+def test_login_with_email(client):
+    register_patient(client, email="Rina@Example.com")
+    h = login(client, "rina@example.com")
+    assert client.get(f"{API}/users/me", headers=h).status_code == 200
+
+
+def test_duplicate_phone_rejected(client):
+    assert register_patient(client).status_code == 201
+    assert register_patient(client).status_code == 409
+
+
+def test_validation_errors(client):
+    assert register_patient(client, phone="123").status_code == 422
+    assert register_patient(client, phone="9876500000", lang="xx").status_code == 422
+    r = client.post(f"{API}/auth/register/patient",
+                    json={"full_name": "A B", "phone": "9876500001", "password": "short"})
+    assert r.status_code == 422
+
+
+def test_wrong_password_and_no_token(client):
+    register_patient(client)
+    r = client.post(f"{API}/auth/login", data={"username": "9876543210", "password": "nope-nope"})
+    assert r.status_code == 401
+    assert client.get(f"{API}/users/me").status_code == 401
+
+
+def test_language_preference(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    r = client.put(f"{API}/users/me/language", json={"preferred_language": "hi"}, headers=h)
+    assert r.status_code == 200 and r.json()["preferred_language"] == "hi"
+    assert client.put(f"{API}/users/me/language", json={"preferred_language": "zz"}, headers=h).status_code == 422
+    assert any(l["code"] == "bn" for l in client.get(f"{API}/languages").json())
+
+
+def test_profile_update(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    r = client.put(f"{API}/patients/me/profile",
+                   json={"village": "Shrirampur", "district": "Hooghly", "state": "West Bengal",
+                         "caregiver_name": "Mita", "caregiver_phone": "9000011111"}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["district"] == "Hooghly"
+    assert client.get(f"{API}/patients/me/profile", headers=h).json()["caregiver_name"] == "Mita"
+
+
+def test_worker_registration_and_admin_verification(client):
+    r = register_worker(client)
+    assert r.status_code == 201, r.text
+    assert r.json()["worker_profile"]["is_verified"] is False
+    assert r.json()["worker_profile"]["languages_spoken"] == ["bn", "hi"]
+    worker_id = r.json()["id"]
+
+    admin = login(client, "9000000000", "AdminPass123")
+    v = client.patch(f"{API}/admin/workers/{worker_id}/verify", headers=admin)
+    assert v.status_code == 200 and v.json()["is_verified"] is True
+    assert client.get(f"{API}/admin/stats", headers=admin).json()["users"]["healthcare_workers"] == 1
+
+    # non-admin cannot use admin endpoints
+    wh = login(client, "9123456780")
+    assert client.get(f"{API}/admin/stats", headers=wh).status_code == 403
+
+
+# ---------- prescriptions & access control ----------
+def _rx_body(**extra):
+    return {
+        "doctor_name": "Dr. Sen",
+        "diagnosis": "Fever",
+        "items": [
+            {"medicine_name": "Paracetamol", "dosage": "500 mg", "frequency": "3 times a day",
+             "duration_days": 5, "timing": "after food"},
+            {"medicine_name": "ORS", "frequency": "as needed"},
+        ],
+        **extra,
+    }
+
+
+def test_prescription_crud_for_patient(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    r = client.post(f"{API}/prescriptions", json=_rx_body(), headers=h)
+    assert r.status_code == 201, r.text
+    rx = r.json()
+    assert len(rx["items"]) == 2
+
+    assert len(client.get(f"{API}/prescriptions", headers=h).json()) == 1
+
+    u = client.put(f"{API}/prescriptions/{rx['id']}",
+                   json={"notes": "Rest", "items": [{"medicine_name": "Cetirizine"}]}, headers=h)
+    assert u.status_code == 200
+    assert [i["medicine_name"] for i in u.json()["items"]] == ["Cetirizine"]
+    assert u.json()["diagnosis"] == "Fever"  # untouched
+
+    assert client.delete(f"{API}/prescriptions/{rx['id']}", headers=h).status_code == 204
+    assert client.get(f"{API}/prescriptions/{rx['id']}", headers=h).status_code == 404
+
+
+def test_patients_cannot_see_each_others_records(client):
+    a = register_patient(client, phone="9876543210").json()
+    register_patient(client, phone="9876543211", name="Other Patient")
+    ha, hb = login(client, "9876543210"), login(client, "9876543211")
+    rx = client.post(f"{API}/prescriptions", json=_rx_body(), headers=ha).json()
+
+    assert client.get(f"{API}/prescriptions/{rx['id']}", headers=hb).status_code == 403
+    assert client.get(f"{API}/prescriptions", params={"patient_id": a["id"]}, headers=hb).status_code == 403
+    assert client.get(f"{API}/patients/{a['id']}", headers=hb).status_code == 403
+
+
+def test_worker_access_requires_assignment(client):
+    p = register_patient(client).json()
+    register_worker(client)
+    hw = login(client, "9123456780")
+    hp = login(client, "9876543210")
+
+    # not assigned yet -> blocked
+    body = _rx_body(patient_id=p["id"])
+    assert client.post(f"{API}/prescriptions", json=body, headers=hw).status_code == 403
+
+    assert client.post(f"{API}/workers/me/patients/{p['id']}", headers=hw).status_code == 201
+    assert client.post(f"{API}/workers/me/patients/{p['id']}", headers=hw).status_code == 409
+    r = client.post(f"{API}/prescriptions", json=body, headers=hw)
+    assert r.status_code == 201, r.text
+    assert r.json()["patient_id"] == p["id"]
+
+    # patient sees what the worker recorded
+    assert len(client.get(f"{API}/prescriptions", headers=hp).json()) == 1
+    assert [x["id"] for x in client.get(f"{API}/workers/me/patients", headers=hw).json()] == [p["id"]]
+
+    # worker must name the patient
+    assert client.post(f"{API}/prescriptions", json=_rx_body(), headers=hw).status_code == 400
+
+    # un-assign removes access
+    assert client.delete(f"{API}/workers/me/patients/{p['id']}", headers=hw).status_code == 204
+    assert client.get(f"{API}/prescriptions", params={"patient_id": p["id"]}, headers=hw).status_code == 403
+
+
+# ---------- discharge summaries & reports ----------
+def test_discharge_summary(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    body = {"hospital_name": "District Hospital", "admission_date": "2026-10-01", "discharge_date": "2026-10-05",
+            "diagnosis": "Typhoid", "follow_up_instructions": "Review in 1 week", "follow_up_date": "2026-10-12"}
+    r = client.post(f"{API}/discharge-summaries", json=body, headers=h)
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+    assert client.get(f"{API}/discharge-summaries/{sid}", headers=h).json()["diagnosis"] == "Typhoid"
+
+    bad = {**body, "discharge_date": "2026-09-01"}
+    assert client.post(f"{API}/discharge-summaries", json=bad, headers=h).status_code == 422
+
+    assert client.put(f"{API}/discharge-summaries/{sid}", json={"discharge_date": "2026-09-01"},
+                      headers=h).status_code == 422
+
+
+def test_medical_reports(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    for t, title in (("Blood Test", "CBC"), ("X-Ray", "Chest X-Ray")):
+        assert client.post(f"{API}/medical-reports", json={"report_type": t, "title": title}, headers=h).status_code == 201
+    assert len(client.get(f"{API}/medical-reports", headers=h).json()) == 2
+    only = client.get(f"{API}/medical-reports", params={"report_type": "x-ray"}, headers=h).json()
+    assert len(only) == 1 and only[0]["title"] == "Chest X-Ray"
+
+
+# ---------- documents ----------
+def test_document_upload_download_delete(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+
+    r = client.post(f"{API}/documents", headers=h, data={"document_type": "prescription", "description": "Scan"},
+                    files={"file": ("rx.pdf", PDF, "application/pdf")})
+    assert r.status_code == 201, r.text
+    doc = r.json()
+    assert doc["size_bytes"] == len(PDF) and "stored_filename" not in doc
+
+    d = client.get(f"{API}/documents/{doc['id']}/download", headers=h)
+    assert d.status_code == 200 and d.content == PDF
+
+    # link the document to a prescription, then delete the document
+    rx = client.post(f"{API}/prescriptions", json=_rx_body(document_id=doc["id"]), headers=h).json()
+    assert rx["document_id"] == doc["id"]
+    assert client.delete(f"{API}/documents/{doc['id']}", headers=h).status_code == 204
+    assert client.get(f"{API}/prescriptions/{rx['id']}", headers=h).json()["document_id"] is None
+    assert client.get(f"{API}/documents/{doc['id']}", headers=h).status_code == 404
+
+
+def test_document_upload_rules(client):
+    register_patient(client, phone="9876543210")
+    register_patient(client, phone="9876543211", name="Other")
+    h, ho = login(client, "9876543210"), login(client, "9876543211")
+
+    bad_ext = client.post(f"{API}/documents", headers=h, files={"file": ("virus.exe", b"MZ....", "application/octet-stream")})
+    assert bad_ext.status_code == 400
+    fake_pdf = client.post(f"{API}/documents", headers=h, files={"file": ("fake.pdf", b"not a pdf at all", "application/pdf")})
+    assert fake_pdf.status_code == 400
+    empty = client.post(f"{API}/documents", headers=h, files={"file": ("e.pdf", b"", "application/pdf")})
+    assert empty.status_code == 400
+
+    doc = client.post(f"{API}/documents", headers=h, files={"file": ("a.pdf", PDF, "application/pdf")}).json()
+    assert client.get(f"{API}/documents/{doc['id']}/download", headers=ho).status_code == 403
+
+    # cannot link someone else's document to my prescription
+    r = client.post(f"{API}/prescriptions", json=_rx_body(document_id=doc["id"]), headers=ho)
+    assert r.status_code == 400
+
+
+# ---------- history ----------
+def test_history_and_timeline(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    e = client.post(f"{API}/history/entries",
+                    json={"entry_type": "allergy", "title": "Penicillin allergy", "event_date": "2020-01-01"}, headers=h)
+    assert e.status_code == 201, e.text
+    client.post(f"{API}/prescriptions", json=_rx_body(prescribed_date="2026-10-01"), headers=h)
+    client.post(f"{API}/medical-reports", json={"report_type": "Blood Test", "title": "CBC", "report_date": "2026-10-02"}, headers=h)
+
+    tl = client.get(f"{API}/history/timeline", headers=h).json()
+    kinds = [i["kind"] for i in tl]
+    assert set(kinds) == {"history", "prescription", "medical_report"}
+    assert kinds[-1] == "history"  # oldest last
+    assert tl[0]["date"] >= tl[1]["date"]
+
+    assert client.get(f"{API}/history/entries", params={"entry_type": "allergy"}, headers=h).json()[0]["title"] == "Penicillin allergy"
+    assert client.post(f"{API}/history/entries", json={"entry_type": "bogus", "title": "x"}, headers=h).status_code == 422
+
+
+# ---------- content repository ----------
+def test_content_repository(client):
+    register_patient(client)
+    register_worker(client)
+    hp, hw = login(client, "9876543210"), login(client, "9123456780")
+    admin = login(client, "9000000000", "AdminPass123")
+
+    body = {"title": "Handwashing basics", "body": "Wash hands with soap for 20 seconds.",
+            "category": "preventive", "language": "en", "tags": ["hygiene", "prevention"]}
+    # patients cannot publish content
+    assert client.post(f"{API}/content", json=body, headers=hp).status_code == 403
+    r = client.post(f"{API}/content", json=body, headers=hw)
+    assert r.status_code == 201, r.text
+    cid = r.json()["id"]
+    assert r.json()["tags"] == ["hygiene", "prevention"]
+
+    client.post(f"{API}/content", json={**body, "title": "হাত ধোয়া", "language": "bn", "is_published": False}, headers=hw)
+
+    # patients only see published items; filters work
+    assert len(client.get(f"{API}/content", headers=hp).json()) == 1
+    assert len(client.get(f"{API}/content", headers=hw).json()) == 2
+    assert len(client.get(f"{API}/content", params={"language": "bn"}, headers=hw).json()) == 1
+    assert len(client.get(f"{API}/content", params={"q": "soap", "category": "preventive"}, headers=hp).json()) == 1
+
+    # only author/admin may edit
+    register_worker(client, phone="9123456781", name="Other Worker")
+    other = login(client, "9123456781")
+    assert client.put(f"{API}/content/{cid}", json={"title": "Hacked"}, headers=other).status_code == 403
+    assert client.put(f"{API}/content/{cid}", json={"title": "Handwashing 101"}, headers=admin).json()["title"] == "Handwashing 101"
+    assert client.delete(f"{API}/content/{cid}", headers=hw).status_code == 204
+
+
+def test_health_endpoint(client):
+    assert client.get("/health").json() == {"status": "ok"}

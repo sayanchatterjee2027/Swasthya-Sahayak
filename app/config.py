@@ -1,0 +1,33 @@
+from functools import lru_cache
+from typing import Optional
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    PROJECT_NAME: str = "AI-Driven Healthcare Assistance Platform"
+    API_PREFIX: str = "/api/v1"
+
+    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/healthcare"
+
+    SECRET_KEY: str = "change-me-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
+
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_MB: int = 10
+
+    FIRST_ADMIN_PHONE: Optional[str] = None
+    FIRST_ADMIN_EMAIL: Optional[str] = None
+    FIRST_ADMIN_PASSWORD: Optional[str] = None
+    FIRST_ADMIN_NAME: str = "System Admin"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

@@ -1,0 +1,207 @@
+from datetime import date, datetime, timezone
+from typing import List, Optional
+
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    email: Mapped[Optional[str]] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    hashed_password: Mapped[str] = mapped_column(String(255))
+    full_name: Mapped[str] = mapped_column(String(150))
+    role: Mapped[str] = mapped_column(String(30), index=True)
+    preferred_language: Mapped[str] = mapped_column(String(5), default="en")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    patient_profile: Mapped[Optional["PatientProfile"]] = relationship(
+        back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
+    worker_profile: Mapped[Optional["WorkerProfile"]] = relationship(
+        back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class PatientProfile(Base):
+    __tablename__ = "patient_profiles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    date_of_birth: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    gender: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    blood_group: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
+    address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    village: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    district: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    state: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    pin_code: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    allergies: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    chronic_conditions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    emergency_contact_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    emergency_contact_phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    caregiver_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    caregiver_phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="patient_profile")
+
+
+class WorkerProfile(Base):
+    __tablename__ = "worker_profiles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    worker_type: Mapped[str] = mapped_column(String(20), default="other")
+    registration_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    facility_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    village: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    district: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    state: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    languages_spoken: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)  # "bn,hi,en"
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    user: Mapped[User] = relationship(back_populates="worker_profile")
+
+
+class PatientWorkerLink(Base):
+    """Which healthcare workers are responsible for which patients."""
+
+    __tablename__ = "patient_worker_links"
+    __table_args__ = (UniqueConstraint("patient_id", "worker_id", name="uq_patient_worker"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    worker_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    uploaded_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    document_type: Mapped[str] = mapped_column(String(30), default="other", index=True)
+    original_filename: Mapped[str] = mapped_column(String(255))
+    stored_filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Prescription(Base):
+    __tablename__ = "prescriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    recorded_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"), nullable=True)
+    doctor_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    hospital_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    prescribed_date: Mapped[date] = mapped_column(Date, default=date.today)
+    diagnosis: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    original_language: Mapped[str] = mapped_column(String(5), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    items: Mapped[List["PrescriptionItem"]] = relationship(
+        back_populates="prescription", cascade="all, delete-orphan", order_by="PrescriptionItem.id"
+    )
+
+
+class PrescriptionItem(Base):
+    __tablename__ = "prescription_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    prescription_id: Mapped[int] = mapped_column(ForeignKey("prescriptions.id", ondelete="CASCADE"), index=True)
+    medicine_name: Mapped[str] = mapped_column(String(200))
+    dosage: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)       # e.g. "500 mg"
+    frequency: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)    # e.g. "twice a day"
+    duration_days: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    timing: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)       # e.g. "after food"
+    instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    prescription: Mapped[Prescription] = relationship(back_populates="items")
+
+
+class DischargeSummary(Base):
+    __tablename__ = "discharge_summaries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    recorded_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"), nullable=True)
+    hospital_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    doctor_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    admission_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    discharge_date: Mapped[date] = mapped_column(Date, default=date.today)
+    diagnosis: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    treatment_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    medications_on_discharge: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    follow_up_instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    follow_up_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    original_language: Mapped[str] = mapped_column(String(5), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class MedicalReport(Base):
+    __tablename__ = "medical_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    recorded_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"), nullable=True)
+    report_type: Mapped[str] = mapped_column(String(100))  # blood test, x-ray, ultrasound ...
+    title: Mapped[str] = mapped_column(String(200))
+    report_date: Mapped[date] = mapped_column(Date, default=date.today)
+    lab_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    findings: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    original_language: Mapped[str] = mapped_column(String(5), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class HealthContent(Base):
+    """Healthcare content repository: FAQs, awareness articles, first aid guides..."""
+
+    __tablename__ = "health_content"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    title: Mapped[str] = mapped_column(String(250))
+    body: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(30), index=True, default="general")
+    language: Mapped[str] = mapped_column(String(5), index=True, default="en")
+    tags: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)  # comma separated
+    is_published: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class HistoryEntry(Base):
+    """Free-form entries in a patient's medical history (conditions, surgeries, allergies...)."""
+
+    __tablename__ = "history_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    recorded_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    entry_type: Mapped[str] = mapped_column(String(30), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    event_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
