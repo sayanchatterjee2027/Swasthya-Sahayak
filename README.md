@@ -1,70 +1,128 @@
-# AI-Driven Healthcare Assistance Platform for Rural Communities
-## Milestone 1 - Patient & Healthcare Information Management System (Weeks 1-2)
+# Swasthya Sahayak
+### AI-Driven Healthcare Assistance Platform for Rural Communities with Multilingual Medical Communication Support
 
-FastAPI + PostgreSQL backend: user management, healthcare information repository,
-document management and patient history, with JWT authentication and role-based access.
+Patients in rural areas often cannot understand prescriptions, discharge summaries and reports because of language barriers. Swasthya Sahayak stores their health records securely and explains them in simple words in their own language.
 
-## Requirement coverage
+| Milestone | Scope | Status |
+|---|---|---|
+| 1 (Weeks 1-2) | Patient and healthcare information management system | Done |
+| 2 (Weeks 3-4) | Medical language translation and simplification engine (with OCR, NLP, symptom guide, knowledge base) | Done, see the limits below |
+| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | Planned |
+| 4 (Weeks 7-8) | Mobile apps, testing, deployment | Planned |
 
-| Project requirement | Where it is implemented |
-|---|---|
-| Patient registration | `POST /auth/register/patient` |
-| Healthcare worker registration | `POST /auth/register/healthcare-worker` (admin verifies via `PATCH /admin/workers/{id}/verify`) |
-| Profile management | `GET/PUT /patients/me/profile`, `GET/PUT /workers/me/profile`, `PUT /users/me` |
-| Language preference configuration | `GET /languages`, `PUT /users/me/language` (also set at registration) |
-| Prescription management | `/prescriptions` (CRUD, with medicine line-items) |
-| Discharge summary upload | `/discharge-summaries` (CRUD) + `/documents` for the scanned file |
-| Medical report management | `/medical-reports` (CRUD, filter by type) |
-| Healthcare content repository | `/content` (CRUD, filter by category/language/search; draft vs published) |
-| Upload medical documents | `POST /documents` (PDF/JPG/PNG/WEBP, size + magic-byte checks) |
-| Store healthcare records | PostgreSQL tables (see `docs/schema.sql`) + `uploads/<patient_id>/` for files |
-| Patient history management | `/history/entries` + combined `GET /history/timeline` |
-| FastAPI setup | `app/main.py`, routers in `app/routers/` |
-| PostgreSQL database design | `app/models.py`, `docs/schema.sql`, ER diagram below |
-| Authentication & authorization | JWT (`app/security.py`), roles + per-patient access rules (`app/deps.py`) |
-| REST API development | Interactive docs at `/docs` (Swagger) and `/redoc` |
+## Technology
+Python 3.12+, FastAPI, SQLAlchemy 2, PostgreSQL (SQLite for local demos and tests), JWT authentication with bcrypt, Pydantic, pytest, Docker. The web app is a single HTML page served by the backend. AI features use the OpenAI API when a key is configured and an offline demo mode otherwise.
 
 ## Run it
 
-### Option A - Docker (API + PostgreSQL)
+### Local
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # Mac/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+Create a `.env` file (copy `.env.example`):
+```
+DATABASE_URL=sqlite:///./demo.db
+SECRET_KEY=change-this-to-a-long-random-string
+FIRST_ADMIN_PHONE=9000000000
+FIRST_ADMIN_EMAIL=admin@example.com
+FIRST_ADMIN_PASSWORD=choose-a-strong-password
+# Optional: AI features (Milestone 2). Leave the key empty to use the offline demo mode.
+AI_PROVIDER=auto
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+```
+Start the server:
+```bash
+uvicorn app.main:app --reload
+```
+- Web app: http://localhost:8000/app/
+- API documentation (Swagger): http://localhost:8000/docs
+
+Tables are created automatically at startup, and the first admin is created from the `FIRST_ADMIN_*` settings. To start with a clean database, stop the server and delete `demo.db`.
+
+### Docker (API + PostgreSQL)
 ```bash
 docker compose up --build
 ```
-API: http://localhost:8000 - Swagger UI: http://localhost:8000/docs
-A first admin is created from the `FIRST_ADMIN_*` settings (default phone `9000000000`, password `ChangeMe123` - change it).
+The `Dockerfile` must copy the web app folder (`COPY frontend ./frontend`). Pass the AI settings as environment variables in `docker-compose.yml` if you want AI mode. Docker has not been tested with the Milestone 2 changes yet.
 
-### Option B - local
-```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env                                    # edit DATABASE_URL / SECRET_KEY
-createdb healthcare                                     # or create the DB in pgAdmin
-uvicorn app.main:app --reload
-```
-Tables are created automatically at startup.
-
-### Run the tests (uses SQLite, no PostgreSQL needed)
+### Tests
 ```bash
 pytest -v
 ```
+26 tests use SQLite and never call the real AI service.
 
-## Quick walkthrough (Swagger at /docs)
-1. `POST /auth/register/patient` - e.g. phone `9876543210`, `preferred_language: "bn"`.
-2. Click **Authorize** (top right) and log in with phone (or email) + password.
-3. `POST /documents` - upload a prescription PDF/photo.
-4. `POST /prescriptions` - add the medicines (name, dosage, frequency, timing).
-5. `GET /history/timeline` - see everything in one chronological view.
+## Users and access
+Phone number is the main login (email is optional), because many rural patients have no email.
 
-## Roles and access rules
 | Role | Can do |
 |---|---|
-| **patient** | Manage only their own profile, records, documents, history. Read published content. |
-| **healthcare_worker** | Add patients to their care list (`POST /workers/me/patients/{id}`); then read/create/edit those patients' records. Create and edit own health content. |
-| **admin** | Everything: list/deactivate users, verify workers, assign patients to workers, edit any content, `GET /admin/stats`. |
+| Patient | Manage their own profile, records, documents and history. Use the AI explanations and the symptom guide. |
+| Health worker | Add patients to their care list, then read and add records for those patients. Publish health content. |
+| Admin | Everything above for any patient, plus: add new admins, delete users, activate or deactivate accounts, verify health workers, view statistics, and load the starter health content. |
 
-Login identifier is **phone number or email** - rural patients often have no email, so email is optional.
+There is no public admin sign-up. A logged-in admin creates other admins from **Users**.
 
-## ER diagram
+## Milestone 1: Patient and healthcare information management
+| Requirement | Where |
+|---|---|
+| Patient and health worker registration, profiles, language preference | `/auth/register/...`, `/patients/me/profile`, `/workers/me/profile`, `/users/me/language`, `/languages` (23 languages) |
+| Prescriptions, discharge summaries, medical reports | `/prescriptions`, `/discharge-summaries`, `/medical-reports` |
+| Document upload and storage | `/documents` (PDF, JPG, PNG, WEBP; size and file-content checks; in-page viewer) |
+| Patient history | `/history/entries`, `/history/timeline` |
+| Healthcare content repository | `/content` |
+| Authentication and authorization | JWT, role checks and per-patient access rules in `app/deps.py` |
+| Admin portal | `/admin/users`, `/admin/stats`, add admin, delete user, verify workers |
+
+## Milestone 2: Translation and simplification engine
+| Module | Code | What it does |
+|---|---|---|
+| 1. Medical language translation | `app/nlp/translator.py` | Translates the explanation into the patient's language. Medicine names, doses and numbers are copied from the source, never from the translation. |
+| 2. Terminology simplification | `app/nlp/simplifier.py` | Turns terms and abbreviations (TDS, hypertension, febrile) into plain words. |
+| 3. NLP processing engine | `app/nlp/nlp_engine.py` | Finds the doctor, date, diagnosis, diseases, medicines (dose, how often, when, how long) and treatment instructions. |
+| 4. Symptom explanation | `GET /ai/symptoms` | Symptom guide search in the user's language. |
+| 5. Multilingual knowledge base | `POST /ai/knowledge/seed`, `/content` | Starter content on fever, cough, diarrhoea, handwashing, mosquitoes and pregnancy in English, Hindi and Bengali. |
+| 6. OCR | `app/nlp/ocr.py` | Reads text from an uploaded prescription photo (AI vision, or Tesseract if installed) or a PDF with a text layer. |
+
+**Flow:** upload a document, OCR reads the text, the NLP engine extracts the details, the text is simplified, translated, and shown to the patient. Results are saved so the same text is not translated twice; they are redone when the record changes.
+
+**Endpoints** (all under `/api/v1`)
+- `GET /ai/status`: AI mode or offline demo mode.
+- `POST /ai/documents/{id}/read`: OCR plus extraction for an uploaded document.
+- `POST /ai/extract`: extraction from pasted text.
+- `POST /ai/{prescriptions|discharge-summaries|medical-reports}/{id}/explain?language=xx`: explanation in simple words.
+- `POST /ai/translate`: free-text translation (AI mode only).
+- `GET /ai/symptoms?q=&language=&topics=symptom|info|all`
+- `POST /ai/knowledge/seed` (admin): load the starter content.
+
+**Two modes**
+- **AI mode** (an `OPENAI_API_KEY` is set): translation into the supported languages, and OCR of photos. Use a model your key is allowed to use.
+- **Offline demo mode** (no key): reads English prescriptions only and translates only into Hindi and Bengali. Free text such as discharge notes stays in English.
+
+## Web app
+Served at `/app/`. Sign in as patient, health worker or admin, with a light and dark mode and a collapsible menu.
+- **Patients:** timeline, prescriptions, discharge summaries, reports, documents, history, health content, symptom guide, profile.
+- **Health workers:** the same for their assigned patients, plus the patient list.
+- **Admin:** overview statistics, user list (email, created time, role, masked password-hash preview), patient detail pages, add admin, delete user.
+- **Milestone 2 in the page:** an **Explain in simple words** button on prescriptions, discharge summaries and reports (with a language switcher), **Read details from this file** in the Add prescription form (fills doctor, diagnosis, date and medicines for the user to check), and the **Symptom guide**.
+
+## Project layout
+```
+app/
+  main.py, config.py, database.py, models.py, schemas.py, security.py, deps.py, constants.py
+  ai_models.py                     saved explanations table
+  routers/                         auth, users, prescriptions, discharge_summaries, medical_reports,
+                                   documents, history, content, ai
+  nlp/                             ocr, nlp_engine, simplifier, translator, llm, seed_data
+frontend/index.html                the web app
+tests/                             test_api.py (Milestone 1), test_ai.py (Milestone 2)
+docs/                              schema.sql, MILESTONE2.md
+Dockerfile, docker-compose.yml, requirements.txt, .env.example
+```
+
+## Database
 ```mermaid
 erDiagram
     users ||--o| patient_profiles : has
@@ -76,37 +134,24 @@ erDiagram
     users ||--o{ medical_reports : has
     users ||--o{ history_entries : has
     users ||--o{ health_content : authors
+    users ||--o{ ai_explanations : has
     prescriptions ||--|{ prescription_items : contains
     documents |o--o{ prescriptions : "scan of"
     documents |o--o{ discharge_summaries : "scan of"
     documents |o--o{ medical_reports : "scan of"
 ```
+`docs/schema.sql` documents the Milestone 1 tables. The `ai_explanations` table (saved explanations) is created automatically at startup.
 
-## Project layout
-```
-app/
-  main.py            app setup, startup (create tables, seed admin), router registration
-  config.py          settings from environment / .env
-  database.py        SQLAlchemy engine + session
-  models.py          database tables
-  schemas.py         request/response validation (Pydantic)
-  security.py        password hashing (bcrypt) + JWT
-  deps.py            current user, role checks, patient-access rules
-  constants.py       roles, languages, categories, allowed upload types
-  routers/           auth, users, prescriptions, discharge_summaries,
-                     medical_reports, documents, history, content
-tests/               pytest suite (auth, access control, CRUD, uploads, timeline)
-docs/schema.sql      PostgreSQL schema
-Dockerfile, docker-compose.yml, .env.example
-```
+## Limits and honest notes
+- Handwritten prescriptions are often misread. OCR results are always shown for the user to check and are never saved automatically. A wrong medicine name or dose can be dangerous.
+- The offline demo mode understands only English prescriptions written in common formats (for example `Tab. Paracetamol 500 mg TDS after food for 5 days`).
+- Scanned PDFs are not read; upload them as a photo.
+- Translation quality differs between languages. Hindi and Bengali are strongest. Check each language before relying on it.
+- The starter health content is general awareness text. A doctor should review it before real use.
+- Explanations are not medical advice, and each one carries a disclaimer.
+- Use made-up patients and documents for testing. Do not send real patient data to an outside AI service without permission.
+- There are no database migrations yet (tables are created with `create_all`), CORS is open for development, and there is no OTP login.
+- The demo runs on SQLite. The PostgreSQL design is in `docs/schema.sql`, but PostgreSQL has not been tested with the Milestone 2 changes.
 
-## Design notes
-- `original_language` is stored on prescriptions, discharge summaries and reports so the Milestone 2 translation engine knows the source language.
-- `prescription_items` stores medicines as structured rows (name, dosage, frequency, duration, timing) - this feeds the Milestone 2 entity extraction and the Milestone 3 reminder scheduler.
-- Patient profile has `caregiver_name/phone` ready for Milestone 3 caregiver notifications.
-- Uploaded files get random server-side names, are type-checked by extension, content-type and magic bytes, and are only served through an authorised endpoint.
-
-## Known limitations / next steps
-- No Alembic migrations yet (tables are created with `create_all`); add Alembic before changing the schema on a live database.
-- CORS is open (`*`) for development - restrict it in production.
-- No rate limiting / refresh tokens / OTP login yet.
+## Next: Milestone 3
+Voice guidance (speech to text, text to speech, voice queries), medication reminders with missed-dose and caregiver alerts, emergency information, health education and recommendations.
