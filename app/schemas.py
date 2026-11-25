@@ -415,3 +415,24 @@ class TimelineItem(BaseModel):
     title: str
     date: Optional[DateType] = None
     summary: Optional[str] = None
+
+
+class AdminUserOut(UserOut):
+    """User row for the admin portal.
+
+    Shows only the start of the stored password hash (proof that it is hashed),
+    never the full hash.
+    """
+
+    password_hash_preview: str = ""
+
+    @classmethod
+    def from_user(cls, user):
+        data = UserOut.model_validate(user).model_dump()
+        return cls(**data, password_hash_preview=(user.hashed_password or "")[:15] + "...")
+
+
+class AdminCreate(UserBase):
+    """Body for creating a new admin account (admins only)."""
+
+    password: Password

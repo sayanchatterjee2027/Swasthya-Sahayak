@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from ..constants import SUPPORTED_LANGUAGES, Role
+from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles
 from ..models import (
@@ -19,6 +19,8 @@ from ..models import (
     WorkerProfile,
 )
 from ..schemas import (
+    AdminCreate,
+    AdminUserOut,
     LanguageUpdate,
     PasswordChange,
     PatientProfileIn,
@@ -30,6 +32,13 @@ from ..schemas import (
     WorkerProfileOut,
 )
 from ..security import hash_password, verify_password
+
+from pathlib import Path
+
+from sqlalchemy import update
+
+from ..config import settings
+from ..models import HistoryEntry
 
 router = APIRouter(tags=["Users & Profiles"])
 
@@ -62,7 +71,10 @@ def update_me(payload: UserUpdate, db: Session = Depends(get_db), user: User = D
 @router.get("/languages", tags=["Language Preference"])
 def list_languages():
     """Languages a user can choose from."""
-    return [{"code": code, "name": name} for code, name in SUPPORTED_LANGUAGES.items()]
+    return [
+        {"code": code, "name": name, "native": NATIVE_NAMES.get(code)}
+        for code, name in SUPPORTED_LANGUAGES.items()
+    ]
 
 
 @router.put("/users/me/language", response_model=UserOut, tags=["Language Preference"])
@@ -216,7 +228,7 @@ def unassign_patient(
 
 
 # ---------- admin ----------
-@router.get("/admin/users", response_model=List[UserOut], tags=["Admin"])
+@router.get("/admin/users", response_model=List[AdminUserOut], tags=["Admin"])
 def admin_list_users(
     role: Optional[Role] = None,
     q: Optional[str] = None,
@@ -231,7 +243,8 @@ def admin_list_users(
     if q:
         like = f"%{q}%"
         query = query.filter((User.full_name.ilike(like)) | (User.phone.like(like)))
-    return query.order_by(User.id).offset(skip).limit(limit).all()
+    rows = query.order_by(User.id).offset(skip).limit(limit).all()
+    return [AdminUserOut.from_user(u) for u in rows]
 
 
 @router.patch("/admin/users/{user_id}/active", response_model=UserOut, tags=["Admin"])
@@ -291,6 +304,74 @@ def admin_assign_patient(
     db.add(PatientWorkerLink(patient_id=patient_id, worker_id=worker_id))
     db.commit()
     return {"detail": "Patient assigned to worker"}
+
+
+@router.post("/admin/admins", response_model=UserOut, status_code=status.HTTP_201_CREATED, tags=["Admin"])
+def admin_create_admin(
+    payload: AdminCreate,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles(Role.admin)),
+):
+    """Create another admin account. Only a logged-in admin can do this."""
+    if db.query(User).filter(User.phone == payload.phone).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Phone number already registered")
+    email = payload.email.lower() if payload.email else None
+    if email and db.query(User).filter(User.email == email).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+    user = User(
+        full_name=payload.full_name,
+        phone=payload.phone,
+        email=email,
+        hashed_password=hash_password(payload.password),
+        role=Role.admin.value,
+        preferred_language=payload.preferred_language,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.delete("/admin/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Admin"])
+def admin_delete_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(Role.admin)),
+):
+    """Permanently delete a user and everything that belongs to them. Admins only."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    if target.id == admin.id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot delete your own account")
+
+    files = [
+        Path(settings.UPLOAD_DIR) / str(d.patient_id) / d.stored_filename
+        for d in db.query(Document).filter(Document.patient_id == user_id).all()
+    ]
+    # Records that belong to this user as a patient (prescription items go with their prescription).
+    for model in (Prescription, DischargeSummary, MedicalReport, HistoryEntry, Document):
+        for row in db.query(model).filter(model.patient_id == user_id).all():
+            db.delete(row)
+        db.flush()
+    # Keep other people's records, only forget who recorded or uploaded them.
+    for model, col in (
+        (Prescription, "recorded_by_id"),
+        (DischargeSummary, "recorded_by_id"),
+        (MedicalReport, "recorded_by_id"),
+        (HistoryEntry, "recorded_by_id"),
+        (Document, "uploaded_by_id"),
+        (HealthContent, "created_by_id"),
+    ):
+        db.execute(update(model).where(getattr(model, col) == user_id).values({col: None}))
+    db.query(PatientWorkerLink).filter(
+        (PatientWorkerLink.patient_id == user_id) | (PatientWorkerLink.worker_id == user_id)
+    ).delete(synchronize_session=False)
+
+    db.delete(target)
+    db.commit()
+    for path in files:
+        path.unlink(missing_ok=True)
 
 
 @router.get("/admin/stats", tags=["Admin"])

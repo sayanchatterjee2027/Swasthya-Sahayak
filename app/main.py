@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .constants import Role
@@ -18,6 +19,7 @@ from .routers import (
     prescriptions,
     users,
 )
+from .routers import ai as ai_router
 from .security import hash_password
 
 
@@ -73,6 +75,10 @@ for r in (
     content.router,
 ):
     app.include_router(r, prefix=settings.API_PREFIX)
+    
+app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
+
+app.include_router(ai_router.router, prefix=settings.API_PREFIX)
 
 
 @app.get("/health", tags=["System"])

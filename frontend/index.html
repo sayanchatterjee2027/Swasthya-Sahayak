@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swasthya Sahayak</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<meta name="theme-color" content="#0F766E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--card:#fff;--accent:#0F766E;--pickbg:#FFF7E0;--glow:#D3F0EC;--ink:#0F2B2E;--mute:#5B7075;--teal:#0F766E;--teal2:#14B8A6;--tint:#E6F6F4;--bg:#F5F9F9;--line:#E1ECEA;--bad:#C2410C;
+--shadow:0 1px 2px rgba(15,43,46,.06),0 10px 28px rgba(15,43,46,.07);
+--sans:'Noto Sans','Noto Sans Bengali','Noto Sans Devanagari',system-ui,sans-serif}
+[data-theme=dark]{color-scheme:dark;--ink:#E6F2F1;--mute:#93ABAD;--teal:#0D8277;--teal2:#2DD4BF;--accent:#5EEAD4;--tint:#173A3A;--bg:#0B1A1C;--card:#12262A;--line:#223C40;--bad:#FB923C;--pickbg:#3A3115;--glow:#1B4B49;
+--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.6 var(--sans);color:var(--ink);background:var(--bg)}
+h1,h2,h3{font-weight:700;margin:0;letter-spacing:-.01em}
+h2{font-size:1.65rem;margin-bottom:16px}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 16px;color:var(--ink);font-weight:500;transition:background .15s,border-color .15s,box-shadow .15s}
+button:hover{border-color:var(--teal2);background:var(--tint)}
+button.pri{background:var(--teal);color:#fff;border-color:var(--accent);font-weight:600;box-shadow:0 4px 12px rgba(15,118,110,.25)}
+button.pri:hover{background:#0B5F59}
+button.del{color:var(--bad);margin-left:8px}
+:focus-visible{outline:3px solid rgba(20,184,166,.45);outline-offset:2px}
+label{display:block;font-size:.88rem;font-weight:500;color:var(--mute);margin:12px 0}
+input,select,textarea{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--teal2);box-shadow:0 0 0 4px rgba(20,184,166,.15)}
+textarea{min-height:88px}
+.logo{flex:none;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--teal2),var(--teal));position:relative;box-shadow:0 6px 16px rgba(15,118,110,.3)}
+.logo:before,.logo:after{content:"";position:absolute;background:#fff;border-radius:2px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.logo:before{width:18px;height:5px}.logo:after{width:5px;height:18px}
+.brand{display:flex;align-items:center;gap:12px}.brand b{font-size:1.2rem;color:var(--ink);letter-spacing:-.01em}
+/* login */
+#auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{background:radial-gradient(circle at 15% 10%,var(--glow),transparent 55%),var(--tint);padding:64px 56px;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.hero .brand b{font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.1;color:var(--accent)}
+.hero .logo{width:60px;height:60px;border-radius:18px}.hero .logo:before{width:26px;height:7px}.hero .logo:after{width:7px;height:26px}
+.hero .tag{font-size:1.15rem;max-width:34ch;color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{background:var(--card);border-radius:99px;padding:5px 14px;font-weight:500;color:var(--accent);box-shadow:var(--shadow)}
+.points{list-style:none;margin:0;padding:0;color:var(--mute)}.points li{padding:3px 0 3px 26px;position:relative}
+.points li:before{content:"";position:absolute;left:4px;top:11px;width:10px;height:6px;border-left:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(-45deg)}
+.panel{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:34px;width:min(440px,calc(100% - 48px));margin:auto}
+.panel h2{font-size:1.35rem;margin-bottom:14px}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:6px}
+.tabs button{flex:1;border:0;background:none;padding:8px 4px;font-size:.88rem;color:var(--mute)}
+.tabs button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 4px rgba(15,43,46,.12)}
+#af .pri{width:100%;margin-top:10px;padding:12px}
+/* app shell */
+#app{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:22px 0}
+aside .brand{padding:0 20px 20px}
+#nav button{display:block;width:calc(100% - 24px);margin:2px 12px;text-align:left;background:none;border:0;border-radius:10px;color:var(--mute);padding:10px 14px}
+#nav button:hover{background:var(--bg);color:var(--ink)}
+#nav button.on{background:var(--tint);color:var(--accent);font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 32px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+#who b{margin-right:10px}.role{background:var(--tint);border-radius:99px;padding:3px 12px;font-size:.8rem;font-weight:600;margin-right:6px;color:var(--accent)}
+.top .r{display:flex;gap:10px;align-items:center}.top select{margin:0;width:auto}
+#pick{padding:12px 32px;background:var(--pickbg)}#pick select{max-width:360px;margin:0}
+#main{padding:30px 32px;max-width:920px}
+article,.add{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:16px 20px;margin-bottom:14px}
+article small{display:block;color:var(--mute)}article p{margin:6px 0}article ul{margin:6px 0 10px;padding-left:20px}
+.add summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.empty{color:var(--mute);background:var(--card);border-radius:14px;padding:22px;box-shadow:var(--shadow)}.err{color:var(--bad)}
+.tl{list-style:none;margin:0;padding:0 0 0 10px;border-left:2px solid var(--line)}
+.tl li{padding:0 0 20px 22px;position:relative}
+.tl li:before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--teal2);box-shadow:0 0 0 4px var(--tint)}
+.tl time{display:block;font-size:.85rem;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.stats div{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:16px;color:var(--mute)}
+.stats strong{display:block;font-size:2rem;font-weight:700;color:var(--accent)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.filters>*{flex:1;min-width:130px;margin:0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.92rem}th{color:var(--mute);font-weight:600}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.show{opacity:1}#toast.bad{background:var(--bad)}
+@media(max-width:800px){#auth,#app{grid-template-columns:1fr}.hero{padding:36px 24px}.panel{margin:0 auto 32px;padding:24px}
+aside{padding:12px 0 6px;border-right:0;border-bottom:1px solid var(--line)}aside .brand{padding-bottom:8px}#nav{display:flex;overflow-x:auto;padding:0 8px}#nav button{width:auto;white-space:nowrap;margin:2px}
+.top,#pick,#main{padding-left:16px;padding-right:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.theme{font-size:.85rem;padding:6px 14px;border-radius:99px}
+#auth{position:relative}.atop{position:absolute;top:16px;right:16px;z-index:2;display:flex;gap:8px}
+.adm{width:100%;margin-top:14px;border-style:dashed;color:var(--mute)}
+.note{margin:6px 0 0;color:var(--mute);font-size:.88rem}
+.panel{width:min(500px,calc(100% - 48px));margin:32px auto}
+.panel .note{margin:0 0 4px}
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0 6px}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:9px 6px;font-size:.88rem;color:var(--mute);border-radius:10px}
+.seg button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 4px rgba(15,43,46,.14)}
+.fl{display:block;position:relative;margin-top:5px}
+.fl>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.fl input,.fl select{margin-top:0;padding-left:40px}
+.fl .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;padding:6px;color:var(--mute);display:flex}
+.fl .eye:hover{background:none;color:var(--ink)}
+.req{color:var(--bad);font-style:normal}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.sec{margin:14px 0 4px;padding:12px 16px 4px;background:var(--tint);border-radius:14px}
+.sec h4{margin:0;display:flex;justify-content:space-between;gap:8px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.sec h4 span{text-transform:none;letter-spacing:0;font-weight:500;color:var(--mute)}
+.switch{text-align:center;margin:16px 0 0;color:var(--mute);font-size:.92rem}
+.switch a{color:var(--accent);font-weight:600;cursor:pointer}
+@media(max-width:520px){.g2{grid-template-columns:1fr}.seg button{font-size:.8rem;gap:4px}.sec h4{flex-direction:column}}
+code{font-size:.8rem;color:var(--mute);word-break:break-all}
+#app{transition:grid-template-columns .2s}
+#nav button{display:flex;align-items:center;gap:12px}#nav button svg{flex:none}
+.dots{flex:none;width:40px;height:40px;margin:0 2px 0 -6px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.dots:hover{background:var(--tint);color:var(--accent);border-color:transparent}
+#app.mini{grid-template-columns:76px 1fr}
+#app.mini aside .brand{flex-direction:column;padding:0 0 16px;gap:10px}
+#app.mini aside .brand b,#app.mini #nav span{display:none}
+#app.mini .dots{margin:0}
+#app.mini #nav button{justify-content:center;padding:11px 0}
+#main.wide{max-width:none}
+.users td,.users th{white-space:nowrap}
+.users button{padding:6px 12px;font-size:.88rem;margin-right:6px}
+.users code{word-break:normal}
+@media(max-width:800px){.dots{display:none}#app.mini{grid-template-columns:1fr}#app.mini aside .brand{flex-direction:row;padding:0 20px 8px}
+#app.mini aside .brand b,#app.mini #nav span{display:inline}#app.mini #nav button{justify-content:flex-start;padding:10px 14px}}
+aside{overflow:hidden}
+aside .brand b,#nav button span{white-space:nowrap}
+#nav button{white-space:nowrap;overflow:hidden}
+#nav button span{overflow:hidden;text-overflow:ellipsis}
+.pi{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px;align-items:start;max-width:1120px}
+.pi-main,.pi-side{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:28px}
+.pi-main{text-align:center}
+.avatar{width:92px;height:92px;border-radius:50%;margin:0 auto 14px;background:var(--tint);color:var(--accent);font-size:2.3rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.pi h2{color:var(--accent);margin-bottom:4px}.pi .sub{color:var(--mute);margin:0 0 20px;word-break:break-word}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}.tiles.r3{grid-template-columns:repeat(3,1fr)}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;text-align:center;font:inherit;color:var(--ink)}
+.tile b{color:var(--accent);font-size:.88rem}.tile span{word-break:break-word}.tile i{font-style:normal;color:var(--mute);font-size:.9rem}
+.tile.w2{grid-column:span 2}.tile .num{font-size:1.7rem;font-weight:700}
+button.tile:hover{border-color:var(--teal2);background:var(--tint)}
+.pi-side{text-align:center;display:flex;flex-direction:column;gap:12px}.pi-side .sub{margin:0}
+.side-box{background:var(--bg);border-radius:14px;padding:14px;text-align:left}.side-box small{color:var(--mute)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal2),var(--teal))}
+@media(max-width:900px){.pi{grid-template-columns:1fr}.tiles.r3{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.tiles{grid-template-columns:1fr}.tile.w2{grid-column:auto}}
+#viewer{position:fixed;inset:0;background:rgba(8,20,22,.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+.vbox{background:var(--card);border-radius:16px;box-shadow:var(--shadow);width:min(980px,100%);height:min(92vh,100%);display:flex;flex-direction:column;overflow:hidden}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}.vhead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vbody{flex:1;overflow:auto;background:var(--bg);display:flex;justify-content:center}
+#vbody iframe{width:100%;height:100%;border:0}#vbody img{max-width:100%;height:auto;align-self:flex-start}
+label.attach{display:inline-block;margin:0;cursor:pointer;border:1px dashed var(--teal2);border-radius:10px;padding:8px 16px;font-size:1rem;font-weight:500;color:var(--accent)}
+label.attach:hover{background:var(--tint)}
+aside .brand{padding:0 14px 20px;gap:10px}
+aside .brand b{white-space:normal;font-size:1.05rem;line-height:1.2}
+aside .logo{width:38px;height:38px;border-radius:12px}
+aside .logo:before{width:16px;height:4px}aside .logo:after{width:4px;height:16px}
+.expl{padding:20px 26px;max-width:760px;width:100%;text-align:left;background:var(--card)}
+.ebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.ebar select{width:auto;margin:0}
+.esum{font-size:1.1rem;font-weight:600}.emed{background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.enote{background:#FFF7E0;color:#5A4300;border-radius:10px;padding:8px 12px}
+[data-theme=dark] .enote{background:#3A3115;color:#F3DFA2}.edisc{color:var(--mute);font-size:.88rem}
+#rd{margin:6px 0 4px}
+#rt pre{white-space:pre-wrap;background:var(--bg);padding:10px 12px;border-radius:10px;max-height:220px;overflow:auto;font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="auth">
+  <div class="atop"><button class="theme" type="button"></button></div>
+  <div class="hero">
+    <div class="brand"><span class="logo"></span><b>Swasthya Sahayak</b></div>
+    <p class="tag">Understand prescriptions, reports and discharge summaries, and keep every health record in one safe place.</p>
+    <div class="chips"><span>নমস্কার</span><span>नमस्ते</span><span>Welcome</span></div>
+    <ul class="points"><li>Health guidance in your own language</li><li>Upload and keep medical documents</li><li>One timeline for the whole health history</li></ul>
+  </div>
+  <div class="panel">
+    <h2 id="ph"></h2>
+    <p id="ps" class="note"></p>
+    <div class="seg" id="seg"></div>
+    <form id="af"></form>
+    <p class="switch" id="sw"></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <aside><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav></aside>
+  <div>
+    <div class="top">
+      <div id="who"></div>
+      <div class="r"><label style="margin:0">Language <select id="lang"></select></label><button class="theme" type="button"></button><button id="out">Log out</button></div>
+    </div>
+    <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="viewer" hidden><div class="vbox"><div class="vhead"><b id="vname"></b><span><button id="vdl" type="button">Download</button> <button type="button" onclick="closeV()">Close</button></span></div><div id="vbody"></div></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tok = sessionStorage.getItem('t'), me = null, pid = null, view = null, pats = [], langs = [], mode = 'login', cf = {};
+const REC = ['timeline','prescriptions','discharge','reports','documents','history'];
+const CATS = ['preventive','maternal','child','elderly','disease','first_aid','nutrition','faq','general'];
+const WT = ['asha','anm','nurse','doctor','pharmacist','other'];
+const opt = (a, sel) => a.map(x => `<option ${x === sel ? 'selected' : ''}>${x}</option>`).join('');
+
+function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = bad ? 'bad show' : 'show'; clearTimeout(t._t); t._t = setTimeout(() => t.className = '', 3500); }
+
+async function api(p, o = {}) {
+  const h = {}; if (tok) h.Authorization = 'Bearer ' + tok;
+  if (o.json) { h['Content-Type'] = 'application/json'; o.body = JSON.stringify(o.json); }
+  let r; try { r = await fetch(API + p, { method: o.method || 'GET', headers: h, body: o.body }); }
+  catch (e) { throw new Error('Cannot reach the server. Check that the backend is running at ' + API); }
+  if (r.status === 204) return null;
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    if (r.status === 401 && tok) out();
+    let m = d && d.detail;
+    if (Array.isArray(m)) m = m.map(x => (x.loc || []).slice(1).join('.') + ': ' + x.msg).join('; ');
+    throw new Error(m || r.statusText);
+  }
+  return d;
+}
+
+/* ---------- theme ---------- */
+function theme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('theme', t); } catch (e) {}
+  document.querySelectorAll('.theme').forEach(b => b.textContent = t === 'dark' ? 'Light mode' : 'Dark mode');
+}
+document.querySelectorAll('.theme').forEach(b => b.onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+theme(document.documentElement.dataset.theme || 'light');
+try { if (localStorage.getItem('mini')) $('#app').classList.add('mini'); } catch (e) {}
+$('#dots').onclick = () => { const a = $('#app'); a.classList.toggle('mini'); try { localStorage.setItem('mini', a.classList.contains('mini') ? '1' : ''); } catch (e) {} };
+
+/* ---------- auth ---------- */
+const IC = {
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  building: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M9 8h2M13 8h2M9 12h2M13 12h2"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M18 14.5c2.5.3 4 1.8 4 4.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M9.9 9.9l4.2 4.2"/>',
+  filecheck: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>',
+  flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/><path d="M7 12h3l1.5-3 2.5 6 1.5-3H17"/>',
+  book: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'
+};
+const NAVI = { symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users' };
+const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
+const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
+let role = 'patient', isNew = false;
+const field = (name, label, icon, o = {}) => `<label>${label}${o.req ? ' <i class="req">*</i>' : ''}<span class="fl">${ico(icon)}${o.sel ? `<select name="${name}">${o.sel}</select>` : `<input name="${name}" type="${o.type || 'text'}" placeholder="${o.ph || ''}" ${o.req ? 'required' : ''} ${o.attr || ''}>`}</span></label>`;
+const pw = (auto, min) => `<label>Password <i class="req">*</i><span class="fl">${ico('lock')}<input name="password" type="password" placeholder="${min ? 'Minimum 8 characters' : 'Your password'}" required ${min ? 'minlength="8"' : ''} autocomplete="${auto}" style="padding-right:46px"><button type="button" class="eye" aria-label="Show or hide password" onclick="eye(this)">${ico('eye')}</button></span></label>`;
+function eye(b) { const i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; }
+function sw(n) { isNew = n; authForm(); }
+function authForm(m) {
+  if (m === 'login') isNew = false;
+  if (role === 'admin') isNew = false;
+  const langOpts = langs.map(l => `<option value="${l.code}">${lname(l)}</option>`).join('');
+  $('#seg').innerHTML = [['patient', 'Patient', 'user'], ['worker', 'Health Worker', 'plus'], ['admin', 'Admin', 'shield']]
+    .map(r => `<button type="button" data-r="${r[0]}" class="${role === r[0] ? 'on' : ''}">${ico(r[2])}${r[1]}</button>`).join('');
+  $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { role = b.dataset.r; authForm(); });
+  $('#ph').textContent = role === 'admin' ? 'Administrator sign in' : isNew ? 'Create your account' : 'Welcome back';
+  $('#ps').textContent = role === 'admin' ? 'Manage users, verify health workers and view platform statistics.'
+    : isNew ? 'Select your role below to tailor your healthcare experience.' : 'Sign in with your phone number or email.';
+  let h;
+  if (!isNew) h = field('username', 'Phone number or email', 'user', { req: 1, ph: 'Your phone number or email', attr: 'autocomplete="username"' }) + pw('current-password', false);
+  else {
+    h = field('full_name', 'Full name', 'user', { req: 1, ph: 'e.g. Aarav Sharma' })
+      + '<div class="g2">' + field('phone', 'Phone number', 'phone', { req: 1, ph: '10-digit mobile', attr: 'inputmode="tel"' }) + field('preferred_language', 'Preferred language', 'globe', { req: 1, sel: langOpts }) + '</div>'
+      + field('email', 'Email (optional)', 'mail', { type: 'email', ph: 'name@example.com' });
+    h += role === 'patient'
+      ? '<div class="sec"><h4>Patient details <span>Helps personalise your care</span></h4><div class="g2">' + field('age', 'Age (years)', 'cal', { req: 1, type: 'number', ph: 'e.g. 42', attr: 'min="0" max="120"' }) + field('place', 'Village / District', 'pin', { req: 1, ph: 'e.g. Rampur, Nadia' }) + '</div></div>'
+      : '<div class="sec"><h4>Worker details <span>Shown to your patients</span></h4><div class="g2">' + field('worker_type', 'Role', 'user', { sel: opt(WT) }) + field('facility_name', 'Health centre', 'building', { ph: 'e.g. Serampore PHC' }) + '</div></div>';
+    h += pw('new-password', true);
+  }
+  h += `<button class="pri">${role === 'admin' ? 'Sign in as admin' : isNew ? 'Create account' : 'Sign in'}</button>`;
+  $('#af').innerHTML = h;
+  $('#sw').innerHTML = role === 'admin' ? 'Admin accounts cannot be created here.'
+    : isNew ? 'Already have an account? <a onclick="sw(false)">Sign in</a>' : 'New here? <a onclick="sw(true)">Create an account</a>';
+}
+$('#af').onsubmit = async e => {
+  e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+  try {
+    if (!isNew) tok = (await api('/auth/login', { method: 'POST', body: new URLSearchParams(d) })).access_token;
+    else {
+      const b = { full_name: d.full_name, phone: d.phone, password: d.password, preferred_language: d.preferred_language };
+      if (d.email) b.email = d.email;
+      if (role === 'patient') {
+        const parts = (d.place || '').split(/[,\/]/).map(x => x.trim()).filter(Boolean);
+        b.profile = { date_of_birth: (new Date().getFullYear() - Math.round(+d.age)) + '-01-01' };
+        if (parts[0]) b.profile.village = parts[0];
+        if (parts[1]) b.profile.district = parts[1];
+      } else b.profile = { worker_type: d.worker_type, facility_name: d.facility_name || null };
+      await api('/auth/register/' + (role === 'worker' ? 'healthcare-worker' : 'patient'), { method: 'POST', json: b });
+      tok = (await api('/auth/login', { method: 'POST', body: new URLSearchParams({ username: d.phone, password: d.password }) })).access_token;
+    }
+    const asAdmin = role === 'admin';
+    sessionStorage.setItem('t', tok); await boot();
+    if (asAdmin && me && me.role !== 'admin') { out(); toast('This account is not an administrator account.', 1); }
+  } catch (x) { toast(x.message, 1); }
+};
+function out() { tok = null; me = null; sessionStorage.removeItem('t'); $('#app').hidden = true; $('#auth').hidden = false; authForm('login'); }
+$('#out').onclick = out;
+
+/* ---------- shell ---------- */
+async function boot() {
+  try { me = await api('/auth/me'); } catch (e) { return out(); }
+  $('#auth').hidden = true; $('#app').hidden = false;
+  $('#who').innerHTML = `<b>${esc(me.full_name)}</b><span class="role">${me.role.replace('_', ' ')}</span>` + (me.role === 'patient' ? `<span class="role">Patient ID ${me.id}</span>` : '');
+  $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
+  const rec = [['timeline','Timeline'],['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history']];
+  const N = me.role === 'patient' ? [...rec, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile']]
+    : me.role === 'healthcare_worker' ? [['patients','My patients'], ...rec, ['content','Health content'], ['symptoms','Symptom guide']]
+    : [['stats','Overview'], ['users','Users'], ...rec, ['content','Health content'], ['symptoms','Symptom guide']];
+  $('#nav').innerHTML = N.map(n => `<button data-v="${n[0]}" title="${n[1]}">${ico(NAVI[n[0]])}<span>${n[1]}</span></button>`).join('');
+  document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+  pid = me.role === 'patient' ? me.id : null;
+  await loadPats(); go(N[0][0]);
+}
+async function loadPats() {
+  try { pats = me.role === 'healthcare_worker' ? await api('/workers/me/patients?limit=200') : me.role === 'admin' ? await api('/admin/users?role=patient&limit=200') : []; }
+  catch (e) { pats = []; }
+}
+$('#lang').onchange = async e => { try { await api('/users/me/language', { method: 'PUT', json: { preferred_language: e.target.value } }); toast('Language saved'); } catch (x) { toast(x.message, 1); } };
+$('#pick select').onchange = e => { pid = +e.target.value || null; render(); };
+function go(v) {
+  view = v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
+  const staff = me.role !== 'patient' && REC.includes(v);
+  $('#pick').hidden = !staff;
+  if (staff) $('#pick select').innerHTML = '<option value="">Choose a patient</option>' + pats.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(p.full_name)} (ID ${p.id})</option>`).join('');
+  render();
+}
+async function render() {
+  const m = $('#main');
+  m.classList.toggle('wide', view === 'users' || view === 'patient');
+  if (REC.includes(view) && !pid) { m.innerHTML = '<p class="empty">Choose a patient above to see their records.</p>'; return; }
+  m.innerHTML = '<p class="empty">Loading…</p>';
+  try { await V[view](); } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+/* ---------- generic record screens ---------- */
+const fld = (f, v = '') => {
+  const [n, l, t, o] = f, req = l.endsWith('*') ? 'required' : '';
+  const inner = t === 'area' ? `<textarea name="${n}" ${req}>${esc(v)}</textarea>` : t === 'sel' ? `<select name="${n}">${opt(o, v)}</select>` : `<input name="${n}" type="${t || 'text'}" value="${esc(v)}" ${req}>`;
+  return `<label>${l}${inner}</label>`;
+};
+const R = {
+  prescriptions: { t: 'Prescriptions', ep: '/prescriptions', doc: 1, read: 1, dtype: 'prescription', dname: 'prescription',
+    f: [['doctor_name','Doctor'],['diagnosis','Diagnosis'],['prescribed_date','Date','date'],['items','Medicines: one per line as name | dose | how often | days | when (for example Paracetamol | 500 mg | 3 times a day | 5 | after food)*','area']],
+    card: r => `<b>${esc(r.diagnosis || 'Prescription')}</b><small>${r.prescribed_date}${r.doctor_name ? ', Dr. ' + esc(r.doctor_name) : ''}</small><ul>${r.items.map(i => `<li>${esc(i.medicine_name)} ${esc(i.dosage || '')}, ${esc(i.frequency || '')} ${i.duration_days ? 'for ' + i.duration_days + ' days' : ''} ${esc(i.timing || '')}</li>`).join('')}</ul>`,
+    pre: b => { b.items = (b.items || '').split('\n').filter(x => x.trim()).map(l => { const [n, d, f, days, t] = l.split('|').map(s => s.trim()); return { medicine_name: n, dosage: d || null, frequency: f || null, duration_days: days ? +days : null, timing: t || null }; }); } },
+  discharge: { t: 'Discharge summaries', ep: '/discharge-summaries', doc: 1, dtype: 'discharge_summary', dname: 'discharge summary',
+    f: [['hospital_name','Hospital'],['doctor_name','Doctor'],['admission_date','Admission date','date'],['discharge_date','Discharge date','date'],['diagnosis','Diagnosis'],['treatment_summary','Treatment summary','area'],['follow_up_instructions','Follow-up instructions','area'],['follow_up_date','Follow-up date','date']],
+    card: r => `<b>${esc(r.diagnosis || 'Discharge summary')}</b><small>${esc(r.hospital_name || '')} discharged ${r.discharge_date}</small>${r.treatment_summary ? `<p>${esc(r.treatment_summary)}</p>` : ''}${r.follow_up_instructions ? `<p><b>Follow-up:</b> ${esc(r.follow_up_instructions)} ${r.follow_up_date || ''}</p>` : ''}` },
+  reports: { t: 'Medical reports', ep: '/medical-reports', doc: 1, dtype: 'medical_report', dname: 'report',
+    f: [['report_type','Report type (for example Blood Test)*'],['title','Title*'],['report_date','Date','date'],['lab_name','Lab'],['summary','Summary','area']],
+    card: r => `<b>${esc(r.title)}</b><small>${esc(r.report_type)}, ${r.report_date}${r.lab_name ? ', ' + esc(r.lab_name) : ''}</small>${r.summary ? `<p>${esc(r.summary)}</p>` : ''}` },
+  history: { t: 'Medical history', ep: '/history/entries',
+    f: [['entry_type','Type','sel',['condition','surgery','allergy','immunization','family_history','visit','other']],['title','Title*'],['event_date','Date','date'],['description','Details','area']],
+    card: r => `<b>${esc(r.title)}</b><small>${r.entry_type.replace('_', ' ')}${r.event_date ? ', ' + r.event_date : ''}</small>${r.description ? `<p>${esc(r.description)}</p>` : ''}` },
+  documents: { ep: '/documents' }
+};
+const docBar = (k, r) => r.document_id
+  ? `<button onclick="viewDoc(${r.document_id})">View document</button>`
+  : `<label class="attach">Attach document<input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="attach('${k}',${r.id},this)"></label>`;
+async function attach(k, id, inp) {
+  const file = inp.files[0]; if (!file) return;
+  try {
+    const f = new FormData(); f.append('file', file); f.append('patient_id', pid); f.append('document_type', R[k].dtype);
+    const d = await api('/documents', { method: 'POST', body: f });
+    await api(R[k].ep + '/' + id, { method: 'PUT', json: { document_id: d.id } });
+    toast('Document attached'); render();
+  } catch (x) { toast(x.message, 1); }
+}
+let vurl = null;
+async function viewDoc(id) {
+  try {
+    const meta = await api('/documents/' + id);
+    const r = await fetch(API + '/documents/' + id + '/download', { headers: { Authorization: 'Bearer ' + tok } });
+    if (!r.ok) throw new Error('Could not load the file');
+    closeV(); $('#vdl').hidden = false; vurl = URL.createObjectURL(await r.blob());
+    $('#vname').textContent = meta.original_filename;
+    $('#vbody').innerHTML = meta.content_type.startsWith('image/') ? `<img src="${vurl}" alt="${esc(meta.original_filename)}">` : `<iframe src="${vurl}" title="${esc(meta.original_filename)}"></iframe>`;
+    $('#vdl').onclick = () => { const a = document.createElement('a'); a.href = vurl; a.download = meta.original_filename; a.click(); };
+    $('#viewer').hidden = false;
+  } catch (x) { toast(x.message, 1); }
+}
+function showHtml(title, html) {
+  closeV(); $('#vname').textContent = title; $('#vdl').hidden = true;
+  $('#vbody').innerHTML = `<div class="expl">${html}</div>`; $('#viewer').hidden = false;
+}
+const EKIND = { prescriptions: 'prescriptions', discharge: 'discharge-summaries', reports: 'medical-reports' };
+async function explain(k, id, lang) {
+  try {
+    toast('Preparing the explanation...');
+    const r = await api(`/ai/${EKIND[k]}/${id}/explain` + (lang ? '?language=' + lang : ''), { method: 'POST' }), L = x => esc(x || '');
+    showHtml(r.title || 'Explanation', `<div class="ebar"><select id="el">${langs.map(l => `<option value="${l.code}" ${l.code === r.language ? 'selected' : ''}>${lname(l)}</option>`).join('')}</select><button class="pri" onclick="explain('${k}',${id},$('#el').value)">Show in this language</button><span class="role">${r.provider === 'openai' ? 'AI' : 'Demo mode'}${r.cached ? ', saved' : ''}</span></div>`
+      + (r.summary ? `<p class="esum">${L(r.summary)}</p>` : '')
+      + (r.medicines.length ? '<h3>Medicines</h3>' + r.medicines.map(m => `<div class="emed">${L(m.how_to_take)}</div>`).join('') : '')
+      + (r.instructions.length ? '<h3>What to do</h3><ul>' + r.instructions.map(i => `<li>${L(i.text)}</li>`).join('') + '</ul>' : '')
+      + (r.follow_up ? `<p><b>${L(r.follow_up)}</b></p>` : '')
+      + (r.details && r.details.length ? '<h3>Details</h3>' + r.details.map(d => `<p>${L(d)}</p>`).join('') : '')
+      + (r.notice ? `<p class="enote">${L(r.notice)}</p>` : '') + `<p class="edisc">${L(r.disclaimer)}</p>`);
+  } catch (x) { toast(x.message, 1); }
+}
+function closeV() { $('#viewer').hidden = true; $('#vbody').innerHTML = ''; if (vurl) { URL.revokeObjectURL(vurl); vurl = null; } }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeV(); });
+function rec(k) {
+  return async () => {
+    let pend = null; const c = R[k], rows = await api(c.ep + '?patient_id=' + pid);
+    $('#main').innerHTML = `<h2>${c.t}</h2><details class="add"><summary>Add new</summary><form id="rf">${c.f.map(f => fld(f)).join('')}${c.doc ? `<label>Upload the ${c.dname} (PDF or image, optional)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>` : ''}${c.read ? '<button type="button" id="rd">Read details from this file</button><p class="note">Reads the medicines from a photo or PDF. Please check them before saving.</p><div id="rt"></div>' : ''}<button class="pri">Save</button></form></details>`
+      + (rows.length ? rows.map(r => `<article>${c.card(r)}${c.doc ? docBar(k, r) + `<button onclick="explain('${k}',${r.id})">Explain in simple words</button>` : ''}<button class="del" onclick="del('${k}',${r.id})">Delete</button></article>`).join('') : '<p class="empty">Nothing saved yet. Use Add new to create the first record.</p>');
+    if (c.read) {
+      const fi = $('#rf [name=file]');
+      fi.onchange = () => { if (pend) api('/documents/' + pend, { method: 'DELETE' }).catch(() => {}); pend = null; };
+      $('#rd').onclick = async () => {
+        const file = fi.files[0]; if (!file) return toast('Choose a file first', 1);
+        try {
+          toast('Reading the file, please wait...');
+          if (!pend) { const f = new FormData(); f.append('file', file); f.append('patient_id', pid); f.append('document_type', c.dtype); pend = (await api('/documents', { method: 'POST', body: f })).id; }
+          const r = await api('/ai/documents/' + pend + '/read', { method: 'POST' });
+          const got = ['doctor_name', 'diagnosis', 'prescribed_date', 'items'].filter(n => r.form[n]);
+          for (const n of got) { const el = $('#rf [name=' + n + ']'); if (el) el.value = r.form[n]; }
+          $('#rt').innerHTML = `<details open><summary>What was read from the file (${esc(r.method)}, ${esc(r.provider)})</summary><pre>${esc(r.text || '(nothing)')}</pre></details>`;
+          if (got.length) toast('Filled in: ' + got.map(n => ({ doctor_name: 'doctor', diagnosis: 'diagnosis', prescribed_date: 'date', items: 'medicines' }[n])).join(', ') + '. Please check before saving.');
+          else toast('The file was read, but no medicines were found. See the text below the button.', 1);
+        } catch (x) { toast(x.message, 1); }
+      };
+    }
+    $('#rf').onsubmit = async e => {
+      e.preventDefault(); const b = { patient_id: pid }, fd = new FormData(e.target), file = fd.get('file');
+      fd.delete('file');
+      for (const [n, v] of fd) if (v !== '') b[n] = v;
+      if (c.pre) c.pre(b);
+      let docId = null;
+      try {
+        if (pend) { b.document_id = pend; } else if (file && file.size) {
+          const f = new FormData(); f.append('file', file); f.append('patient_id', pid); f.append('document_type', c.dtype);
+          docId = (await api('/documents', { method: 'POST', body: f })).id; b.document_id = docId;
+        }
+        await api(c.ep, { method: 'POST', json: b }); toast('Saved'); render();
+      } catch (x) { if (docId) api('/documents/' + docId, { method: 'DELETE' }).catch(() => {}); toast(x.message, 1); }
+    };
+  };
+}
+async function del(k, id) {
+  if (!confirm('Delete this record?')) return;
+  try { await api(R[k].ep + '/' + id, { method: 'DELETE' }); toast('Deleted'); render(); } catch (x) { toast(x.message, 1); }
+}
+async function dl(id) {
+  const d = window.D.find(x => x.id === id);
+  const r = await fetch(API + '/documents/' + id + '/download', { headers: { Authorization: 'Bearer ' + tok } });
+  if (!r.ok) return toast('Download failed', 1);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = d.original_filename; a.click();
+}
+
+/* ---------- screens ---------- */
+const V = {
+  prescriptions: rec('prescriptions'), discharge: rec('discharge'), reports: rec('reports'), history: rec('history'),
+  async timeline() {
+    const t = await api('/history/timeline?patient_id=' + pid);
+    $('#main').innerHTML = '<h2>Timeline</h2>' + (t.length ? '<ol class="tl">' + t.map(i => `<li><time>${i.date || ''}</time><b>${esc(i.title)}</b>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}</li>`).join('') + '</ol>' : '<p class="empty">No records yet. Add a prescription, report or document to start the timeline.</p>');
+  },
+  async documents() {
+    const d = window.D = await api('/documents?patient_id=' + pid);
+    $('#main').innerHTML = `<h2>Documents</h2><details class="add" open><summary>Upload a document</summary><form id="df"><label>File (PDF, JPG, PNG or WEBP, up to 10 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label><label>Type<select name="document_type">${opt(['prescription','discharge_summary','medical_report','other'])}</select></label><label>Description<input name="description"></label><button class="pri">Upload</button></form></details>`
+      + (d.length ? d.map(x => `<article><b>${esc(x.original_filename)}</b><small>${x.document_type.replace('_', ' ')}, ${Math.max(1, Math.round(x.size_bytes / 1024))} KB, ${x.created_at.slice(0, 10)}</small>${x.description ? `<p>${esc(x.description)}</p>` : ''}<button onclick="viewDoc(${x.id})">View</button> <button onclick="dl(${x.id})">Download</button><button class="del" onclick="del('documents',${x.id})">Delete</button></article>`).join('') : '<p class="empty">No documents yet. Upload a prescription or report above.</p>');
+    $('#df').onsubmit = async e => {
+      e.preventDefault(); const f = new FormData(e.target); f.append('patient_id', pid);
+      try { await api('/documents', { method: 'POST', body: f }); toast('Uploaded'); render(); } catch (x) { toast(x.message, 1); }
+    };
+  },
+  async content() {
+    const rows = await api('/content?' + new URLSearchParams(Object.fromEntries(Object.entries(cf).filter(e => e[1]))));
+    const staff = me.role !== 'patient';
+    $('#main').innerHTML = `<h2>Health content</h2><div class="filters"><select id="fc"><option value="">All topics</option>${CATS.map(c => `<option ${cf.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select><select id="fl"><option value="">All languages</option>${langs.map(l => `<option value="${l.code}" ${cf.language === l.code ? 'selected' : ''}>${lname(l)}</option>`).join('')}</select><input id="fq" placeholder="Search" value="${esc(cf.q || '')}"></div>`
+      + (staff ? `<details class="add"><summary>Publish new content</summary><form id="cf2">${fld(['title','Title*'])}${fld(['body','Text*','area'])}${fld(['category','Topic','sel',CATS])}<label>Language<select name="language">${langs.map(l => `<option value="${l.code}">${lname(l)}</option>`).join('')}</select></label>${fld(['tags','Tags (separate with commas)'])}<button class="pri">Publish</button></form></details>` : '')
+      + (rows.length ? rows.map(r => `<article><b>${esc(r.title)}</b><small>${r.category.replace('_', ' ')}, ${esc((langs.find(l => l.code === r.language) || {}).name || r.language)}${r.is_published ? '' : ', draft'}</small><p>${esc(r.body)}</p>${staff ? `<button class="del" onclick="delC(${r.id})">Delete</button>` : ''}</article>`).join('') : '<p class="empty">No content matches these filters.</p>');
+    const set = () => { cf = { category: $('#fc').value, language: $('#fl').value, q: $('#fq').value }; render(); };
+    $('#fc').onchange = set; $('#fl').onchange = set; $('#fq').onchange = set;
+    if (staff) $('#cf2').onsubmit = async e => {
+      e.preventDefault(); const b = Object.fromEntries(new FormData(e.target));
+      b.tags = b.tags ? b.tags.split(',').map(s => s.trim()).filter(Boolean) : [];
+      try { await api('/content', { method: 'POST', json: b }); toast('Published'); render(); } catch (x) { toast(x.message, 1); }
+    };
+  },
+  async profile() {
+    const p = await api('/patients/me/profile');
+    const F = [['village','Village'],['district','District'],['state','State'],['pin_code','PIN code (6 digits)'],['blood_group','Blood group (for example O+)'],['date_of_birth','Date of birth','date'],['allergies','Allergies','area'],['chronic_conditions','Long-term conditions','area'],['emergency_contact_name','Emergency contact name'],['emergency_contact_phone','Emergency contact phone'],['caregiver_name','Caregiver name'],['caregiver_phone','Caregiver phone']];
+    $('#main').innerHTML = `<h2>My profile</h2><p>Name: <b>${esc(me.full_name)}</b>, phone ${esc(me.phone)}. Your patient ID is <b>${me.id}</b>; share it with your health worker.</p><form id="pf">${F.map(f => fld(f, p[f[0]] || '')).join('')}<button class="pri">Save profile</button></form>`;
+    $('#pf').onsubmit = async e => {
+      e.preventDefault(); const b = {};
+      for (const [n, v] of new FormData(e.target)) if (v !== '') b[n] = v;
+      try { await api('/patients/me/profile', { method: 'PUT', json: b }); toast('Profile saved'); } catch (x) { toast(x.message, 1); }
+    };
+  },
+  async patients() {
+    await loadPats();
+    $('#main').innerHTML = `<h2>My patients</h2><form id="ap" style="display:flex;gap:10px;align-items:end"><label style="flex:1;margin:0">Add a patient by ID (the patient finds it under My profile)<input name="id" type="number" min="1" required></label><button class="pri">Add</button></form><div style="height:16px"></div>`
+      + (pats.length ? pats.map(p => `<article><b>${esc(p.full_name)}</b><small>ID ${p.id}, phone ${esc(p.phone)}, language ${esc(p.preferred_language)}</small><button onclick="openP(${p.id})">Open records</button><button class="del" onclick="rmP(${p.id})">Remove</button></article>`).join('') : '<p class="empty">No patients yet. Add one using their patient ID.</p>');
+    $('#ap').onsubmit = async e => {
+      e.preventDefault();
+      try { await api('/workers/me/patients/' + new FormData(e.target).get('id'), { method: 'POST' }); toast('Patient added'); render(); } catch (x) { toast(x.message, 1); }
+    };
+  },
+  async stats() {
+    const s = await api('/admin/stats'), u = s.users;
+    const box = (n, l) => `<div><strong>${n}</strong>${l}</div>`;
+    $('#main').innerHTML = `<h2>Overview</h2><div class="stats">${box(u.patients, 'Patients')}${box(u.healthcare_workers, 'Health workers')}${box(s.prescriptions, 'Prescriptions')}${box(s.discharge_summaries, 'Discharge summaries')}${box(s.medical_reports, 'Reports')}${box(s.documents, 'Documents')}${box(s.health_content, 'Content items')}</div><h3>Patients by language</h3>${Object.entries(s.patients_by_language).map(([k, v]) => `<p>${esc((langs.find(l => l.code === k) || {}).name || k)}: <b>${v}</b></p>`).join('') || '<p class="empty">No patients yet.</p>'}`;
+  },
+  async patient() {
+    const [u, rx, ds, rp, dc, hs] = await Promise.all([api('/patients/' + pid), api('/prescriptions?patient_id=' + pid), api('/discharge-summaries?patient_id=' + pid), api('/medical-reports?patient_id=' + pid), api('/documents?patient_id=' + pid), api('/history/entries?patient_id=' + pid)]);
+    const p = u.patient_profile || {};
+    const keys = ['date_of_birth', 'gender', 'blood_group', 'village', 'district', 'state', 'pin_code', 'address', 'allergies', 'chronic_conditions', 'emergency_contact_name', 'emergency_contact_phone', 'caregiver_name', 'caregiver_phone'];
+    const pct = Math.round(keys.filter(k => p[k]).length / keys.length * 100);
+    const lang = langs.find(l => l.code === u.preferred_language);
+    let age = null;
+    if (p.date_of_birth) { const b = new Date(p.date_of_birth), n = new Date(); age = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) age--; }
+    const T = (l, v, c = '') => `<div class="tile ${c}"><b>${l}</b><span>${v || v === 0 ? esc(v) : '<i>Not provided</i>'}</span></div>`;
+    const N = (l, n, v) => `<button class="tile" onclick="go('${v}')"><b>${l}</b><span class="num">${n}</span></button>`;
+    const back = me.role === 'admin' ? ['users', 'Back to users'] : ['patients', 'Back to my patients'];
+    const pair = (a, b) => [a, b].filter(Boolean).join(', ');
+    $('#main').innerHTML = `<button onclick="go('${back[0]}')">&larr; ${back[1]}</button>
+<div class="pi" style="margin-top:16px"><div class="pi-main">
+<div class="avatar">${esc((u.full_name.trim()[0] || '?').toUpperCase())}</div>
+<h2>Personal Information</h2><p class="sub">Details of ${esc(u.full_name)}, patient ID ${u.id}.</p>
+<div class="tiles">${T('Full Name', u.full_name)}${T('Mobile Number', u.phone)}${T('Email Address', u.email)}${T('Preferred Language', lang ? lang.name + (lang.native ? ' (' + lang.native + ')' : '') : u.preferred_language)}
+${T('Age', age !== null ? age + ' years' : '')}${T('Gender', p.gender)}${T('Blood Group', p.blood_group)}${T('Village', p.village)}${T('District', p.district)}${T('State / Union Territory', p.state)}${T('PIN Code', p.pin_code)}${T('Registered On', (u.created_at || '').replace('T', ' ').slice(0, 16))}
+${T('Address', p.address, 'w2')}${T('Allergies', p.allergies, 'w2')}${T('Long-term Conditions', p.chronic_conditions, 'w2')}
+${T('Emergency Contact', pair(p.emergency_contact_name, p.emergency_contact_phone))}${T('Caregiver', pair(p.caregiver_name, p.caregiver_phone))}</div>
+<h3 style="margin-bottom:12px">Health records</h3>
+<div class="tiles r3">${N('Prescriptions', rx.length, 'prescriptions')}${N('Discharge summaries', ds.length, 'discharge')}${N('Reports', rp.length, 'reports')}${N('Documents', dc.length, 'documents')}${N('Medical history', hs.length, 'history')}${N('Timeline', rx.length + ds.length + rp.length + dc.length + hs.length, 'timeline')}</div></div>
+<div class="pi-side"><h3>${esc(u.full_name)}</h3><p class="sub">${esc(u.email || u.phone)}</p>
+<span class="role">${u.is_active ? 'Active account' : 'Inactive account'}</span>
+<div class="side-box"><b>Profile</b><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% of profile details filled in</small></div>
+<button class="pri" onclick="go('timeline')">Open timeline</button>
+${me.role === 'admin' ? `<button onclick="act(${u.id},${!u.is_active})">${u.is_active ? 'Deactivate account' : 'Activate account'}</button>` : ''}</div></div>`;
+  },
+  async symptoms() {
+    const st = await api('/ai/status').catch(() => null);
+    $('#main').innerHTML = `<h2>Symptom guide</h2><p class="note">General health information, not a diagnosis. See a doctor if you are worried. ${st ? (st.provider === 'openai' ? 'AI mode is on, so other languages are translated for you.' : 'Offline demo mode: ready in English, Hindi and Bengali.') : ''}</p>
+<div class="filters" style="margin-top:12px"><input id="sq" placeholder="Search, for example fever or cough"><select id="st"><option value="symptom">Symptoms</option><option value="info">Prevention and awareness</option><option value="all">Everything</option></select><select id="sl">${langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('')}</select><button class="pri" id="sg">Search</button></div>
+${me.role === 'admin' ? '<button id="sd" style="margin-bottom:14px">Load starter content</button>' : ''}<div id="sr"></div>`;
+    const run = async () => {
+      try {
+        const d = await api('/ai/symptoms?' + new URLSearchParams({ q: $('#sq').value, language: $('#sl').value, topics: $('#st').value }));
+        $('#sr').innerHTML = d.items.length ? d.items.map(i => `<article><b>${esc(i.title)}</b><small>${i.category.replace('_', ' ')}${i.translated ? ', translated by AI' : ''}</small><p>${esc(i.body)}</p>${i.notice ? `<small>${esc(i.notice)}</small>` : ''}</article>`).join('') : '<p class="empty">Nothing found. If this stays empty, ask the admin to load the starter content.</p>';
+      } catch (x) { $('#sr').innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+    };
+    $('#sg').onclick = run; $('#st').onchange = run; $('#sl').onchange = run; $('#sq').onkeydown = e => { if (e.key === 'Enter') run(); };
+    if (me.role === 'admin') $('#sd').onclick = async () => { try { const r = await api('/ai/knowledge/seed', { method: 'POST' }); toast(r.added ? `Added ${r.added} items` : 'Starter content is already loaded'); run(); } catch (x) { toast(x.message, 1); } };
+    run();
+  },
+  async users() {
+    const us = await api('/admin/users?limit=200');
+    $('#main').innerHTML = `<h2>Users</h2><details class="add" id="nad"><summary>Add new admin</summary><form id="nf"><p class="note">The new admin signs in with the Admin login option, using this phone number and password.</p>${field('full_name', 'Full name', 'user', { req: 1 })}${field('phone', 'Phone number (used to log in)', 'phone', { req: 1, attr: 'inputmode="tel"' })}${field('email', 'Email (optional)', 'mail', { type: 'email' })}${pw('new-password', true)}<button class="pri">Create admin</button></form></details><div style="overflow-x:auto"><table class="users"><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Created</th><th>Password (hashed)</th><th>Actions</th></tr>${us.map(u => `<tr><td>${u.id}</td><td>${esc(u.full_name)}${u.is_active ? '' : ' (inactive)'}</td><td>${esc(u.phone)}</td><td>${esc(u.email || '-')}</td><td>${u.role.replace('_', ' ')}</td><td>${(u.created_at || '').replace('T', ' ').slice(0, 16)}</td><td><code>${esc(u.password_hash_preview || '-')}</code></td><td>${u.id !== me.id ? `<button onclick="act(${u.id},${!u.is_active})">${u.is_active ? 'Deactivate' : 'Activate'}</button>` : '<small>You</small> '}${u.role === 'healthcare_worker' ? `<button onclick="ver(${u.id})">Verify</button>` : ''}${u.role === 'patient' ? `<button onclick="openP(${u.id})">Open records</button>` : ''}${u.id !== me.id ? `<button class="del" onclick="delU(${u.id})">Delete</button>` : ''}</td></tr>`).join('')}</table></div>`;
+    $('#nf').onsubmit = async e => {
+      e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = { full_name: d.full_name, phone: d.phone, password: d.password };
+      if (d.email) b.email = d.email;
+      try { await api('/admin/admins', { method: 'POST', json: b }); toast('New admin created'); render(); } catch (x) { toast(x.message, 1); }
+    };
+  }
+};
+function openP(id) { pid = id; go('patient'); }
+async function rmP(id) { try { await api('/workers/me/patients/' + id, { method: 'DELETE' }); if (pid === id) pid = null; render(); } catch (x) { toast(x.message, 1); } }
+async function act(id, on) { try { await api(`/admin/users/${id}/active?is_active=${on}`, { method: 'PATCH' }); toast('Updated'); await loadPats(); render(); } catch (x) { toast(x.message, 1); } }
+async function delU(id) {
+  if (!confirm('Delete this user? The account and all of their records and documents will be permanently removed. This cannot be undone.')) return;
+  try { await api('/admin/users/' + id, { method: 'DELETE' }); toast('User deleted'); if (pid === id) pid = null; await loadPats(); render(); } catch (x) { toast(x.message, 1); }
+}
+async function ver(id) { try { await api(`/admin/workers/${id}/verify?verified=true`, { method: 'PATCH' }); toast('Worker verified'); } catch (x) { toast(x.message, 1); } }
+async function delC(id) { if (!confirm('Delete this content?')) return; try { await api('/content/' + id, { method: 'DELETE' }); toast('Deleted'); render(); } catch (x) { toast(x.message, 1); } }
+
+/* ---------- start ---------- */
+(async () => {
+  try { langs = await api('/languages'); } catch (e) { langs = [{ code: 'en', name: 'English' }]; toast(e.message, 1); }
+  authForm('login');
+  if (tok) boot();
+})();
+</script>
+</body>
+</html>

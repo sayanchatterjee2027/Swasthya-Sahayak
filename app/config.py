@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_MB: int = 10
 
+    # Milestone 2: AI features. "auto" uses the AI when OPENAI_API_KEY is set, otherwise the offline demo mode.
+    AI_PROVIDER: str = "auto"
+    OPENAI_API_KEY: Optional[str] = None
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+
     FIRST_ADMIN_PHONE: Optional[str] = None
     FIRST_ADMIN_EMAIL: Optional[str] = None
     FIRST_ADMIN_PASSWORD: Optional[str] = None

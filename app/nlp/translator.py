@@ -1,0 +1,135 @@
+"""Module 1 - medical language translation.
+
+With an AI key: the AI translates (and rewrites in simple words) the explanation into any supported language.
+Offline demo mode: ready-made templates for Hindi and Bengali only. Medicine names, doses and numbers are
+always copied from the source and never changed by the translation.
+"""
+import json
+
+from ..constants import SUPPORTED_LANGUAGES
+from . import llm
+from .simplifier import DISEASE_EN
+
+DISCLAIMER = {
+    "en": "This is a simple explanation of your doctor's instructions, not medical advice. If you are unsure, ask your doctor or health worker.",
+    "hi": "यह आपके डॉक्टर के निर्देशों की सरल व्याख्या है, चिकित्सकीय सलाह नहीं। संदेह होने पर अपने डॉक्टर या स्वास्थ्य कार्यकर्ता से पूछें।",
+    "bn": "এটি আপনার ডাক্তারের নির্দেশের সহজ ব্যাখ্যা, চিকিৎসা পরামর্শ নয়। সন্দেহ হলে আপনার ডাক্তার বা স্বাস্থ্যকর্মীকে জিজ্ঞাসা করুন।",
+}
+T = {
+    "hi": {
+        "freq": {"once": "दिन में एक बार", "twice": "दिन में दो बार", "three_times": "दिन में तीन बार", "four_times": "दिन में चार बार", "bedtime": "सोते समय", "sos": "ज़रूरत पड़ने पर ही"},
+        "timing": {"after_food": "खाने के बाद", "before_food": "खाने से पहले", "with_food": "खाने के साथ", "night": "रात को", "morning": "सुबह"},
+        "days": "{n} दिन तक", "take": "लें।",
+        "diseases": {"fever": "बुखार", "typhoid": "टाइफाइड", "malaria": "मलेरिया", "dengue": "डेंगू", "diabetes": "मधुमेह (शुगर)", "hypertension": "उच्च रक्तचाप", "tuberculosis": "टीबी", "anaemia": "खून की कमी", "diarrhoea": "दस्त", "cough": "खाँसी", "cold": "सर्दी-जुकाम", "pneumonia": "निमोनिया", "asthma": "दमा", "jaundice": "पीलिया", "uti": "पेशाब का संक्रमण"},
+        "summary": "आपके डॉक्टर के अनुसार आपको यह है: {d}।",
+        "instr": {"rest": "आराम करें।", "fluids": "खूब पानी और तरल पदार्थ पिएँ।", "avoid_oily": "तला-भुना और मसालेदार खाना न खाएँ।", "soft_diet": "हल्का और सादा खाना खाएँ।"},
+        "review_days": "{n} दिन बाद डॉक्टर को दोबारा दिखाएँ।", "review": "जाँच के लिए डॉक्टर को दोबारा दिखाएँ।",
+        "follow": "अगली जाँच की तारीख: {d}",
+    },
+    "bn": {
+        "freq": {"once": "দিনে একবার", "twice": "দিনে দুইবার", "three_times": "দিনে তিনবার", "four_times": "দিনে চারবার", "bedtime": "ঘুমানোর আগে", "sos": "প্রয়োজন হলেই"},
+        "timing": {"after_food": "খাওয়ার পরে", "before_food": "খাওয়ার আগে", "with_food": "খাবারের সাথে", "night": "রাতে", "morning": "সকালে"},
+        "days": "{n} দিন ধরে", "take": "খান।",
+        "diseases": {"fever": "জ্বর", "typhoid": "টাইফয়েড", "malaria": "ম্যালেরিয়া", "dengue": "ডেঙ্গু", "diabetes": "ডায়াবেটিস (সুগার)", "hypertension": "উচ্চ রক্তচাপ", "tuberculosis": "টিবি", "anaemia": "রক্তাল্পতা", "diarrhoea": "ডায়রিয়া", "cough": "কাশি", "cold": "সর্দি-কাশি", "pneumonia": "নিউমোনিয়া", "asthma": "হাঁপানি", "jaundice": "জন্ডিস", "uti": "মূত্রনালির সংক্রমণ"},
+        "summary": "আপনার ডাক্তারের মতে আপনার হয়েছে: {d}।",
+        "instr": {"rest": "বিশ্রাম নিন।", "fluids": "প্রচুর জল ও তরল পান করুন।", "avoid_oily": "ভাজাভুজি ও ঝাল-মশলাদার খাবার এড়িয়ে চলুন।", "soft_diet": "হালকা ও নরম খাবার খান।"},
+        "review_days": "{n} দিন পরে আবার ডাক্তার দেখান।", "review": "পরীক্ষার জন্য আবার ডাক্তার দেখান।",
+        "follow": "পরবর্তী পরীক্ষার তারিখ: {d}",
+    },
+}
+DEMO_LANGS = ("en", "hi", "bn")
+
+
+def _demo(simple: dict, lang: str) -> dict:
+    out = dict(simple)
+    out["language"] = lang
+    out["disclaimer"] = DISCLAIMER.get(lang, DISCLAIMER["en"])
+    if lang == "en":
+        return out
+    t = T[lang]
+    meds = []
+    for m in simple["medicines"]:
+        head = m["name"] + (" " + m["dose"] if m.get("dose") else "")
+        parts = []
+        if m.get("frequency_key"):
+            parts.append(t["freq"][m["frequency_key"]])
+        if m.get("timing_key"):
+            parts.append(t["timing"][m["timing_key"]])
+        if m.get("duration_days"):
+            parts.append(t["days"].format(n=m["duration_days"]))
+        how = (", ".join(parts) + " " + t["take"]) if parts else t["take"]
+        meds.append({**m, "how_to_take": f"{head}: {how}"})
+    out["medicines"] = meds
+    names = [t["diseases"].get(k, DISEASE_EN.get(k, k)) for k in simple.get("disease_keys") or []]
+    out["diagnosis"] = names or simple["diagnosis"]
+    out["summary"] = t["summary"].format(d=", ".join(names)) if names else ""
+    out["instructions"] = [
+        {**i, "text": (t["review_days"].format(n=i["days"]) if i.get("days") else t["review"]) if i["key"] == "review" else t["instr"].get(i["key"], i["text"])}
+        for i in simple["instructions"]
+    ]
+    out["follow_up"] = t["follow"].format(d=simple["follow_up_date"]) if simple.get("follow_up_date") else None
+    if simple.get("details"):
+        out["notice"] = "Offline demo mode: the free-text parts of this document are shown in English. Add an AI key to translate them."
+    return out
+
+
+def explain(simple: dict, lang: str) -> tuple:
+    """Returns (translated_explanation, provider_used)."""
+    if lang not in SUPPORTED_LANGUAGES:
+        raise ValueError("Unsupported language")
+    if llm.provider() == "openai" and lang != "en":
+        name = SUPPORTED_LANGUAGES[lang]
+        src = {
+            "summary": simple["summary"], "diagnosis": simple["diagnosis"],
+            "medicines": [{"name": m["name"], "dose": m["dose"], "how_to_take": m["how_to_take"]} for m in simple["medicines"]],
+            "instructions": [i["text"] for i in simple["instructions"]],
+            "follow_up": simple.get("follow_up"), "details": simple.get("details") or [],
+            "disclaimer": DISCLAIMER["en"],
+        }
+        system = (
+            f"You translate patient-facing medical explanations into {name}. Use short, simple, everyday words that a "
+            "village patient with little education understands. Keep medicine names, doses, numbers and dates exactly as written. "
+            "Do not add, remove or change any medical advice. Return JSON with exactly the same keys and list lengths as the input."
+        )
+        try:
+            r = llm.chat_json(system, json.dumps(src, ensure_ascii=False))
+            meds, instr = r.get("medicines") or [], r.get("instructions") or []
+            if len(meds) != len(simple["medicines"]) or len(instr) != len(simple["instructions"]):
+                raise llm.AIUnavailable("The AI translation did not match the original, so it was not used.")
+            out = dict(simple)
+            out.update({
+                "language": lang,
+                "summary": str(r.get("summary") or ""),
+                "diagnosis": [str(x) for x in (r.get("diagnosis") or [])],
+                # names and doses are always copied from the source, never from the translation
+                "medicines": [{**s, "how_to_take": str(t.get("how_to_take") or s["how_to_take"])} for s, t in zip(simple["medicines"], meds)],
+                "instructions": [{**s, "text": str(t)} for s, t in zip(simple["instructions"], instr)],
+                "follow_up": r.get("follow_up") if isinstance(r.get("follow_up"), str) else simple.get("follow_up"),
+                "details": [str(x) for x in (r.get("details") or [])],
+                "disclaimer": str(r.get("disclaimer") or DISCLAIMER["en"]),
+            })
+            return out, "openai"
+        except llm.AIUnavailable as e:
+            out = _demo(simple, lang if lang in DEMO_LANGS else "en")
+            out["notice"] = "AI translation was not available (" + str(e) + "). Showing the offline version."
+            return out, "demo"
+    out = _demo(simple, lang if lang in DEMO_LANGS else "en")
+    if lang not in DEMO_LANGS:
+        out["language"] = lang
+        out["notice"] = "Offline demo mode can translate only into Hindi and Bengali. Add an AI key to use this language. Showing English."
+    return out, "demo"
+
+
+def translate_text(text: str, lang: str) -> str:
+    """Free-text translation. Needs the AI; the offline demo cannot do this."""
+    if lang not in SUPPORTED_LANGUAGES:
+        raise ValueError("Unsupported language")
+    if lang == "en":
+        return text
+    if llm.provider() != "openai":
+        raise llm.AIUnavailable("Free-text translation needs an AI key. Add OPENAI_API_KEY to the .env file.")
+    system = (
+        f"Translate the text into {SUPPORTED_LANGUAGES[lang]} using simple everyday words. Keep medicine names, doses, "
+        "numbers and dates exactly as written. Do not add or remove information. Return only the translation."
+    )
+    return llm.chat_text(system, text)
