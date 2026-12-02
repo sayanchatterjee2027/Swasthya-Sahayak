@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
 
     UPLOAD_DIR: str = "uploads"
-    MAX_UPLOAD_MB: int = 10
+    MAX_UPLOAD_MB: int = 4
 
     # Milestone 2: AI features. "auto" uses the AI when OPENAI_API_KEY is set, otherwise the offline demo mode.
     AI_PROVIDER: str = "auto"
