@@ -551,15 +551,40 @@ ${me.role === 'admin' ? `<button onclick="act(${u.id},${!u.is_active})">${u.is_a
     const st = await api('/ai/status').catch(() => null);
     $('#main').innerHTML = `<h2>Symptom guide</h2><p class="note">General health information, not a diagnosis. See a doctor if you are worried. ${st ? (st.provider === 'openai' ? 'AI mode is on, so other languages are translated for you.' : 'Offline demo mode: ready in English, Hindi and Bengali.') : ''}</p>
 <div class="filters" style="margin-top:12px"><input id="sq" placeholder="Search, for example fever or cough"><select id="st"><option value="symptom">Symptoms</option><option value="info">Prevention and awareness</option><option value="all">Everything</option></select><select id="sl">${langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('')}</select><button class="pri" id="sg">Search</button></div>
-${me.role === 'admin' ? '<button id="sd" style="margin-bottom:14px">Load starter content</button>' : ''}<div id="sr"></div>`;
+${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each language</summary><button id="sd" style="margin:8px 0">Load the 20 starter guides</button><div id="cv" style="overflow-x:auto"></div><p class="note">The guides are written by hand in English, Hindi and Bengali. For the other languages the AI translates them, and they are marked machine-translated until a native speaker and a doctor have checked them. This needs the AI key and can take a long time, so keep this page open.</p><div class="filters"><select id="tl">${langs.filter(l => l.code !== 'en').map(l => `<option value="${l.code}">${lname(l)}</option>`).join('')}</select><button id="tb">Translate the guides into this language</button><button id="ta" class="pri">Translate into all missing languages</button></div><p class="note" id="tp"></p></details>` : ''}<div id="sr"></div>`;
     const run = async () => {
       try {
         const d = await api('/ai/symptoms?' + new URLSearchParams({ q: $('#sq').value, language: $('#sl').value, topics: $('#st').value }));
-        $('#sr').innerHTML = d.items.length ? d.items.map(i => `<article><b>${esc(i.title)}</b><small>${i.category.replace('_', ' ')}${i.translated ? ', translated by AI' : ''}</small><p>${esc(i.body)}</p>${i.notice ? `<small>${esc(i.notice)}</small>` : ''}</article>`).join('') : '<p class="empty">Nothing found. If this stays empty, ask the admin to load the starter content.</p>';
+        $('#sr').innerHTML = d.items.length ? d.items.map(i => `<article><b>${esc(i.title)}</b><small>${i.category.replace('_', ' ')}${i.translated ? ', translated by AI' : ''}${i.machine_translated ? ', machine-translated, not yet reviewed' : ''}</small><p>${esc(i.body)}</p>${i.notice ? `<small>${esc(i.notice)}</small>` : ''}</article>`).join('') : '<p class="empty">Nothing found. If this stays empty, ask the admin to load the starter content.</p>';
       } catch (x) { $('#sr').innerHTML = `<p class="err">${esc(x.message)}</p>`; }
     };
     $('#sg').onclick = run; $('#st').onchange = run; $('#sl').onchange = run; $('#sq').onkeydown = e => { if (e.key === 'Enter') run(); };
-    if (me.role === 'admin') $('#sd').onclick = async () => { try { const r = await api('/ai/knowledge/seed', { method: 'POST' }); toast(r.added ? `Added ${r.added} items` : 'Starter content is already loaded'); run(); } catch (x) { toast(x.message, 1); } };
+    if (me.role === 'admin') {
+      const cov = async () => {
+        const c = await api('/ai/knowledge/coverage');
+        $('#cv').innerHTML = `<table><tr><th>Language</th><th>Guides</th><th>Machine-translated</th></tr>${c.languages.map(l => `<tr><td>${esc(l.name)}</td><td>${l.count} / ${c.total}</td><td>${l.machine_translated}</td></tr>`).join('')}</table>`;
+        return c;
+      };
+      const tr = async code => {
+        let r, guard = 0;
+        do {
+          r = await api('/ai/knowledge/translate?language=' + code, { method: 'POST' });
+          $('#tp').textContent = `${code}: added ${r.added}, still missing ${r.missing}`;
+          if (r.failed.length) throw new Error(r.failed[0].error);
+        } while (r.missing > 0 && r.added > 0 && ++guard < 10);
+      };
+      $('#sd').onclick = async () => { try { const r = await api('/ai/knowledge/seed', { method: 'POST' }); toast(r.added ? `Added ${r.added} guides` : 'Starter guides are already loaded'); await cov(); run(); } catch (x) { toast(x.message, 1); } };
+      $('#tb').onclick = async () => { try { await tr($('#tl').value); toast('Translation finished'); } catch (x) { toast(x.message, 1); } await cov().catch(() => {}); run(); };
+      $('#ta').onclick = async () => {
+        try {
+          const c = await cov(); if (!c.total) throw new Error('Load the starter guides first.');
+          for (const l of c.languages) if (l.code !== 'en' && l.count < c.total) { $('#tp').textContent = 'Translating into ' + l.name + '...'; await tr(l.code); }
+          toast('All languages are done');
+        } catch (x) { toast(x.message, 1); }
+        await cov().catch(() => {}); run();
+      };
+      cov().catch(() => {});
+    }
     run();
   },
   async users() {
