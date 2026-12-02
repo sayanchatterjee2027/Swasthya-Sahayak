@@ -351,6 +351,18 @@ table{display:block;overflow-x:auto}
  #main .tl{padding-left:24px}
 }
 
+
+/* Admin users table: keep every action button visible */
+.users-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:15px;background:var(--card);overscroll-behavior-x:contain;scrollbar-width:thin}
+.users-table-wrap .users{display:table;width:100%;min-width:1280px;border:0;border-radius:0;table-layout:auto}
+.users-table-wrap .users th,.users-table-wrap .users td{white-space:nowrap;vertical-align:middle}
+.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{min-width:360px;width:360px}
+.users-table-wrap .users td:last-child{white-space:normal}
+.users-table-wrap .users td:last-child button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin:3px 5px 3px 0;min-height:40px;padding:8px 13px;border-radius:10px}
+.users-table-wrap .users td:last-child button.del{color:#b45309}
+@media(min-width:1450px){.users-table-wrap .users{min-width:100%}.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{min-width:340px;width:340px}}
+@media(max-width:900px){.users-table-wrap .users{min-width:1280px}.users-table-wrap .users td:last-child{white-space:nowrap}}
+
 </style>
 </head>
 <body>
@@ -815,7 +827,7 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
   },
   async users() {
     const us = await api('/admin/users?limit=200');
-    $('#main').innerHTML = `<h2>Users</h2><details class="add" id="nad"><summary>Add new admin</summary><form id="nf"><p class="note">The new admin signs in with the Admin login option, using this phone number and password.</p>${field('full_name', 'Full name', 'user', { req: 1 })}${field('phone', 'Phone number (used to log in)', 'phone', { req: 1, attr: 'inputmode="tel"' })}${field('email', 'Email (optional)', 'mail', { type: 'email' })}${pw('new-password', true)}<button class="pri">Create admin</button></form></details><div style="overflow-x:auto"><table class="users"><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Created</th><th>Password (hashed)</th><th>Actions</th></tr>${us.map(u => `<tr><td>${u.id}</td><td>${esc(u.full_name)}${u.is_active ? '' : ' (inactive)'}</td><td>${esc(u.phone)}</td><td>${esc(u.email || '-')}</td><td>${u.role.replace('_', ' ')}</td><td>${(u.created_at || '').replace('T', ' ').slice(0, 16)}</td><td><code>${esc(u.password_hash_preview || '-')}</code></td><td>${u.id !== me.id ? `<button onclick="act(${u.id},${!u.is_active})">${u.is_active ? 'Deactivate' : 'Activate'}</button>` : '<small>You</small> '}${u.role === 'healthcare_worker' ? `<button onclick="ver(${u.id})">Verify</button>` : ''}${u.role === 'patient' ? `<button onclick="openP(${u.id})">Open records</button>` : ''}${u.id !== me.id ? `<button class="del" onclick="delU(${u.id})">Delete</button>` : ''}</td></tr>`).join('')}</table></div>`;
+    $('#main').innerHTML = `<h2>Users</h2><details class="add" id="nad"><summary>Add new admin</summary><form id="nf"><p class="note">The new admin signs in with the Admin login option, using this phone number and password.</p>${field('full_name', 'Full name', 'user', { req: 1 })}${field('phone', 'Phone number (used to log in)', 'phone', { req: 1, attr: 'inputmode="tel"' })}${field('email', 'Email (optional)', 'mail', { type: 'email' })}${pw('new-password', true)}<button class="pri">Create admin</button></form></details><div class="users-table-wrap"><table class="users"><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Created</th><th>Password (hashed)</th><th>Actions</th></tr>${us.map(u => `<tr><td>${u.id}</td><td>${esc(u.full_name)}${u.is_active ? '' : ' (inactive)'}</td><td>${esc(u.phone)}</td><td>${esc(u.email || '-')}</td><td>${u.role.replace('_', ' ')}</td><td>${(u.created_at || '').replace('T', ' ').slice(0, 16)}</td><td><code>${esc(u.password_hash_preview || '-')}</code></td><td>${u.id !== me.id ? `<button onclick="act(${u.id},${!u.is_active})">${u.is_active ? 'Deactivate' : 'Activate'}</button>` : '<small>You</small> '}${u.role === 'healthcare_worker' ? `<button onclick="ver(${u.id})">Verify</button>` : ''}${u.role === 'patient' ? `<button onclick="openP(${u.id})">Open records</button>` : ''}${u.id !== me.id ? `<button class="del" onclick="delU(${u.id})">Delete</button>` : ''}</td></tr>`).join('')}</table></div>`;
     $('#nf').onsubmit = async e => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = { full_name: d.full_name, phone: d.phone, password: d.password };
       if (d.email) b.email = d.email;
