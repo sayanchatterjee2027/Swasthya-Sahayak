@@ -1,8 +1,10 @@
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
@@ -21,6 +23,9 @@ from .routers import (
 )
 from .routers import ai as ai_router
 from .security import hash_password
+
+
+ON_VERCEL = os.getenv("VERCEL") == "1"
 
 
 def _seed_admin() -> None:
@@ -44,15 +49,22 @@ def _seed_admin() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
-    _seed_admin()
+    # Vercel serverless instances do not have a local PostgreSQL server or
+    # durable local disk. Do not connect to localhost or create tables there.
+    # Configure DATABASE_URL with a hosted PostgreSQL provider before using
+    # database-backed API features in production.
+    if ON_VERCEL:
+        Path("/tmp/swasthya-uploads").mkdir(parents=True, exist_ok=True)
+    else:
+        Base.metadata.create_all(bind=engine)
+        Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+        _seed_admin()
     yield
 
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="Milestone 1 - Patient & Healthcare Information Management System",
+    description="AI-Driven Healthcare Assistance Platform with multilingual medical support",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -75,12 +87,21 @@ for r in (
     content.router,
 ):
     app.include_router(r, prefix=settings.API_PREFIX)
-    
-app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
 
+app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
 app.include_router(ai_router.router, prefix=settings.API_PREFIX)
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse(url="/app/", status_code=307)
 
 
 @app.get("/health", tags=["System"])
 def health():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "database_configured": not ON_VERCEL or not settings.DATABASE_URL.endswith(
+            "@localhost:5432/healthcare"
+        ),
+    }
