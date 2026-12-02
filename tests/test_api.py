@@ -193,6 +193,13 @@ def test_document_upload_download_delete(client):
     doc = r.json()
     assert doc["size_bytes"] == len(PDF) and "stored_filename" not in doc
 
+    # The binary file is persisted in PostgreSQL/SQLite, not just on local disk.
+    from app.database import SessionLocal
+    from app.models import Document
+    with SessionLocal() as db:
+        stored = db.get(Document, doc["id"])
+        assert stored is not None and stored.file_data == PDF
+
     d = client.get(f"{API}/documents/{doc['id']}/download", headers=h)
     assert d.status_code == 200 and d.content == PDF
 
@@ -202,6 +209,8 @@ def test_document_upload_download_delete(client):
     assert client.delete(f"{API}/documents/{doc['id']}", headers=h).status_code == 204
     assert client.get(f"{API}/prescriptions/{rx['id']}", headers=h).json()["document_id"] is None
     assert client.get(f"{API}/documents/{doc['id']}", headers=h).status_code == 404
+    with SessionLocal() as db:
+        assert db.get(Document, doc["id"]) is None
 
 
 def test_document_upload_rules(client):
