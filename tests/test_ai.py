@@ -109,17 +109,50 @@ def test_knowledge_base_and_symptom_guide(client):
     h = _patient(client, "bn")
     admin = login(client, "9000000000", "AdminPass123")
     assert client.post(f"{API}/ai/knowledge/seed", headers=h).status_code == 403
-    assert client.post(f"{API}/ai/knowledge/seed", headers=admin).json() == {"added": 18}
+    assert client.post(f"{API}/ai/knowledge/seed", headers=admin).json() == {"added": 60}
     assert client.post(f"{API}/ai/knowledge/seed", headers=admin).json() == {"added": 0}
 
     s = client.get(f"{API}/ai/symptoms", params={"q": "fever"}, headers=h).json()
     assert s["language"] == "bn" and s["items"][0]["title"] == "জ্বর"
     assert client.get(f"{API}/ai/symptoms", params={"q": "fever", "language": "en"}, headers=h).json()["items"][0]["title"] == "Fever"
-    assert client.get(f"{API}/ai/symptoms", headers=h).json()["count"] == 3
-    assert client.get(f"{API}/ai/symptoms", params={"topics": "info"}, headers=h).json()["count"] == 3
+    assert client.get(f"{API}/ai/symptoms", headers=h).json()["count"] == 10
+    assert client.get(f"{API}/ai/symptoms", params={"topics": "info"}, headers=h).json()["count"] == 10
     ta = client.get(f"{API}/ai/symptoms", params={"language": "ta"}, headers=h).json()
     assert ta["items"][0]["language"] == "en" and "notice" in ta["items"][0]
 
     # free-text translation needs the AI key
     r = client.post(f"{API}/ai/translate", json={"text": "Drink water", "target_language": "hi"}, headers=h)
     assert r.status_code == 503
+
+
+def test_guide_coverage_and_ai_translation(client, monkeypatch):
+    h = _patient(client, "ta")
+    admin = login(client, "9000000000", "AdminPass123")
+    client.post(f"{API}/ai/knowledge/seed", headers=admin)
+
+    cov = client.get(f"{API}/ai/knowledge/coverage", headers=admin).json()
+    by = {l["code"]: l for l in cov["languages"]}
+    assert cov["total"] == 20 and len(cov["languages"]) == 23
+    assert by["en"]["count"] == by["hi"]["count"] == by["bn"]["count"] == 20 and by["ta"]["count"] == 0
+    assert client.get(f"{API}/ai/knowledge/coverage", headers=h).status_code == 403
+
+    # without an AI key the guides cannot be translated
+    assert client.post(f"{API}/ai/knowledge/translate?language=ta", headers=admin).status_code == 503
+
+    # with the AI (faked here) every missing guide is translated and saved once
+    monkeypatch.setattr("app.nlp.llm.provider", lambda: "openai")
+    monkeypatch.setattr("app.nlp.translator.translate_guide", lambda t, b, l: (f"[{l}] {t}", f"[{l}] {b}"))
+    r = client.post(f"{API}/ai/knowledge/translate?language=ta&limit=12", headers=admin).json()
+    assert r == {"language": "ta", "added": 12, "failed": [], "missing": 8}
+    r = client.post(f"{API}/ai/knowledge/translate?language=ta", headers=admin).json()
+    assert r["added"] == 8 and r["missing"] == 0
+    assert client.post(f"{API}/ai/knowledge/translate?language=ta", headers=admin).json()["added"] == 0
+    assert client.post(f"{API}/ai/knowledge/translate?language=en", headers=admin).status_code == 422
+    assert client.post(f"{API}/ai/knowledge/translate?language=ta", headers=h).status_code == 403
+
+    by = {l["code"]: l for l in client.get(f"{API}/ai/knowledge/coverage", headers=admin).json()["languages"]}
+    assert by["ta"]["count"] == 20 and by["ta"]["machine_translated"] == 20 and by["hi"]["machine_translated"] == 0
+
+    s = client.get(f"{API}/ai/symptoms", params={"q": "fever"}, headers=h).json()  # this patient's language is ta
+    assert s["language"] == "ta" and s["items"][0]["language"] == "ta"
+    assert s["items"][0]["machine_translated"] is True and s["items"][0]["title"] == "[ta] Fever"
