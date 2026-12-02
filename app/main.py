@@ -26,6 +26,13 @@ from .security import hash_password
 
 
 ON_VERCEL = os.getenv("VERCEL") == "1"
+DEFAULT_DATABASE_URL = "postgresql+psycopg2://postgres:postgres@localhost:5432/healthcare"
+DATABASE_CONFIGURED = (
+    bool(settings.DATABASE_URL)
+    and settings.DATABASE_URL != DEFAULT_DATABASE_URL
+    and "localhost" not in settings.DATABASE_URL
+    and "127.0.0.1" not in settings.DATABASE_URL
+)
 
 
 def _seed_admin() -> None:
@@ -49,12 +56,13 @@ def _seed_admin() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Vercel serverless instances do not have a local PostgreSQL server or
-    # durable local disk. Do not connect to localhost or create tables there.
-    # Configure DATABASE_URL with a hosted PostgreSQL provider before using
-    # database-backed API features in production.
     if ON_VERCEL:
+        # Vercel's filesystem is ephemeral. Use it only for temporary upload
+        # processing; configure durable object storage before relying on files.
         Path("/tmp/swasthya-uploads").mkdir(parents=True, exist_ok=True)
+        if DATABASE_CONFIGURED:
+            Base.metadata.create_all(bind=engine)
+            _seed_admin()
     else:
         Base.metadata.create_all(bind=engine)
         Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
@@ -99,9 +107,4 @@ def home():
 
 @app.get("/health", tags=["System"])
 def health():
-    return {
-        "status": "ok",
-        "database_configured": not ON_VERCEL or not settings.DATABASE_URL.endswith(
-            "@localhost:5432/healthcare"
-        ),
-    }
+    return {"status": "ok", "database_configured": DATABASE_CONFIGURED}
