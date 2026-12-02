@@ -31,6 +31,11 @@ class TranslateIn(TextIn):
     target_language: str
 
 
+class UiTranslateIn(BaseModel):
+    strings: List[str] = Field(min_length=1, max_length=80)
+    target_language: str
+
+
 def _lang(code: Optional[str], fallback: str = "en") -> str:
     code = (code or fallback or "en").lower()
     if code not in SUPPORTED_LANGUAGES:
@@ -180,6 +185,29 @@ def explain_record(
     if kind not in KINDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown record type")
     return _explain(db, user, kind, record_id, language, refresh)
+
+
+@router.post("/translate-ui")
+def translate_ui(payload: UiTranslateIn, _: User = Depends(get_current_user)):
+    """Translate batches of interface labels while preserving placeholders and numeric values."""
+    lang = _lang(payload.target_language)
+    if lang == "en":
+        return {"language": lang, "translations": payload.strings}
+    if llm.provider() != "openai":
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Interface translation needs the AI service. Showing English.")
+    source = payload.strings
+    system = (
+        f"Translate each user-interface phrase into {SUPPORTED_LANGUAGES[lang]}. Use natural, concise wording "
+        "appropriate for a healthcare app used by patients and health workers. Return JSON with one key "
+        "'translations' containing exactly the same number of strings in the same order. Preserve numbers, "
+        "dates, names, medicine names, units, punctuation where useful, and placeholders such as {name}, "
+        "{{value}}, %s, and HTML entities exactly. Do not explain or add content."
+    )
+    result = _ai_call(llm.chat_json, system, json.dumps(source, ensure_ascii=False))
+    translated = result.get("translations")
+    if not isinstance(translated, list) or len(translated) != len(source) or not all(isinstance(x, str) and x.strip() for x in translated):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The translation response was incomplete. Showing English.")
+    return {"language": lang, "translations": translated}
 
 
 @router.post("/translate")
