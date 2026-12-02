@@ -230,6 +230,30 @@ table{display:block;overflow-x:auto}
 }
 @media(prefers-reduced-motion:reduce){button,.tile,input,select,textarea{transition:none}}
 
+
+/* Distinct profile entry and deliberate navigation hierarchy */
+#nav button[data-v="profile"]{
+  position:relative;
+  margin:4px 0 12px;
+  min-height:54px;
+  padding:13px 14px;
+  color:#fff;
+  background:linear-gradient(115deg,#0f766e 0%,#14b8a6 100%);
+  box-shadow:0 8px 20px rgba(15,118,110,.22);
+  font-weight:700;
+  letter-spacing:.01em;
+}
+#nav button[data-v="profile"] svg{color:#fff}
+#nav button[data-v="profile"]:hover{background:linear-gradient(115deg,#0b625b 0%,#0f9f91 100%);color:#fff;transform:translateY(-1px)}
+#nav button[data-v="profile"].on{background:linear-gradient(115deg,#0b625b 0%,#0f9f91 100%);color:#fff;box-shadow:0 8px 22px rgba(15,118,110,.28),inset 3px 0 0 rgba(255,255,255,.85)}
+#nav button[data-v="profile"] span:after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 2px 8px;border-radius:50%;background:#a7f3d0}
+#nav button[data-v="timeline"]{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+#nav button[data-v="timeline"]:not(.on){color:var(--mute)}
+@media(max-width:800px){
+ #nav button[data-v="profile"]{margin:2px 5px 2px 0;min-height:40px;padding:9px 13px;border-radius:999px}
+ #nav button[data-v="profile"].on{box-shadow:0 5px 14px rgba(15,118,110,.2)}
+ #nav button[data-v="timeline"]{margin:2px 0 2px 5px;padding:9px 13px;border-top:0;border-left:1px solid var(--line);border-radius:999px}
+}
 </style>
 </head>
 <body>
@@ -392,10 +416,11 @@ async function boot() {
   $('#auth').hidden = true; $('#app').hidden = false;
   $('#who').innerHTML = `<b>${esc(me.full_name)}</b><span class="role">${me.role.replace('_', ' ')}</span>` + (me.role === 'patient' ? `<span class="role">Patient ID ${me.id}</span>` : '');
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
-  const rec = [['timeline','Timeline'],['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history']];
-  const N = me.role === 'patient' ? [...rec, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile']]
-    : me.role === 'healthcare_worker' ? [['patients','My patients'], ...rec, ['content','Health content'], ['symptoms','Symptom guide']]
-    : [['stats','Overview'], ['users','Users'], ...rec, ['content','Health content'], ['symptoms','Symptom guide']];
+  const rec = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history']];
+  const timeline = ['timeline','Timeline'];
+  const N = me.role === 'patient' ? [['profile','My profile'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
+    : me.role === 'healthcare_worker' ? [['patients','My patients'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
+    : [['stats','Overview'], ['users','Users'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline];
   $('#nav').innerHTML = N.map(n => `<button data-v="${n[0]}" title="${n[1]}">${ico(NAVI[n[0]])}<span>${n[1]}</span></button>`).join('');
   document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
   pid = me.role === 'patient' ? me.id : null;
