@@ -33,11 +33,8 @@ from ..schemas import (
 )
 from ..security import hash_password, verify_password
 
-from pathlib import Path
-
 from sqlalchemy import update
 
-from ..config import settings
 from ..models import HistoryEntry
 
 router = APIRouter(tags=["Users & Profiles"])
@@ -345,10 +342,6 @@ def admin_delete_user(
     if target.id == admin.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot delete your own account")
 
-    files = [
-        Path(settings.UPLOAD_DIR) / str(d.patient_id) / d.stored_filename
-        for d in db.query(Document).filter(Document.patient_id == user_id).all()
-    ]
     # Records that belong to this user as a patient (prescription items go with their prescription).
     for model in (Prescription, DischargeSummary, MedicalReport, HistoryEntry, Document):
         for row in db.query(model).filter(model.patient_id == user_id).all():
@@ -370,8 +363,6 @@ def admin_delete_user(
 
     db.delete(target)
     db.commit()
-    for path in files:
-        path.unlink(missing_ok=True)
 
 
 @router.get("/admin/stats", tags=["Admin"])
