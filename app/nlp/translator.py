@@ -133,3 +133,22 @@ def translate_text(text: str, lang: str) -> str:
         "numbers and dates exactly as written. Do not add or remove information. Return only the translation."
     )
     return llm.chat_text(system, text)
+
+
+def translate_guide(title: str, body: str, lang: str) -> tuple:
+    """Translate one health guide (title and text) with the AI. Returns (title, body)."""
+    if lang not in SUPPORTED_LANGUAGES:
+        raise ValueError("Unsupported language")
+    if llm.provider() != "openai":
+        raise llm.AIUnavailable("Translating guides needs an AI key. Add OPENAI_API_KEY to the .env file.")
+    system = (
+        f"You translate health guides for rural patients into {SUPPORTED_LANGUAGES[lang]}, written in the script normally "
+        "used for that language. Use short, simple, everyday words. Keep numbers, phone numbers such as 112 and 108, and "
+        "the abbreviation ORS exactly as written. Do not add, remove or change any medical advice, warning or "
+        "when-to-see-a-doctor advice. Return JSON with exactly two keys: title and body."
+    )
+    r = llm.chat_json(system, json.dumps({"title": title, "body": body}, ensure_ascii=False))
+    t, b = r.get("title"), r.get("body")
+    if not (isinstance(t, str) and isinstance(b, str) and t.strip() and b.strip()):
+        raise llm.AIUnavailable("The AI translation was incomplete, so it was not saved.")
+    return t.strip(), b.strip()
