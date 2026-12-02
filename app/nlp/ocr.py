@@ -1,7 +1,7 @@
-"""Module 6 - OCR: reads the text out of an uploaded prescription or report.
+"""OCR helpers for uploaded medical documents.
 
-PDF with a text layer -> read directly (needs `pypdf`).
-Photo or scan         -> AI vision model when an API key is set, otherwise Tesseract if it is installed.
+PDF text is extracted with pypdf. Images use AI vision or local Tesseract.
+The caller provides a temporary file materialized from the database BLOB.
 """
 import re
 from pathlib import Path
@@ -44,7 +44,6 @@ def _tesseract(path: Path) -> str:
     try:
         import pytesseract
         from PIL import Image
-
         return pytesseract.image_to_string(Image.open(path)).strip()
     except Exception:
         raise OCRError(
@@ -64,7 +63,7 @@ def read_text(path: Path, content_type: str) -> tuple:
         return text, "pdf-text"
     if llm.provider() == "openai":
         data = path.read_bytes()
-        for prompt in VISION_PROMPTS:  # a second, simpler wording is tried if the first one is declined
+        for prompt in VISION_PROMPTS:
             try:
                 text = llm.vision_text(data, content_type, prompt)
             except llm.AIUnavailable as e:
