@@ -168,6 +168,68 @@ aside .logo:before{width:16px;height:4px}aside .logo:after{width:4px;height:16px
 #pwa-status.offline{color:var(--bad);border-color:var(--bad)}
 #pwa-install{display:none}
 @media(max-width:520px){.pwa-tools{width:100%;justify-content:flex-end}.top .r{flex-wrap:wrap}}
+
+/* ---------- polished dashboard UI ---------- */
+:root{--radius-lg:20px;--radius-md:14px}
+body{background:var(--bg);letter-spacing:.005em}
+#app>div:last-child{min-width:0}
+#app aside{position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;background:var(--card)}
+#app aside .brand{padding:8px 18px 24px}
+#nav{display:grid;gap:5px;padding:0 8px}
+#nav button{width:100%;margin:0;padding:12px 14px;border-radius:12px;font-size:.94rem;min-height:46px}
+#nav button.on{box-shadow:inset 3px 0 0 var(--teal2)}
+.top{position:sticky;top:0;z-index:20;min-height:76px;padding:12px clamp(18px,3vw,42px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--card) 94%,transparent)}
+#who{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#who b{font-size:1rem}
+.top .r{gap:9px}
+.top .r>label{display:flex;align-items:center;gap:9px;font-size:.82rem;font-weight:600;color:var(--mute)}
+.top select{min-width:150px;padding:9px 34px 9px 12px;border-radius:12px}
+.top button{border-radius:12px;padding:9px 14px}
+#main{width:100%;max-width:1180px;padding:clamp(22px,3vw,38px);margin:0 auto}
+#main>h2{font-size:clamp(1.45rem,2.2vw,1.9rem);letter-spacing:-.035em;margin:0 0 20px}
+#main>p:not(.empty):not(.err){line-height:1.75}
+#main>form,#main>div>form{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px);box-shadow:var(--shadow);max-width:960px}
+#main label{color:var(--mute);font-size:.84rem;font-weight:600;margin:14px 0}
+#main input,#main select,#main textarea{min-height:46px;border-radius:12px;padding:11px 14px;background:var(--card)}
+#main textarea{min-height:110px}
+#main button.pri{border-radius:12px;padding:11px 20px}
+#main article,#main .add,#main .empty,#main table{border:1px solid var(--line);border-radius:16px}
+#main article{padding:20px 22px}
+#main .empty{padding:24px}
+#pick{position:sticky;top:76px;z-index:15;padding:10px clamp(18px,3vw,42px);border-bottom:1px solid var(--line);background:var(--pickbg)}
+#pick label{display:flex;align-items:center;gap:12px;font-size:.84rem;font-weight:600}
+#pick select{min-width:240px;padding:9px 12px;border-radius:12px}
+button,.tile,input,select,textarea{transition:all .18s ease}
+button:active{transform:translateY(1px)}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--teal2) 55%,var(--line))}
+.role{white-space:nowrap}
+.stats div{border:1px solid var(--line);border-radius:16px}
+table{display:block;overflow-x:auto}
+#toast{z-index:100}
+@media(min-width:1200px){#main{padding-top:38px}}
+@media(max-width:800px){
+  #app{display:block}
+  #app aside{position:sticky;top:0;z-index:30;height:auto;padding:10px 0 8px;box-shadow:0 4px 18px rgba(15,43,46,.05)}
+  #app aside .brand{padding:4px 16px 10px}
+  #nav{display:flex;overflow-x:auto;gap:5px;padding:0 10px 4px;scrollbar-width:thin}
+  #nav button{width:auto;flex:0 0 auto;min-height:40px;padding:9px 12px}
+  #nav button.on{box-shadow:inset 0 -3px 0 var(--teal2)}
+  .top{position:relative;top:auto;padding:14px 16px}
+  .top .r{width:100%;justify-content:flex-start;flex-wrap:wrap}
+  #pick{top:0}
+  #main{padding:22px 16px}
+}
+@media(max-width:520px){
+  #who{font-size:.9rem}
+  .top .r>label{width:100%;justify-content:space-between}
+  .top select{flex:1;min-width:0}
+  .top .r>button{flex:1}
+  #pick label{align-items:flex-start;flex-direction:column;gap:4px}
+  #pick select{width:100%;min-width:0;max-width:none}
+  #main>form,#main>div>form{padding:16px;border-radius:16px}
+}
+@media(prefers-reduced-motion:reduce){button,.tile,input,select,textarea{transition:none}}
+
 </style>
 </head>
 <body>
