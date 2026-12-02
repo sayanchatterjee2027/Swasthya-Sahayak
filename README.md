@@ -54,6 +54,25 @@ pytest -v
 ```
 26 tests use SQLite and never call the real AI service.
 
+## Progressive Web App (PWA)
+
+The web app can be installed on supported Android and desktop browsers. It uses a web app manifest and a service worker to keep the public app shell available after it has been visited once.
+
+### PWA files
+- `frontend/manifest.webmanifest`: app name, standalone display mode, colors and install icons.
+- `frontend/service-worker.js`: versioned app-shell cache and offline fallback for the app entry page.
+- `frontend/icons/icon-192.svg` and `frontend/icons/icon-512.svg`: install icons.
+- The page shows connection status and an **Install app** button when the browser offers installation.
+
+### Test the PWA
+1. Run the app and open `http://localhost:8000/app/` in Chrome or Edge.
+2. Keep the app open once while online so the service worker can install and cache the app shell.
+3. Use the browser's install icon/menu, or the **Install app** button when it appears.
+4. Reload once, then switch the device/browser offline and revisit `/app/`. The shell should open; server-backed features will still require a connection.
+5. For a phone on the same Wi-Fi, use the computer's LAN address and serve over HTTPS. Service workers require a secure context, except on localhost.
+
+**Privacy boundary:** the service worker deliberately does not cache `/api/` responses, authentication requests, prescriptions, reports, uploaded documents, or patient records. Offline mode therefore provides the app shell only; sign-in, records, translation and AI features need a network connection. Do not store real patient records in browser caches or shared-device storage.
+
 ## Users and access
 Phone number is the main login (email is optional), because many rural patients have no email.
 
