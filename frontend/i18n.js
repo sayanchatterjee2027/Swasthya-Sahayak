@@ -1,0 +1,126 @@
+/* Swasthya Sahayak: translate interface labels without altering patient-entered or medical-record content. */
+(() => {
+  const cacheKey = 'ss-ui-translations-v1';
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
+  const nodeState = new WeakMap();
+  const attrState = new WeakMap();
+  let scheduled = false;
+  let activeLanguage = 'en';
+
+  const token = () => { try { return sessionStorage.getItem('t'); } catch (_) { return null; } };
+  const language = () => document.getElementById('lang')?.value || 'en';
+  const excluded = node => !!node.parentElement?.closest(
+    'script,style,textarea,code,pre,article,.tile,.tl,.pi,.stats,table,#who,[data-no-i18n]'
+  );
+
+  async function translateBatch(items, lang) {
+    const missing = [...new Set(items.filter(x => x && !cache[lang + '|' + x]))];
+    if (!missing.length) return;
+    const auth = token();
+    if (!auth) return;
+    for (let i = 0; i < missing.length; i += 60) {
+      const batch = missing.slice(i, i + 60);
+      try {
+        const response = await fetch('/api/v1/ai/translate-ui', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth },
+          body: JSON.stringify({ target_language: lang, strings: batch })
+        });
+        if (!response.ok) throw new Error('Translation unavailable');
+        const data = await response.json();
+        if (!Array.isArray(data.translations) || data.translations.length !== batch.length) throw new Error('Invalid translation response');
+        batch.forEach((source, index) => {
+          const translated = data.translations[index];
+          if (typeof translated === 'string' && translated.trim()) cache[lang + '|' + source] = translated;
+        });
+        try { localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch (_) {}
+      } catch (error) {
+        console.warn('Interface translation skipped:', error.message);
+        return;
+      }
+    }
+  }
+
+  async function applyTranslations() {
+    scheduled = false;
+    const lang = language();
+    document.documentElement.lang = lang;
+    if (!lang || lang === 'en') {
+      document.querySelectorAll('body *').forEach(el => {
+        const state = attrState.get(el);
+        if (state) Object.entries(state).forEach(([key, value]) => { el.setAttribute(key, value.original); value.language = 'en'; });
+      });
+      return;
+    }
+    activeLanguage = lang;
+    const textNodes = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (excluded(node)) continue;
+      const original = nodeState.get(node)?.original ?? node.nodeValue;
+      if (!original.trim() || !/[A-Za-z]/.test(original) || original.trim().length > 180) continue;
+      textNodes.push({ node, original: original.trim() });
+    }
+
+    const attributes = [];
+    document.querySelectorAll('input[placeholder],button[title],button[aria-label],select[aria-label]').forEach(el => {
+      if (el.matches('input[type="password"],input[type="file"]')) return;
+      const state = attrState.get(el) || {};
+      ['placeholder', 'title', 'aria-label'].forEach(key => {
+        if (!el.hasAttribute(key)) return;
+        const original = state[key]?.original ?? el.getAttribute(key);
+        if (original && /[A-Za-z]/.test(original)) attributes.push({ el, key, original });
+      });
+    });
+
+    const options = [...document.querySelectorAll('option')].map(el => {
+      const original = nodeState.get(el.firstChild)?.original ?? el.textContent;
+      return { el, original: original.trim() };
+    }).filter(x => x.original && /[A-Za-z]/.test(x.original));
+
+    const sources = [...textNodes.map(x => x.original), ...attributes.map(x => x.original), ...options.map(x => x.original)];
+    await translateBatch(sources, lang);
+
+    textNodes.forEach(({ node, original }) => {
+      const translated = cache[lang + '|' + original];
+      if (!translated) return;
+      nodeState.set(node, { original, language: lang });
+      node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), translated);
+    });
+    attributes.forEach(({ el, key, original }) => {
+      const translated = cache[lang + '|' + original];
+      if (!translated) return;
+      const state = attrState.get(el) || {};
+      state[key] = { original, language: lang };
+      attrState.set(el, state);
+      el.setAttribute(key, translated);
+    });
+    options.forEach(({ el, original }) => {
+      const translated = cache[lang + '|' + original];
+      if (!translated || !el.firstChild) return;
+      nodeState.set(el.firstChild, { original, language: lang });
+      el.textContent = translated;
+    });
+  }
+
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(applyTranslations);
+  }
+
+  document.addEventListener('change', event => {
+    if (event.target?.id === 'lang') {
+      activeLanguage = event.target.value;
+      schedule();
+    }
+  });
+  const observer = new MutationObserver(records => {
+    if (records.some(record => record.type === 'childList' || record.type === 'characterData')) schedule();
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  window.addEventListener('load', schedule);
+  schedule();
+})();
