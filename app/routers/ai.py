@@ -205,6 +205,57 @@ def seed_knowledge(db: Session = Depends(get_db), admin: User = Depends(require_
     return {"added": added}
 
 
+def _is_guide():
+    return HealthContent.tags.ilike("symptom%") | HealthContent.tags.ilike("info%")
+
+
+@router.get("/knowledge/coverage")
+def knowledge_coverage(db: Session = Depends(get_db), _: User = Depends(require_roles(Role.admin))):
+    """How many of the guides exist in each language, and how many of those are machine-translated."""
+    count, machine = {}, {}
+    for lang, tags in db.query(HealthContent.language, HealthContent.tags).filter(_is_guide()).all():
+        count[lang] = count.get(lang, 0) + 1
+        if (tags or "").endswith(",mt"):
+            machine[lang] = machine.get(lang, 0) + 1
+    return {
+        "total": count.get("en", 0),
+        "languages": [{"code": c, "name": n, "count": count.get(c, 0), "machine_translated": machine.get(c, 0)}
+                      for c, n in SUPPORTED_LANGUAGES.items()],
+    }
+
+
+@router.post("/knowledge/translate")
+def translate_guides(
+    language: str,
+    limit: int = Query(25, ge=1, le=60, description="Most guides to translate in one request"),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(Role.admin)),
+):
+    """Translate the guides that are missing in one language with the AI and save them, marked as machine-translated."""
+    lang = _lang(language)
+    if lang == "en":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "English is the source language. Choose another language.")
+    if llm.provider() != "openai":
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Translating the guides needs an AI key. Add OPENAI_API_KEY to the .env file.")
+    english = db.query(HealthContent).filter(HealthContent.language == "en", _is_guide()).order_by(HealthContent.id).all()
+    have = {_key_of(r.tags) for r in db.query(HealthContent).filter(HealthContent.language == lang, _is_guide()).all()}
+    todo = [e for e in english if _key_of(e.tags) not in have]
+    added, failed = 0, []
+    for en in todo[:limit]:
+        try:
+            title, body = translator.translate_guide(en.title, en.body, lang)
+        except llm.AIUnavailable as e:
+            failed.append({"key": _key_of(en.tags), "error": str(e)})
+            if len(failed) >= 3:  # stop early if the service keeps failing
+                break
+            continue
+        db.add(HealthContent(created_by_id=admin.id, title=title, body=body, category=en.category, language=lang,
+                             tags=(en.tags or "") + ",mt", is_published=True))
+        db.commit()
+        added += 1
+    return {"language": lang, "added": added, "failed": failed, "missing": len(todo) - added}
+
+
 @router.get("/symptoms")
 def symptom_guide(
     q: Optional[str] = None,
@@ -229,13 +280,15 @@ def symptom_guide(
     if q:  # topics whose title or tags match come first
         rows.sort(key=lambda r: q.lower() not in f"{r.title} {r.tags or ''}".lower())
     for en in rows:
-        item = {"id": en.id, "title": en.title, "body": en.body, "category": en.category, "language": "en", "translated": False}
+        item = {"id": en.id, "title": en.title, "body": en.body, "category": en.category, "language": "en",
+                "translated": False, "machine_translated": False}
         if lang != "en":
             local = db.query(HealthContent).filter(
                 HealthContent.language == lang, HealthContent.tags.ilike(f"%key:{_key_of(en.tags)}%"),
                 HealthContent.is_published.is_(True)).first()
             if local:
-                item.update(id=local.id, title=local.title, body=local.body, language=lang)
+                item.update(id=local.id, title=local.title, body=local.body, language=lang,
+                            machine_translated=(local.tags or "").endswith(",mt"))
             elif llm.provider() == "openai":
                 try:
                     item.update(title=translator.translate_text(en.title, lang), body=translator.translate_text(en.body, lang),
