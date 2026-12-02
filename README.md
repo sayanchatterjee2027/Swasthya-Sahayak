@@ -82,8 +82,8 @@ There is no public admin sign-up. A logged-in admin creates other admins from **
 | 1. Medical language translation | `app/nlp/translator.py` | Translates the explanation into the patient's language. Medicine names, doses and numbers are copied from the source, never from the translation. |
 | 2. Terminology simplification | `app/nlp/simplifier.py` | Turns terms and abbreviations (TDS, hypertension, febrile) into plain words. |
 | 3. NLP processing engine | `app/nlp/nlp_engine.py` | Finds the doctor, date, diagnosis, diseases, medicines (dose, how often, when, how long) and treatment instructions. |
-| 4. Symptom explanation | `GET /ai/symptoms` | Symptom guide search in the user's language. |
-| 5. Multilingual knowledge base | `POST /ai/knowledge/seed`, `/content` | Starter content on fever, cough, diarrhoea, handwashing, mosquitoes and pregnancy in English, Hindi and Bengali. |
+| 4. Symptom explanation | `GET /ai/symptoms` | Symptom guide search in the user's language: 10 symptom guides (fever, cough, diarrhoea, headache, vomiting, stomach pain, sore throat, rash, dizziness, burning urine). |
+| 5. Multilingual knowledge base | `POST /ai/knowledge/seed`, `/ai/knowledge/translate`, `/content` | 10 more awareness guides (handwashing, mosquitoes, pregnancy, vaccines, child feeding, older people, safe water, diabetes, blood pressure, danger signs). All 20 guides are written by hand in English, Hindi and Bengali. For the other 20 languages an admin translates them with the AI key; they are saved in the database and marked machine-translated. |
 | 6. OCR | `app/nlp/ocr.py` | Reads text from an uploaded prescription photo (AI vision, or Tesseract if installed) or a PDF with a text layer. |
 
 **Flow:** upload a document, OCR reads the text, the NLP engine extracts the details, the text is simplified, translated, and shown to the patient. Results are saved so the same text is not translated twice; they are redone when the record changes.
@@ -95,7 +95,9 @@ There is no public admin sign-up. A logged-in admin creates other admins from **
 - `POST /ai/{prescriptions|discharge-summaries|medical-reports}/{id}/explain?language=xx`: explanation in simple words.
 - `POST /ai/translate`: free-text translation (AI mode only).
 - `GET /ai/symptoms?q=&language=&topics=symptom|info|all`
-- `POST /ai/knowledge/seed` (admin): load the starter content.
+- `POST /ai/knowledge/seed` (admin): load the 20 starter guides (English, Hindi, Bengali).
+- `GET /ai/knowledge/coverage` (admin): how many guides exist in each of the 23 languages.
+- `POST /ai/knowledge/translate?language=xx` (admin): translate the missing guides into one language with the AI.
 
 **Two modes**
 - **AI mode** (an `OPENAI_API_KEY` is set): translation into the supported languages, and OCR of photos. Use a model your key is allowed to use.
@@ -147,7 +149,7 @@ erDiagram
 - The offline demo mode understands only English prescriptions written in common formats (for example `Tab. Paracetamol 500 mg TDS after food for 5 days`).
 - Scanned PDFs are not read; upload them as a photo.
 - Translation quality differs between languages. Hindi and Bengali are strongest. Check each language before relying on it.
-- The starter health content is general awareness text. A doctor should review it before real use.
+- The 20 guides are general awareness text. A doctor should review them before real use. Guides translated by the AI are marked machine-translated; a native speaker and a doctor should check them, especially for languages with little AI support (for example Santali, Bodo, Dogri, Kashmiri).
 - Explanations are not medical advice, and each one carries a disclaimer.
 - Use made-up patients and documents for testing. Do not send real patient data to an outside AI service without permission.
 - There are no database migrations yet (tables are created with `create_all`), CORS is open for development, and there is no OTP login.
