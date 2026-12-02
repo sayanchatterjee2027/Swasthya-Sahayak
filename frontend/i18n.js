@@ -47,9 +47,14 @@
     const lang = language();
     document.documentElement.lang = lang;
     if (!lang || lang === 'en') {
+      const restoreWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (restoreWalker.nextNode()) {
+        const node = restoreWalker.currentNode, state = nodeState.get(node);
+        if (state && node.nodeValue.trim() !== state.original) node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), state.original);
+      }
       document.querySelectorAll('body *').forEach(el => {
         const state = attrState.get(el);
-        if (state) Object.entries(state).forEach(([key, value]) => { el.setAttribute(key, value.original); value.language = 'en'; });
+        if (state) Object.entries(state).forEach(([key, value]) => { if (el.getAttribute(key) !== value.original) el.setAttribute(key, value.original); });
       });
       return;
     }
@@ -87,7 +92,7 @@
       const translated = cache[lang + '|' + original];
       if (!translated) return;
       nodeState.set(node, { original, language: lang });
-      node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), translated);
+      if (node.nodeValue.trim() !== translated) node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), translated);
     });
     attributes.forEach(({ el, key, original }) => {
       const translated = cache[lang + '|' + original];
@@ -101,7 +106,7 @@
       const translated = cache[lang + '|' + original];
       if (!translated || !el.firstChild) return;
       nodeState.set(el.firstChild, { original, language: lang });
-      el.textContent = translated;
+      if (el.firstChild.nodeValue.trim() !== translated) el.firstChild.nodeValue = el.firstChild.nodeValue.replace(el.firstChild.nodeValue.trim(), translated);
     });
   }
 
