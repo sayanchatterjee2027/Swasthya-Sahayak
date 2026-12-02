@@ -288,6 +288,69 @@ table{display:block;overflow-x:auto}
 @media(max-width:620px){.profile-heading{align-items:flex-start}.profile-grid{grid-template-columns:1fr}.profile-section{padding:15px}.profile-summary{padding:14px}.profile-id{min-width:82px}}
 
 
+
+/* Unified, distinctive visual language for every application section */
+#main{--section-accent:var(--teal);--section-soft:var(--tint);--section-line:var(--line)}
+#main[data-view="timeline"]{--section-accent:#0d9488;--section-soft:#e7f7f4}
+#main[data-view="prescriptions"]{--section-accent:#2563eb;--section-soft:#edf3ff}
+#main[data-view="discharge"]{--section-accent:#0f766e;--section-soft:#e8f7f3}
+#main[data-view="reports"]{--section-accent:#7c3aed;--section-soft:#f3edff}
+#main[data-view="documents"]{--section-accent:#d97706;--section-soft:#fff5e6}
+#main[data-view="history"]{--section-accent:#db5474;--section-soft:#fff0f3}
+#main[data-view="content"]{--section-accent:#0891b2;--section-soft:#e9f8fc}
+#main[data-view="symptoms"]{--section-accent:#16a34a;--section-soft:#edf9ef}
+#main[data-view="profile"]{--section-accent:#0f766e;--section-soft:#e8f7f3}
+#main[data-view="patients"]{--section-accent:#2563eb;--section-soft:#edf3ff}
+#main[data-view="stats"]{--section-accent:#7c3aed;--section-soft:#f3edff}
+#main[data-view="users"]{--section-accent:#475569;--section-soft:#f1f5f9}
+#main>h2{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 22px!important;padding:0 0 15px;border-bottom:1px solid var(--line);font-size:clamp(1.45rem,2.4vw,1.9rem)!important;letter-spacing:-.035em}
+#main>h2:before{content:"";display:block;width:5px;height:32px;border-radius:8px;background:var(--section-accent);box-shadow:0 4px 12px color-mix(in srgb,var(--section-accent) 28%,transparent)}
+#main>h2:after{content:"";position:absolute;left:0;bottom:-1px;width:84px;height:2px;background:var(--section-accent);border-radius:4px}
+#main>h3{margin:24px 0 14px;font-size:1.08rem}
+#main>p.note,#main>.note{padding:13px 16px;background:var(--section-soft);border:1px solid color-mix(in srgb,var(--section-accent) 18%,var(--line));border-left:4px solid var(--section-accent);border-radius:12px;color:var(--mute);line-height:1.65}
+#main details.add{margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden}
+#main details.add>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:68px;padding:17px 20px;color:var(--section-accent);font-weight:700;cursor:pointer}
+#main details.add>summary::-webkit-details-marker{display:none}
+#main details.add>summary:before{content:"+";width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:var(--section-soft);font-size:1.2rem;font-weight:500}
+#main details.add[open]>summary{border-bottom:1px solid var(--line);background:linear-gradient(90deg,var(--section-soft),var(--card))}
+#main details.add[open]>summary:before{content:"−"}
+#main details.add>form{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+#main details.add>form>label{min-width:0;margin:0}
+#main details.add>form>label:has(textarea),#main details.add>form>button{grid-column:1/-1}
+#main details.add>form input,#main details.add>form select,#main details.add>form textarea{width:100%;margin-top:7px;border-radius:11px}
+#main details.add>form button.pri{justify-self:start;min-width:130px}
+#main article{position:relative;margin:0 0 13px;padding:18px 20px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--section-accent);border-radius:15px;box-shadow:var(--shadow);transition:transform .16s,border-color .16s,box-shadow .16s}
+#main article:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--section-accent) 35%,var(--line));box-shadow:0 10px 24px rgba(18,45,48,.07)}
+#main article>b{display:block;margin-bottom:6px;font-size:1rem}
+#main article>small{display:block;color:var(--mute);line-height:1.55}
+#main article>p{line-height:1.65}
+#main article button{margin:8px 6px 0 0;border-radius:9px}
+#main .empty{padding:22px 24px;margin:0;background:var(--card);border:1px dashed color-mix(in srgb,var(--section-accent) 35%,var(--line));border-radius:16px;color:var(--mute);line-height:1.65}
+#main .filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:14px;background:var(--section-soft);border:1px solid color-mix(in srgb,var(--section-accent) 18%,var(--line));border-radius:15px}
+#main .filters input,#main .filters select{flex:1 1 160px;min-width:0;margin:0;border-radius:10px;background:var(--card)}
+#main .filters button{border-radius:10px}
+#main .tl{position:relative;margin:8px 0 0;padding:4px 0 4px 28px;list-style:none}
+#main .tl:before{content:"";position:absolute;left:8px;top:12px;bottom:12px;width:2px;background:color-mix(in srgb,var(--section-accent) 28%,var(--line))}
+#main .tl li{position:relative;margin:0 0 14px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+#main .tl li:before{content:"";position:absolute;left:-26px;top:22px;width:12px;height:12px;border:3px solid var(--card);border-radius:50%;background:var(--section-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--section-accent) 25%,transparent)}
+#main .tl time{display:block;margin-bottom:5px;color:var(--section-accent);font-size:.78rem;font-weight:700}
+#main .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px}
+#main .stats>div{padding:19px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--section-accent);border-radius:15px;box-shadow:var(--shadow);color:var(--mute)}
+#main .stats>div strong{display:block;color:var(--ink);font-size:1.8rem;margin-bottom:4px}
+#main table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#main table th{background:var(--section-soft);color:var(--section-accent);font-size:.8rem;text-align:left}
+#main table th,#main table td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+#main table tr:last-child td{border-bottom:0}
+#main .err{padding:14px 16px;border-radius:12px;background:#fff1f1;border:1px solid #fecaca;color:#b91c1c}
+@media(max-width:640px){
+ #main details.add>form{grid-template-columns:1fr;padding:15px}
+ #main details.add>form>label,#main details.add>form>button{grid-column:1}
+ #main details.add>summary{min-height:58px;padding:14px 16px}
+ #main article{padding:15px}
+ #main .filters{padding:11px}
+ #main .tl{padding-left:24px}
+}
+
 </style>
 </head>
 <body>
@@ -476,6 +539,7 @@ function go(v) {
 }
 async function render() {
   const m = $('#main');
+  m.dataset.view = view || 'default';
   m.classList.toggle('wide', view === 'users' || view === 'patient');
   if (REC.includes(view) && !pid) { m.innerHTML = '<p class="empty">Choose a patient above to see their records.</p>'; return; }
   m.innerHTML = '<p class="empty">Loading…</p>';
