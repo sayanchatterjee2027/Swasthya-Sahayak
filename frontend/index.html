@@ -6,6 +6,11 @@
 <title>Swasthya Sahayak</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
 <meta name="theme-color" content="#0F766E">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/app/icons/icon-192.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -156,6 +161,13 @@ aside .logo:before{width:16px;height:4px}aside .logo:after{width:4px;height:16px
 [data-theme=dark] .enote{background:#3A3115;color:#F3DFA2}.edisc{color:var(--mute);font-size:.88rem}
 #rd{margin:6px 0 4px}
 #rt pre{white-space:pre-wrap;background:var(--bg);padding:10px 12px;border-radius:10px;max-height:220px;overflow:auto;font-size:.9rem}
+
+/* PWA install and connectivity controls */
+.pwa-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pwa-status{font-size:.78rem;color:var(--mute);padding:5px 9px;border:1px solid var(--line);border-radius:99px;background:var(--bg)}
+#pwa-status.offline{color:var(--bad);border-color:var(--bad)}
+#pwa-install{display:none}
+@media(max-width:520px){.pwa-tools{width:100%;justify-content:flex-end}.top .r{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -181,7 +193,7 @@ aside .logo:before{width:16px;height:4px}aside .logo:after{width:4px;height:16px
   <div>
     <div class="top">
       <div id="who"></div>
-      <div class="r"><label style="margin:0">Language <select id="lang"></select></label><button class="theme" type="button"></button><button id="out">Log out</button></div>
+      <div class="r"><label style="margin:0">Language <select id="lang"></select></label><button class="theme" type="button"></button><span class="pwa-tools"><span id="pwa-status" role="status" aria-live="polite">Connecting…</span><button id="pwa-install" type="button">Install app</button></span><button id="out">Log out</button></div>
     </div>
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
     <main id="main"></main>
@@ -614,5 +626,49 @@ async function delC(id) { if (!confirm('Delete this content?')) return; try { aw
   if (tok) boot();
 })();
 </script>
+
+<script>
+/* PWA: cache only the public app shell, never API responses or patient records. */
+(() => {
+  const status = document.getElementById('pwa-status');
+  const installButton = document.getElementById('pwa-install');
+  const updateConnection = () => {
+    const online = navigator.onLine;
+    status.textContent = online ? 'Online' : 'Offline · app shell saved';
+    status.classList.toggle('offline', !online);
+    status.title = online ? 'Internet connection available' : 'The app shell is available; sign-in, records and AI features need a connection.';
+  };
+  window.addEventListener('online', updateConnection);
+  window.addEventListener('offline', updateConnection);
+  updateConnection();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/app/service-worker.js', { scope: '/app/' })
+        .catch(error => console.warn('PWA service worker registration failed:', error));
+    });
+  }
+
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.style.display = 'inline-block';
+  });
+  installButton.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.style.display = 'none';
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    installButton.style.display = 'none';
+    status.textContent = navigator.onLine ? 'Installed · online' : 'Installed · offline';
+  });
+})();
+</script>
+
 </body>
 </html>
