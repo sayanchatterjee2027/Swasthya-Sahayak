@@ -1,6 +1,7 @@
 """Milestone 2 endpoints: OCR, NLP extraction, simplification, translation, symptom guide, knowledge base."""
 import hashlib
 import json
+import tempfile
 from pathlib import Path
 from typing import List, Optional
 
@@ -81,8 +82,16 @@ def extract_from_text(payload: TextIn, _: User = Depends(get_current_user)):
 def read_document(document_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """OCR an uploaded prescription or report, then extract the medicines from the text."""
     doc = get_record_for_user(db, Document, document_id, user)
-    path = Path(settings.UPLOAD_DIR) / str(doc.patient_id) / doc.stored_filename
-    text, method = _ai_call(ocr.read_text, path, doc.content_type)
+    if doc.file_data is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "File content is unavailable; please upload this document again")
+    suffix = Path(doc.original_filename).suffix or ".bin"
+    try:
+        with tempfile.NamedTemporaryFile(suffix=suffix) as temp_file:
+            temp_file.write(doc.file_data)
+            temp_file.flush()
+            text, method = _ai_call(ocr.read_text, Path(temp_file.name), doc.content_type)
+    except OCRError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
     entities, used = _ai_call(nlp_engine.extract, text)
     return {"method": method, "provider": used, "text": text, "entities": entities, "form": _form_fields(entities)}
 
