@@ -127,10 +127,11 @@ def download_document(document_id: int, db: Session = Depends(get_db), user: Use
     doc = get_record_for_user(db, Document, document_id, user)
     if doc.file_data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File content is unavailable; please upload this document again")
+    safe_filename = doc.original_filename.replace('"', "").replace("\r", "").replace("\n", "")
     return StreamingResponse(
         BytesIO(doc.file_data),
         media_type=doc.content_type,
-        headers={"Content-Disposition": f'attachment; filename="{doc.original_filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
     )
 
 
