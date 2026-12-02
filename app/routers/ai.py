@@ -90,7 +90,7 @@ def read_document(document_id: int, db: Session = Depends(get_db), user: User = 
             temp_file.write(doc.file_data)
             temp_file.flush()
             text, method = _ai_call(ocr.read_text, Path(temp_file.name), doc.content_type)
-    except OCRError as exc:
+    except ocr.OCRError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
     entities, used = _ai_call(nlp_engine.extract, text)
     return {"method": method, "provider": used, "text": text, "entities": entities, "form": _form_fields(entities)}
