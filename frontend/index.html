@@ -642,7 +642,7 @@ async function delC(id) { if (!confirm('Delete this content?')) return; try { aw
   window.addEventListener('offline', updateConnection);
   updateConnection();
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/app/service-worker.js', { scope: '/app/' })
         .catch(error => console.warn('PWA service worker registration failed:', error));
