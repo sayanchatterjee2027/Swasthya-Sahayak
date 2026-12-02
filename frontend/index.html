@@ -288,28 +288,6 @@ table{display:block;overflow-x:auto}
 @media(max-width:620px){.profile-heading{align-items:flex-start}.profile-grid{grid-template-columns:1fr}.profile-section{padding:15px}.profile-summary{padding:14px}.profile-id{min-width:82px}}
 
 
-/* Personal information dashboard inspired by the requested profile-card layout */
-.personal-profile-card{width:min(100%,1080px);margin:0 auto;padding:30px clamp(18px,3vw,36px);background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
-.personal-profile-hero{text-align:center;padding:2px 0 24px}
-.personal-profile-avatar{width:112px;height:112px;margin:0 auto 20px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--teal);font-size:2.6rem;font-weight:700}
-.personal-profile-hero h2{margin:0 0 8px!important;color:var(--teal);font-size:clamp(1.5rem,3vw,2rem)!important}
-.personal-profile-hero p{margin:0;color:var(--mute);font-size:1rem}
-.personal-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.personal-info-tile{position:relative;min-height:112px;padding:20px 48px 18px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:17px;transition:border-color .18s,background .18s}
-.personal-info-tile:hover{border-color:var(--teal2);background:var(--tint)}
-.personal-info-tile>b{color:var(--teal);font-size:.94rem}
-.personal-info-value{font-size:1.04rem;color:var(--ink);overflow-wrap:anywhere}
-.personal-info-value.is-empty{color:var(--mute);font-size:.92rem}
-.personal-info-edit{position:absolute;right:12px;top:12px;width:32px;height:32px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--teal);font-size:1rem}
-.personal-info-edit:hover{background:var(--teal);color:#fff;border-color:var(--teal)}
-.personal-info-tile.is-editing{border-color:var(--teal2);background:var(--card);box-shadow:0 0 0 3px rgba(20,184,166,.1)}
-.personal-inline-form{width:100%;display:grid;gap:8px}
-.personal-inline-form input,.personal-inline-form textarea{width:100%;margin:0;min-height:42px;border-radius:10px;text-align:left}
-.personal-info-actions{display:flex;justify-content:center;gap:8px}
-.personal-info-actions button{padding:7px 12px;font-size:.8rem}
-.personal-profile-foot{margin:20px 0 0;text-align:center;color:var(--mute);font-size:.82rem}
-@media(max-width:620px){.personal-profile-card{padding:22px 14px;border-radius:18px}.personal-profile-avatar{width:88px;height:88px;font-size:2rem}.personal-profile-grid{grid-template-columns:1fr;gap:10px}.personal-info-tile{min-height:96px}}
-
 </style>
 </head>
 <body>
@@ -653,46 +631,38 @@ const V = {
   async profile() {
     const p = await api('/patients/me/profile');
     const F = [
-      ['date_of_birth','Date of birth','date'],['gender','Gender','text'],['blood_group','Blood group','text'],
-      ['village','Village','text'],['district','District','text'],['state','State','text'],['pin_code','PIN code','text'],
-      ['address','Full address','area'],['allergies','Allergies','area'],['chronic_conditions','Long-term conditions','area'],
-      ['emergency_contact_name','Emergency contact name','text'],['emergency_contact_phone','Emergency contact phone','tel'],
-      ['caregiver_name','Caregiver name','text'],['caregiver_phone','Caregiver phone','tel']
+      { title:'Personal details', fields:[['date_of_birth','Date of birth','date'],['blood_group','Blood group','text'],['gender','Gender','text']] },
+      { title:'Address', fields:[['village','Village','text'],['district','District','text'],['state','State','text'],['pin_code','PIN code (6 digits)','text'],['address','Full address','area']] },
+      { title:'Health information', fields:[['allergies','Allergies','area'],['chronic_conditions','Long-term conditions','area']] },
+      { title:'Emergency contacts', fields:[['emergency_contact_name','Emergency contact name','text'],['emergency_contact_phone','Emergency contact phone','tel'],['caregiver_name','Caregiver name','text'],['caregiver_phone','Caregiver phone','tel']] }
     ];
     let editing = null;
     const draw = () => {
-      const cards = [
-        ['Full Name',me.full_name || 'Not provided',null],
-        ['Mobile Number',me.phone || 'Not provided',null],
-        ['Email Address',me.email || 'Not provided',null],
-        ['Preferred Language',(langs.find(l=>l.code===me.preferred_language)||{}).name || me.preferred_language || 'Not provided',null],
-        ...F.map(([key,label,type])=>[label,p[key] == null || p[key] === '' ? '' : String(p[key]),{key,type}])
-      ];
       $('#main').innerHTML = `
-        <section class="personal-profile-card">
-          <div class="personal-profile-hero">
-            <div class="personal-profile-avatar">${esc((me.full_name || 'P').trim().charAt(0).toUpperCase())}</div>
-            <h2>Personal Information</h2>
-            <p>Details of ${esc(me.full_name)}, patient ID ${me.id}.</p>
-          </div>
-          <div class="personal-profile-grid">${cards.map(([label,value,edit])=>{
-            const active=edit && editing===edit.key;
-            return `<article class="personal-info-tile ${active?'is-editing':''}">
-              ${edit? `<button type="button" class="personal-info-edit" data-edit="${edit.key}" aria-label="Edit ${label}" title="Edit ${label}">✎</button>`:''}
-              <b>${label}</b>
-              ${active ? `<form class="personal-inline-form" data-form="${edit.key}">${edit.type==='area'? `<textarea name="value" rows="3">${esc(value)}</textarea>`:`<input name="value" type="${edit.type}" value="${esc(value)}" ${edit.key==='pin_code'?'maxlength="6" inputmode="numeric"':''}>`}
-                <div class="personal-info-actions"><button type="button" data-cancel>Cancel</button><button class="pri">Save</button></div></form>`
-              : `<span class="personal-info-value ${value?'':'is-empty'}">${value?esc(value):'Not provided'}</span>`}
-            </article>`;
-          }).join('')}</div>
-          <p class="personal-profile-foot">Keep your health and contact information up to date. Share your patient ID with your health worker.</p>
-        </section>`;
-      document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editing=b.dataset.edit;draw();const el=$('[data-form="'+editing+'"] input, [data-form="'+editing+'"] textarea');el?.focus();});
-      document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{editing=null;draw();});
-      document.querySelectorAll('.personal-inline-form').forEach(form=>form.onsubmit=async e=>{
-        e.preventDefault();const key=form.dataset.form,value=new FormData(form).get('value');
-        try{await api('/patients/me/profile',{method:'PUT',json:{[key]:value}});p[key]=value;editing=null;toast('Profile detail updated');draw();}
-        catch(x){toast(x.message,1);}
+        <div class="profile-heading"><div><span class="profile-eyebrow">ACCOUNT DETAILS</span><h2>My profile</h2><p>Manage your personal, address and health information.</p></div><div class="profile-id"><span>Patient ID</span><b>${me.id}</b></div></div>
+        <div class="profile-summary"><div class="profile-avatar">${esc((me.full_name || 'P').trim().charAt(0).toUpperCase())}</div><div class="profile-summary-text"><b>${esc(me.full_name)}</b><span>${esc(me.phone || '')}</span><small>Share your Patient ID with your health worker.</small></div></div>
+        <div class="profile-sections">${F.map(section => `
+          <section class="profile-section"><div class="profile-section-head"><div><h3>${section.title}</h3><p>Keep this information up to date</p></div><span class="profile-count">${section.fields.length} details</span></div>
+            <div class="profile-grid">${section.fields.map(([key,label,type]) => {
+              const value = p[key] == null ? '' : String(p[key]);
+              const active = editing === key;
+              return `<div class="profile-field-card ${active?'is-editing':''}">
+                <div class="profile-field-top"><span>${label}</span><button type="button" class="profile-edit" data-edit="${key}" aria-label="Edit ${label}">${active?'Editing':'✎ Edit'}</button></div>
+                ${active ? `<form class="profile-inline-form" data-form="${key}">${type==='area'? `<textarea name="value" rows="3" autofocus>${esc(value)}</textarea>`:`<input name="value" type="${type}" value="${esc(value)}" ${type==='text' && key==='pin_code'?'maxlength="6" inputmode="numeric"':''} autofocus>`}
+                  <div class="profile-actions"><button type="button" class="profile-cancel" data-cancel>Cancel</button><button class="pri profile-save">Save</button></div></form>`
+                : `<div class="profile-value ${value?'':'is-empty'}">${value?esc(value):'Not added yet'}</div>`}
+              </div>`;
+            }).join('')}</div>
+          </section>`).join('')}</div>`;
+      document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editing=b.dataset.edit; draw(); const input=$('[data-form="'+editing+'"] input, [data-form="'+editing+'"] textarea'); input?.focus(); });
+      document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { editing=null; draw(); });
+      document.querySelectorAll('.profile-inline-form').forEach(form => form.onsubmit = async e => {
+        e.preventDefault();
+        const key=form.dataset.form, value=new FormData(form).get('value');
+        try {
+          await api('/patients/me/profile', { method:'PUT', json:{[key]:value} });
+          p[key]=value; editing=null; toast('Profile detail updated'); draw();
+        } catch (x) { toast(x.message,1); }
       });
     };
     draw();
