@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .constants import Role
 from .database import Base, SessionLocal, engine
-from .models import PatientProfile, User  # noqa: F401  (imports register all models)
+from .models import ChatConversation, ChatMessage, PatientProfile, User  # noqa: F401  (imports register all models)
 from .routers import (
     auth,
     content,
@@ -23,6 +23,7 @@ from .routers import (
     users,
 )
 from .routers import ai as ai_router
+from .routers import chats as chats_router
 from .security import hash_password
 
 
@@ -100,6 +101,7 @@ for r in (
 
 app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
 app.include_router(ai_router.router, prefix=settings.API_PREFIX)
+app.include_router(chats_router.router, prefix=settings.API_PREFIX)
 
 
 @app.get("/", include_in_schema=False)
