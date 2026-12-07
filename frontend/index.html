@@ -598,7 +598,7 @@ function voiceLocale(){return VOICE_LOCALES[me?.preferred_language]||'en-IN';}
 function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=voiceLocale();window.speechSynthesis.speak(u);}
 let reminderPoller=null;
 async function checkDueReminders(){
- try{const due=await api('/reminders/due?patient_id='+pid);for(const item of due){const label=item.medicine_name+(item.dosage?' · '+item.dosage:'');if(item.status==='due'){toast('Medication reminder: '+label);if('Notification'in window&&Notification.permission==='granted')new Notification('Medication reminder',{body:label+' — follow your prescribed schedule.'});}else if(item.status==='missed'){toast('Dose marked missed: '+label,1);if('Notification'in window&&Notification.permission==='granted')new Notification('Missed dose recorded',{body:label+'. Please check your medication log.'});}}}catch(e){/* polling is best-effort; never block the dashboard */}
+ try{const due=await api('/reminders/due?patient_id='+pid);for(const item of due){const label=item.medicine_name+(item.dosage?' · '+item.dosage:'');if(item.status==='due'){toast('Medication reminder: '+label);if('Notification'in window&&Notification.permission==='granted')new Notification('Medication reminder',{body:label+' — follow your prescribed schedule.'});}else if(item.status==='missed'){toast('Dose marked missed: '+label,1);if('Notification'in window&&Notification.permission==='granted')new Notification('Missed dose recorded',{body:label+'. Please check your medication log.'});if(item.caregiver_alert_enabled)toast(item.caregiver_alert_sent?'Caregiver SMS sent.':'Caregiver SMS not sent — check Twilio setup.',!item.caregiver_alert_sent);}}}catch(e){/* polling is best-effort; never block the dashboard */}
 }
 async function doseLog(id,status){try{await api('/reminders/'+id+'/logs',{method:'POST',json:{scheduled_for:new Date().toISOString(),status}});toast('Dose status recorded');render();}catch(e){toast(e.message,1);}}
 async function deleteReminder(id){if(!confirm('Delete this reminder?'))return;try{await api('/reminders/'+id,{method:'DELETE'});toast('Reminder deleted');render();}catch(e){toast(e.message,1);}}
@@ -727,7 +727,7 @@ const V = {
     const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
     const weekdayChoices = '<option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option>';
     $('#main').innerHTML = `<h2>Medication reminders</h2>
-      <p class="note">Create reminders from your clinician's written instructions. This page records your schedule and dose confirmations; it does not prescribe medicines or send SMS alerts.</p>
+      <p class="note">Create reminders from your clinician's written instructions. Keep this screen open for on-time browser alerts. Missed doses are detected after a 60-minute grace period. Caregiver SMS requires Twilio setup; no message is sent unless that is configured.</p>
       <details class="add"><summary>Add medication reminder</summary><form id="reminder-form">
         <label>Medicine name*<input name="medicine_name" maxlength="200" required placeholder="As written on your prescription"></label>
         <label>Prescribed dose<input name="dosage" maxlength="100" placeholder="Use the exact prescribed dose"></label>
@@ -757,7 +757,7 @@ const V = {
       catch(x){toast(x.message,1);}
     };
     if(reminderPoller)clearInterval(reminderPoller);
-    if('Notification'in window&&Notification.permission==='default'){$('#enable-notifications')?.addEventListener('click',()=>Notification.requestPermission());}
+    $('#enable-notifications')?.addEventListener('click',async()=>{if(!('Notification'in window)){toast('Browser notifications are not supported',1);return;}const permission=await Notification.requestPermission();toast(permission==='granted'?'Browser notifications enabled':'Notification permission was not granted',permission!=='granted');});
     checkDueReminders();
     reminderPoller=setInterval(()=>{if(document.visibilityState==='visible'&&view==='reminders')checkDueReminders();},30000);
     $('#read-reminders').onclick=()=>{if(!rows.length){toast('No reminders to read');return;} speakReminder(rows.map(r=>r.medicine_name+', '+(r.dosage||'dose not specified')+', at '+r.reminder_time).join('. '));};
