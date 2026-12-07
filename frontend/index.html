@@ -2104,7 +2104,7 @@ async function explain(k, id, lang) {
     push('Medicines', (r.medicines || []).map(m => m.how_to_take));
     const labels = r.section_labels || {};
     for (const [key, fallback] of [
-      ['tests','Tests and investigations'], ['test_results','Test results'], ['vitals','Vital signs'],
+      ['medicine_lines','Original medicine directions'], ['tests','Tests and investigations'], ['test_results','Test results'], ['vitals','Vital signs'],
       ['allergies','Allergies'], ['advice',"Doctor's advice"], ['precautions','Precautions and warnings'],
       ['follow_up_details','Follow-up instructions'], ['referrals','Referrals'], ['other_details','Other prescription details']
     ]) push(labels[key] || fallback, r[key]);
@@ -2118,6 +2118,7 @@ async function explain(k, id, lang) {
       'Doctor and facility details. ' + doctorBits.join('. '),
       r.summary || '',
       'Medicines. ' + (r.medicines || []).map(m => m.how_to_take).join('. '),
+      'Original medicine directions. ' + (r.medicine_lines || []).join('. '),
       'Tests and investigations. ' + (r.tests || []).join('. '),
       'Test results. ' + (r.test_results || []).join('. '),
       'Vital signs. ' + (r.vitals || []).join('. '),
@@ -2159,6 +2160,7 @@ function rec(k) {
             ['Doctor and facility', [r.entities.doctor_name, r.entities.doctor_qualification, r.entities.hospital_name].filter(Boolean)],
             ['Diagnosis', [r.entities.diagnosis, ...(r.entities.diseases || [])].filter(Boolean)],
             ['Medicines', (r.entities.medicines || []).map(m => [m.name, m.dose, m.frequency_text, m.duration_days ? m.duration_days + ' days' : '', m.timing_key].filter(Boolean).join(' · '))],
+            ['Original medicine directions', r.entities.medicine_lines || []],
             ['Tests and investigations', r.entities.tests || []],
             ['Test results', r.entities.test_results || []],
             ['Vitals', r.entities.vitals || []],
