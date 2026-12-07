@@ -1174,6 +1174,13 @@ $('#top-speak').onclick = () => {if(activeSpeech||activeAudio||('speechSynthesis
 $('#pick select').onchange = e => { pid = +e.target.value || null; render(); };
 function go(v) {
   view = v;
+  const sahajjoWidget = document.getElementById('sahajjo-widget');
+  const sahajjoPanel = document.getElementById('sahajjo-panel');
+  if (sahajjoWidget) sahajjoWidget.hidden = v === 'sahajjo';
+  if (v === 'sahajjo') {
+    document.body.classList.remove('sahajjo-popup-open');
+    if (sahajjoPanel) { sahajjoPanel.hidden = true; sahajjoPanel.classList.remove('is-open','is-closing'); }
+  }
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
   const staff = me.role !== 'patient' && REC.includes(v);
   $('#pick').hidden = !staff;
