@@ -206,3 +206,38 @@ class HistoryEntry(Base):
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     event_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MedicationReminder(Base):
+    """Patient-approved medication schedule; it never prescribes or changes a dose."""
+    __tablename__ = "medication_reminders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    medicine_name: Mapped[str] = mapped_column(String(200))
+    dosage: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    reminder_time: Mapped[str] = mapped_column(String(5))  # local HH:MM, interpreted in patient's timezone
+    days_of_week: Mapped[str] = mapped_column(String(20), default="0,1,2,3,4,5,6")
+    start_date: Mapped[date] = mapped_column(Date, default=date.today)
+    end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    timezone_name: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata")
+    caregiver_alert_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class MedicationReminderLog(Base):
+    """Patient/caregiver-confirmed dose outcome; no automatic dose inference."""
+    __tablename__ = "medication_reminder_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reminder_id: Mapped[int] = mapped_column(ForeignKey("medication_reminders.id", ondelete="CASCADE"), index=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    scheduled_for: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    status: Mapped[str] = mapped_column(String(12))  # taken | skipped | missed
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    recorded_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
