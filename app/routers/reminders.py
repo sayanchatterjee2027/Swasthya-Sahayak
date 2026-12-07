@@ -152,16 +152,23 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
         except (ZoneInfoNotFoundError, ValueError):
             continue
         local_now = now_utc.astimezone(tz)
-        if row.start_date > local_now.date() or (row.end_date and row.end_date < local_now.date()):
+        hour, minute = map(int, row.reminder_time.split(':'))
+        weekdays = [int(x) for x in (row.days_of_week or '').split(',') if x]
+        # Consider today and yesterday so an app opened after midnight can still catch
+        # the most recent scheduled occurrence without generating a backlog.
+        candidates = []
+        for scheduled_date in (local_now.date(), local_now.date() - timedelta(days=1)):
+            if scheduled_date < row.start_date or (row.end_date and scheduled_date > row.end_date):
+                continue
+            if scheduled_date.weekday() not in weekdays:
+                continue
+            candidate = datetime.combine(scheduled_date, datetime.min.time(), tzinfo=tz).replace(hour=hour, minute=minute)
+            if candidate <= local_now:
+                candidates.append(candidate)
+        if not candidates:
             continue
-        weekdays = [int(x) for x in (row.days_of_week or "").split(",") if x]
-        if local_now.weekday() not in weekdays:
-            continue
-        hour, minute = map(int, row.reminder_time.split(":"))
-        scheduled_local = local_now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        scheduled_local = max(candidates)
         scheduled_utc = scheduled_local.astimezone(now_utc.tzinfo)
-        if local_now < scheduled_local:
-            continue
         last_notified = row.last_notified_for
         if last_notified is not None and last_notified.tzinfo is None:
             last_notified = last_notified.replace(tzinfo=now_utc.tzinfo)
@@ -175,8 +182,8 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
         if elapsed >= 3600:
             db.add(MedicationReminderLog(
                 reminder_id=row.id, patient_id=pid, scheduled_for=scheduled_utc,
-                status="missed",
-                note="Automatically marked missed after a 60-minute grace period. Review and correct this record if needed.",
+                status='missed',
+                note='Automatically marked missed after a 60-minute grace period. Review and correct this record if needed.',
                 recorded_by_id=None
             ))
             if last_notified != scheduled_utc:
@@ -186,15 +193,15 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
                     profile = db.query(PatientProfile).filter(PatientProfile.user_id == pid).first()
                     if profile:
                         alert_sent = _send_caregiver_sms(profile.caregiver_phone or profile.emergency_contact_phone)
-                results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
-                                "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
-                                "status": "missed", "caregiver_alert_enabled": row.caregiver_alert_enabled,
-                                "caregiver_alert_sent": alert_sent})
-        elif row.last_notified_for != scheduled_utc:
+                results.append({'reminder_id': row.id, 'medicine_name': row.medicine_name,
+                                'dosage': row.dosage, 'scheduled_for': scheduled_utc.isoformat(),
+                                'status': 'missed', 'caregiver_alert_enabled': row.caregiver_alert_enabled,
+                                'caregiver_alert_sent': alert_sent})
+        elif last_notified != scheduled_utc:
             row.last_notified_for = scheduled_utc
-            results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
-                            "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
-                            "status": "due", "caregiver_alert_enabled": row.caregiver_alert_enabled})
+            results.append({'reminder_id': row.id, 'medicine_name': row.medicine_name,
+                            'dosage': row.dosage, 'scheduled_for': scheduled_utc.isoformat(),
+                            'status': 'due', 'caregiver_alert_enabled': row.caregiver_alert_enabled})
     db.commit()
     return results
 
