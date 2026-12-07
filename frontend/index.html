@@ -1483,6 +1483,38 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 .sahajjo-speak .listen-speaker-icon{width:21px;height:21px}
 .listen-stop-mark{font-size:16px;line-height:1}
 
+
+/* Polished, restrained motion system across the application */
+@keyframes ss-view-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ss-card-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ss-nav-tap{0%{transform:scale(1)}45%{transform:scale(.975)}100%{transform:scale(1)}}
+@keyframes ss-soft-pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,132,119,0)}50%{box-shadow:0 0 0 4px rgba(16,132,119,.09)}}
+#nav button{position:relative;overflow:hidden;transition:background-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+#nav button:hover{transform:translateX(3px)}
+#nav button:active{animation:ss-nav-tap .22s ease}
+#nav button.on{transition:background-color .22s ease,color .22s ease,box-shadow .22s ease}
+#main.view-enter{animation:ss-view-enter .32s cubic-bezier(.2,.7,.25,1) both}
+#main article,#main .add,#main .stats>div,#main .tile,#main .rx-selection-card,#main .empty{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+#main article:hover,#main .add:hover,#main .stats>div:hover,#main .tile:hover,#main .rx-selection-card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(20,55,65,.09)}
+#main button,.top button,.sidebar-actions button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease,color .18s ease}
+#main button:hover,.top button:hover,.sidebar-actions button:hover{box-shadow:0 4px 14px rgba(20,55,65,.09)}
+#main button:active,.top button:active,.sidebar-actions button:active{transform:scale(.975)}
+#main input:focus,#main select:focus,#main textarea:focus{transition:border-color .18s ease,box-shadow .18s ease}
+#main input:focus-visible,#main select:focus-visible,#main textarea:focus-visible,button:focus-visible{outline:2px solid color-mix(in srgb,var(--teal2) 70%,transparent);outline-offset:2px}
+#app .top{transition:box-shadow .25s ease,background-color .25s ease}
+#app aside .brand img,#app aside .brand .logo{transition:transform .3s ease}
+#app aside .brand:hover img,#app aside .brand:hover .logo{transform:scale(1.035)}
+#toast{transition:opacity .22s ease,transform .22s ease}
+#toast.show{transform:translate(-50%,-5px)}
+.sahajjo-launcher{transition:transform .22s ease,box-shadow .22s ease}
+.sahajjo-launcher:hover{transform:translateY(-3px) scale(1.025)}
+.sahajjo-panel{transform-origin:bottom right}
+details[open]>summary{color:var(--accent)}
+@media(prefers-reduced-motion:reduce){
+ #main.view-enter{animation:none!important}
+ #nav button,#main article,#main .add,#main .stats>div,#main .tile,#main .rx-selection-card,button,.top,.sahajjo-launcher,#toast{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
@@ -1718,11 +1750,13 @@ function go(v) {
 }
 async function render() {
   const m = $('#main');
+  m.classList.remove('view-enter');
   m.dataset.view = view || 'default';
   m.classList.toggle('wide', view === 'users' || view === 'patient');
   if (REC.includes(view) && !pid) { m.innerHTML = '<p class="empty">Choose a patient above to see their records.</p>'; return; }
   m.innerHTML = '<p class="empty">Loading…</p>';
   try { await V[view](); } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  requestAnimationFrame(() => { m.classList.remove('view-enter'); void m.offsetWidth; m.classList.add('view-enter'); });
 }
 
 const VOICE_LOCALES={en:'en-IN',hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'ta-IN',gu:'gu-IN',ur:'ur-IN',kn:'kn-IN',or:'or-IN',ml:'ml-IN',pa:'pa-IN',as:'as-IN',brx:'hi-IN',doi:'hi-IN',ks:'ks-IN',kok:'kok-IN',mai:'hi-IN',mni:'mni-IN',ne:'ne-NP',sa:'sa-IN',sat:'sat-IN',sd:'sd-IN'};
