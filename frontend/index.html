@@ -688,7 +688,7 @@ table{display:block;overflow-x:auto}
 .rx-ocr pre{max-height:110px}
 .rx-panel:has(#rx-translated){overflow-y:auto}
 .rx-panel:has(#rx-translated) .rx-read-btn{flex:none}
-.rx-panel:has(#rx-translated) #rx-translated{flex:1;min-height:0}
+.rx-panel:has(#rx-translated) #rx-translated{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:6px;box-sizing:border-box}
 .rx-panel:has(#rx-translated) .rx-footnote{flex:none}
 @media(max-width:800px){
  .rx-panel{height:auto;max-height:none;overflow:visible}
