@@ -104,6 +104,7 @@ def explain(simple: dict, lang: str) -> tuple:
     if llm.provider() == "openai":
         name = SUPPORTED_LANGUAGES[lang]
         src = {
+            "overview": "",
             "summary": simple["summary"], "diagnosis": simple["diagnosis"],
             "medicines": [{"name": m["name"], "dose": m["dose"], "how_to_take": m["how_to_take"]} for m in simple["medicines"]],
             "instructions": [i["text"] for i in simple["instructions"]],
@@ -127,7 +128,7 @@ def explain(simple: dict, lang: str) -> tuple:
         system = (
             f"You are a careful patient-facing medical prescription explainer. Write the explanation in {name} using "
             "short, complete, natural sentences and simple everyday words that a person with little medical knowledge can understand. "
-            "Explain what the prescription actually says, section by section. For each medicine, make how_to_take a clear sentence "
+            "Start with an overview: write a short, natural patient-friendly paragraph explaining who the prescription is for, what symptoms or condition are written, and what the overall plan says. Only mention facts present in the prescription; do not infer a diagnosis or medicine purpose. Put this paragraph in the overview field. Then explain the prescription section by section. For each medicine, make how_to_take a clear sentence "
             "that preserves the medicine name, strength, dose, frequency, timing and duration exactly as provided. "
             "Turn tests, results, vital signs, allergies, advice, precautions, follow-up instructions, referrals and other details "
             "into clear simple sentences without losing any source information. Keep names, doses, numbers, dates and medical values "
@@ -150,6 +151,7 @@ def explain(simple: dict, lang: str) -> tuple:
             out = dict(simple)
             out.update({
                 "language": lang,
+                "overview": str(r.get("overview") or ""),
                 "summary": str(r.get("summary") or ""),
                 "diagnosis": [str(x) for x in (r.get("diagnosis") or [])],
                 # names and doses are always copied from the source, never from the translation
