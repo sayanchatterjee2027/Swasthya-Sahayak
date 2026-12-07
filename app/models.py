@@ -231,7 +231,7 @@ class MedicationReminder(Base):
 
 
 class MedicationReminderLog(Base):
-    """Patient/caregiver-confirmed dose outcome; no automatic dose inference."""
+    """Dose outcome recorded by a user or by the reminder grace-period detector."""
     __tablename__ = "medication_reminder_logs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
