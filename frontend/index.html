@@ -593,7 +593,13 @@ async function render() {
   try { await V[view](); } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 
-function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=me?.preferred_language==='bn'?'bn-IN':me?.preferred_language==='hi'?'hi-IN':'en-IN';window.speechSynthesis.speak(u);}
+const VOICE_LOCALES={en:'en-IN',hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'ta-IN',gu:'gu-IN',ur:'ur-IN',kn:'kn-IN',or:'or-IN',ml:'ml-IN',pa:'pa-IN',as:'as-IN',brx:'hi-IN',doi:'hi-IN',ks:'ks-IN',kok:'kok-IN',mai:'hi-IN',mni:'mni-IN',ne:'ne-NP',sa:'sa-IN',sat:'sat-IN',sd:'sd-IN'};
+function voiceLocale(){return VOICE_LOCALES[me?.preferred_language]||'en-IN';}
+function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=voiceLocale();window.speechSynthesis.speak(u);}
+let reminderPoller=null;
+async function checkDueReminders(){
+ try{const due=await api('/reminders/due?patient_id='+pid);for(const item of due){const label=item.medicine_name+(item.dosage?' · '+item.dosage:'');if(item.status==='due'){toast('Medication reminder: '+label);if('Notification'in window&&Notification.permission==='granted')new Notification('Medication reminder',{body:label+' — follow your prescribed schedule.'});}else if(item.status==='missed'){toast('Dose marked missed: '+label,1);if('Notification'in window&&Notification.permission==='granted')new Notification('Missed dose recorded',{body:label+'. Please check your medication log.'});}}}catch(e){/* polling is best-effort; never block the dashboard */}
+}
 async function doseLog(id,status){try{await api('/reminders/'+id+'/logs',{method:'POST',json:{scheduled_for:new Date().toISOString(),status}});toast('Dose status recorded');render();}catch(e){toast(e.message,1);}}
 async function deleteReminder(id){if(!confirm('Delete this reminder?'))return;try{await api('/reminders/'+id,{method:'DELETE'});toast('Reminder deleted');render();}catch(e){toast(e.message,1);}}
 
@@ -739,7 +745,7 @@ const V = {
         <small>Days: ${r.days_of_week.map(d=>days[d]).join(', ')} · ${r.start_date}${r.end_date?' to '+r.end_date:''} · ${r.timezone_name}</small>
         <div class="reminder-actions"><button onclick="doseLog(${r.id},'taken')">Mark taken</button><button onclick="doseLog(${r.id},'skipped')">Mark skipped</button><button onclick="doseLog(${r.id},'missed')">Mark missed</button><button onclick="speakReminder(${JSON.stringify(r.medicine_name+' '+(r.dosage||'')+' at '+r.reminder_time).replace(/"/g,'&quot;')})">Read aloud</button><button class="del" onclick="deleteReminder(${r.id})">Delete</button></div>
       </article>`).join('') : '<p class="empty">No reminders saved. Add one using your prescription details.</p>'}</div>
-      <div class="voice-tools"><b>Voice guidance</b><p>Use your browser's speech support to hear your saved reminders.</p><button id="read-reminders" class="pri">Read all reminders aloud</button><button id="voice-query">Ask by voice</button><p id="voice-result" class="note" aria-live="polite"></p></div>`;
+      <div class="voice-tools"><b>Voice guidance</b><p>Use your browser's speech support to hear your saved reminders.</p><button id="read-reminders" class="pri">Read all reminders aloud</button><button id="voice-query">Ask by voice</button><button id="enable-notifications">Enable browser notifications</button><p id="voice-result" class="note" aria-live="polite"></p></div>`;
     $('#reminder-form').onsubmit = async e => {
       e.preventDefault(); const form = new FormData(e.target);
       const repeat=form.get('repeat');
@@ -750,9 +756,13 @@ const V = {
       try{await api('/reminders',{method:'POST',json:body});toast('Reminder saved');render();}
       catch(x){toast(x.message,1);}
     };
+    if(reminderPoller)clearInterval(reminderPoller);
+    if('Notification'in window&&Notification.permission==='default'){$('#enable-notifications')?.addEventListener('click',()=>Notification.requestPermission());}
+    checkDueReminders();
+    reminderPoller=setInterval(()=>{if(document.visibilityState==='visible'&&view==='reminders')checkDueReminders();},30000);
     $('#read-reminders').onclick=()=>{if(!rows.length){toast('No reminders to read');return;} speakReminder(rows.map(r=>r.medicine_name+', '+(r.dosage||'dose not specified')+', at '+r.reminder_time).join('. '));};
     $('#voice-query').onclick=async()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
-      const rec=new SR();rec.lang=me.preferred_language==='bn'?'bn-IN':me.preferred_language==='hi'?'hi-IN':'en-IN';rec.onresult=e=>{const q=e.results[0][0].transcript;$('#voice-result').textContent='You said: '+q;const matched=rows.filter(r=>q.toLowerCase().includes(r.medicine_name.toLowerCase()));if(matched.length)matched.forEach(r=>speakReminder(r.medicine_name+', '+(r.dosage||'dose not specified')+', scheduled at '+r.reminder_time));else speakReminder('I could not match that medicine to your saved reminders. Please check your reminder list.');};rec.onerror=()=>toast('Could not hear the voice query. Try again.',1);rec.start();toast('Listening…');};
+      const rec=new SR();rec.lang=voiceLocale();rec.onresult=e=>{const q=e.results[0][0].transcript;$('#voice-result').textContent='You said: '+q;const matched=rows.filter(r=>q.toLowerCase().includes(r.medicine_name.toLowerCase()));if(matched.length)matched.forEach(r=>speakReminder(r.medicine_name+', '+(r.dosage||'dose not specified')+', scheduled at '+r.reminder_time));else speakReminder('I could not match that medicine to your saved reminders. Please check your reminder list.');};rec.onerror=()=>toast('Could not hear the voice query. Try again.',1);rec.start();toast('Listening…');};
   },
   async emergency() {
     const e=await api('/reminders/emergency?patient_id='+pid);
