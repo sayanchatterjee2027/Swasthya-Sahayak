@@ -1072,6 +1072,33 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
  #sahajjo-widget .sahajjo-panel-head{padding:9px 11px!important}
 }
 
+
+/* Keep the floating chat fully inside the visible browser viewport. */
+#sahajjo-widget .sahajjo-panel{
+  height:min(560px,calc(100dvh - 220px))!important;
+  min-height:390px!important;
+  max-height:calc(100dvh - 180px)!important;
+  bottom:calc(100% + 14px)!important;
+  overflow:hidden!important;
+}
+#sahajjo-widget .sahajjo-panel-head{
+  flex:0 0 66px!important;
+  height:66px!important;
+  min-height:66px!important;
+  overflow:visible!important;
+}
+#sahajjo-widget .sahajjo-panel #sahajjo-panel-body{
+  min-height:0!important;
+  overflow:hidden!important;
+}
+@media(max-height:700px){
+  #sahajjo-widget .sahajjo-panel{
+    height:calc(100dvh - 180px)!important;
+    min-height:340px!important;
+    max-height:calc(100dvh - 160px)!important;
+  }
+}
+
 </style>
 </head>
 <body>
