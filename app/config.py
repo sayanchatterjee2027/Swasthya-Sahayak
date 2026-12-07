@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_MODEL: str = "gpt-4o-mini"
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    # Server-side Bengali speech; users do not need an installed device voice.
+    GOOGLE_TTS_API_KEY: Optional[str] = None
 
     # Optional caregiver SMS delivery (Twilio); reminders still work without these settings.
     TWILIO_ACCOUNT_SID: Optional[str] = None
