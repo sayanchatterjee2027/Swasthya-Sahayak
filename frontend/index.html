@@ -1515,6 +1515,17 @@ details[open]>summary{color:var(--accent)}
  #nav button,#main article,#main .add,#main .stats>div,#main .tile,#main .rx-selection-card,button,.top,.sahajjo-launcher,#toast{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+
+/* Sidebar scroll fix: keep the desktop menu strictly vertical and prevent
+   long navigation labels from creating a second horizontal scrollbar. */
+@media(min-width:701px){
+ #app .app-sidebar{min-width:0;overflow:hidden}
+ #app .app-sidebar #nav{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+ #app .app-sidebar #nav button{box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden}
+ #app .app-sidebar #nav button span:not(.action-icon){display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #app .sidebar-actions{width:100%;min-width:0;box-sizing:border-box}
+ #app .sidebar-actions a,#app .sidebar-actions button{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
+}
 </style>
 </head>
 <body>
