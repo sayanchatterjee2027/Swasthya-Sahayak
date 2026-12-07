@@ -145,7 +145,7 @@ def extract_instructions(text: str) -> list:
 
 def _split_other_sections(text: str, medicines: list) -> dict:
     """Classify the entire transcription without discarding lines that do not match."""
-    tests, results, vitals, allergies = [], [], [], []
+    tests, results, vitals, allergies, medicine_lines = [], [], [], [], []
     advice, precautions, follow_up, referrals, other = [], [], [], [], []
     med_names = [str(m.get("name") or "").lower() for m in medicines]
     test_re = re.compile(r"\b(?:test|investigation|investigate|cbc|c\.?b\.?c|lft|kft|rft|tft|thyroid profile|blood sugar|fasting|ppbs|hba1c|urine routine|urine r\.?e|ecg|x[- ]?ray|ultrasound|usg|ct scan|mri|lipid profile|crp|esr|culture|haemoglobin|hemoglobin|hb|rbc|wbc|platelet|creatinine|bilirubin)\b", re.I)
@@ -158,6 +158,7 @@ def _split_other_sections(text: str, medicines: list) -> dict:
             continue
         low = line.lower()
         if any(n and n in low for n in med_names):
+            medicine_lines.append(line)
             continue
         if re.search(r"\b(?:refer|referral|refer to|consult|opd|specialist)\b", low):
             referrals.append(line)
@@ -183,7 +184,8 @@ def _split_other_sections(text: str, medicines: list) -> dict:
             if item.lower() not in seen:
                 seen.add(item.lower()); out.append(item)
         return out
-    return {"tests": unique(tests), "test_results": unique(results), "vitals": unique(vitals),
+    return {"medicine_lines": unique(medicine_lines), "tests": unique(tests),
+            "test_results": unique(results), "vitals": unique(vitals),
             "allergies": unique(allergies), "advice": unique(advice), "precautions": unique(precautions),
             "follow_up_details": unique(follow_up), "referrals": unique(referrals), "other_details": unique(other)}
 
@@ -281,7 +283,7 @@ def extract(text: str) -> tuple:
         try:
             entities = _from_ai(llm.chat_json(EXTRACT_SYSTEM, (text or "")[:12000]))
             fallback = _split_other_sections(text, entities["medicines"])
-            for key in ("tests", "test_results", "vitals", "allergies", "advice", "precautions",
+            for key in ("medicine_lines", "tests", "test_results", "vitals", "allergies", "advice", "precautions",
                         "follow_up_details", "referrals", "other_details"):
                 combined = list(entities.get(key) or [])
                 seen = {str(x).strip().lower() for x in combined}
