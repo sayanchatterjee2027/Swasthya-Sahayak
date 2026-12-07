@@ -541,6 +541,71 @@ table{display:block;overflow-x:auto}
  #app .sidebar-actions a,#app .sidebar-actions button{flex:1;justify-content:center}
 }
 
+
+/* Match the supplied Swasthya Setu reference: real header hierarchy and fixed sidebar actions */
+#app{grid-template-columns:240px minmax(0,1fr);min-height:100dvh;background:#eef4f7}
+#app .app-sidebar{width:240px;height:100dvh;min-height:100dvh;position:sticky;top:0;padding:14px 10px 12px;background:linear-gradient(180deg,#07585c 0%,#06445e 52%,#25245f 100%);border:0;display:flex;flex-direction:column}
+#app .app-sidebar .brand{display:grid;grid-template-columns:34px 38px minmax(0,1fr);align-items:center;gap:8px;padding:2px 7px 22px}
+#app .app-sidebar .brand b{font-size:1.02rem;line-height:1.1;color:#fff;white-space:normal}
+#app .app-sidebar .brand .dots{width:30px;height:34px;margin:0;color:#e8fffb}
+#app .app-sidebar .brand .logo{width:36px;height:36px;border-radius:11px;background:#fff}
+#app .app-sidebar #nav{display:flex;flex:1;min-height:0;flex-direction:column;gap:4px;overflow-y:auto;padding:0 1px 10px}
+#app .app-sidebar #nav button{width:100%;min-height:43px;flex:none;display:flex;align-items:center;gap:11px;margin:0;padding:10px 12px;border-radius:12px;border:0;background:transparent;color:#e8f5f4;text-align:left;font-size:.9rem}
+#app .app-sidebar #nav button svg{width:18px;height:18px}
+#app .app-sidebar #nav button:hover{background:rgba(255,255,255,.13);color:#fff}
+#app .app-sidebar #nav button.on{background:#fff;color:#08766f;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.1)}
+#app .sidebar-actions{display:grid;gap:9px;flex:none;padding:14px 1px 2px;border-top:1px solid rgba(255,255,255,.18)}
+#app .sidebar-actions .emergency-action{height:43px;min-height:43px;justify-content:flex-start;border-radius:10px;background:linear-gradient(100deg,#d5224b,#ed3d32 65%,#ff8522);font-size:.88rem}
+#app .sidebar-actions .logout-action{height:40px;min-height:40px;justify-content:flex-start;background:transparent;border:0;box-shadow:none;color:#e9f1f5;padding-left:13px}
+#app .sidebar-actions .logout-action:hover{background:rgba(255,255,255,.12)}
+#app .top{min-height:66px;padding:9px clamp(16px,2vw,30px);display:flex;align-items:center;gap:14px;background:#fff;border-bottom:1px solid #e5edf0;box-shadow:none}
+#app #who{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
+#app .user-avatar{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;background:linear-gradient(145deg,#087d79,#14a69a);color:#fff;font-weight:750}
+#app .user-greeting{display:flex;flex-direction:column;gap:2px;min-width:0}
+#app .user-greeting b{font-size:.9rem;color:#233b40;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .user-greeting small{font-size:.73rem;color:#668087;text-transform:capitalize}
+#app .top .r{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+#app .top .r .pwa-tools{display:flex;align-items:center;gap:7px}
+#pwa-install{border:0;background:linear-gradient(110deg,#087c73,#0da99a);color:#fff;border-radius:9px;padding:9px 13px;font-size:.82rem;font-weight:700;white-space:nowrap}
+#pwa-status{font-size:.72rem;padding:5px 8px}
+#app .top-speak{border:1px solid #e2e9ec;border-radius:9px;background:#fff;color:#304c53;padding:8px 11px;font-size:.82rem;white-space:nowrap}
+#app .top-language select{min-width:112px;margin:0;border:1px solid #e2e9ec;border-radius:9px;background:#fff;padding:8px 10px;font-size:.82rem}
+#app .top .theme{border:1px solid #e2e9ec;border-radius:9px;background:#fff;padding:8px 12px;font-size:.82rem}
+#app #main{max-width:none;width:100%;padding:22px clamp(16px,2.2vw,30px);background:#eef4f7}
+#app #pick{background:#eef4f7;padding:8px clamp(16px,2.2vw,30px)}
+#app .app-sidebar .brand .dots{display:flex}
+#app.mini{grid-template-columns:76px minmax(0,1fr)}
+#app.mini .app-sidebar{width:76px}
+#app.mini .app-sidebar .brand{display:flex;flex-direction:column;gap:10px;padding:0 0 18px}
+#app.mini .app-sidebar .brand b,#app.mini .app-sidebar #nav span,#app.mini .sidebar-actions> a>span:not(.action-icon),#app.mini .sidebar-actions>button>span:not(.action-icon){display:none}
+#app.mini .app-sidebar #nav button{justify-content:center;padding:10px 0}
+#app.mini .sidebar-actions a,#app.mini .sidebar-actions button{justify-content:center;padding:10px 0}
+@media(max-width:900px){
+ #app{grid-template-columns:210px minmax(0,1fr)}
+ #app .app-sidebar{width:210px}
+ #app .top{flex-wrap:wrap}
+}
+@media(max-width:700px){
+ #app{grid-template-columns:1fr}
+ #app .app-sidebar{width:100%;height:auto;min-height:0;position:relative;padding:9px 8px}
+ #app .app-sidebar .brand{display:flex;padding:0 7px 9px}
+ #app .app-sidebar #nav{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
+ #app .app-sidebar #nav button{width:auto;min-width:max-content;min-height:38px}
+ #app .sidebar-actions{display:flex;justify-content:space-between;padding-top:8px}
+ #app .sidebar-actions a,#app .sidebar-actions button{width:auto;flex:1;justify-content:center}
+ #app .top{padding:8px 12px}
+ #app .top .r{width:100%;justify-content:flex-start;flex-wrap:wrap}
+ #app #main{padding:14px 12px}
+}
+@media(max-width:430px){
+ #app .top .r .pwa-tools{order:1}
+ #app .top .r .top-speak{order:2}
+ #app .top .r .top-language{order:3;flex:1}
+ #app .top .r .top-language select{width:100%}
+ #app .top .r .theme{order:4}
+ #app .top .r #pwa-status{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -566,7 +631,7 @@ table{display:block;overflow-x:auto}
   <div>
     <div class="top">
       <div id="who"></div>
-      <div class="r"><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install app</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><label style="margin:0">Language <select id="lang"></select></label><button class="theme" type="button"></button></div>
+      <div class="r"><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install App</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><button id="top-speak" class="top-speak" type="button" title="Read welcome message aloud">◖)) Listen</button><label class="top-language" style="margin:0"><span class="sr-only">Language</span><select id="lang" aria-label="Choose language"></select></label><button class="theme" type="button"></button></div>
     </div>
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
     <main id="main"></main>
@@ -702,7 +767,8 @@ $('#out').onclick = out;
 async function boot() {
   try { me = await api('/auth/me'); } catch (e) { return out(); }
   $('#auth').hidden = true; $('#app').hidden = false;
-  $('#who').innerHTML = `<b>${esc(me.full_name)}</b><span class="role">${me.role.replace('_', ' ')}</span>` + (me.role === 'patient' ? `<span class="role">Patient ID ${me.id}</span>` : '');
+  const initials = String(me.full_name || 'U').trim().split(/\\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
+  $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const rec = [['prescriptions','Prescriptions'],['reminders','Medication reminders'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information']];
   const voice = ['voice','Voice assistant'];
@@ -720,7 +786,8 @@ async function loadPats() {
   try { pats = me.role === 'healthcare_worker' ? await api('/workers/me/patients?limit=200') : me.role === 'admin' ? await api('/admin/users?role=patient&limit=200') : []; }
   catch (e) { pats = []; }
 }
-$('#lang').onchange = async e => { try { await api('/users/me/language', { method: 'PUT', json: { preferred_language: e.target.value } }); toast('Language saved'); } catch (x) { toast(x.message, 1); } };
+$('#lang').onchange = async e => { try { await api('/users/me/language', { method: 'PUT', json: { preferred_language: e.target.value } }); voiceLanguage = e.target.value; toast('Language saved'); } catch (x) { toast(x.message, 1); } };
+$('#top-speak').onclick = () => speakReminder('Welcome to Swasthya Sahayak, ' + (me?.full_name || '') + '. Your rural healthcare support app.');
 $('#pick select').onchange = e => { pid = +e.target.value || null; render(); };
 function go(v) {
   view = v;
