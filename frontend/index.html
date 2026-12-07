@@ -1473,31 +1473,14 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 #main:has(.sahajjo-layout) .sahajjo-msg{flex:0 0 auto!important;width:fit-content;max-width:min(82%,900px)}
 
 
-/* Unified speaker-style listen controls, matching the supplied speaker reference. */
-.listen-speaker-icon{display:block;width:25px;height:25px;flex:0 0 25px}
+/* Use the requested speaker-with-sound-waves icon; preserve each button's original theme colors. */
+.listen-speaker-icon{display:inline-block;width:22px;height:22px;flex:0 0 22px;vertical-align:middle}
 #app .top-speak.listen-control,.rx-read-btn button.listen-control{
- display:inline-flex;align-items:center;justify-content:center;gap:8px;
- min-height:40px;padding:7px 13px;border:1px solid #0a9b85!important;
- border-radius:12px;background:#19c947!important;color:#071b13!important;
- font-weight:700;line-height:1;box-shadow:0 2px 7px rgba(8,120,89,.16);
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
 }
-#app .top-speak.listen-control:hover,.rx-read-btn button.listen-control:hover,
-.sahajjo-speak:hover{background:#10b83c!important;transform:translateY(-1px)}
-#app .top-speak.listen-control.is-speaking,.rx-read-btn button.listen-control.is-speaking{
- background:#d8f8df!important;color:#075b37!important;border-color:#16a34a!important;
-}
-.sahajjo-speak{width:38px!important;height:36px!important;min-width:38px;padding:5px!important;
- border:1px solid #0a9b85!important;border-radius:10px!important;background:#19c947!important;
- color:#071b13!important;box-shadow:0 2px 6px rgba(8,120,89,.13)}
-.sahajjo-speak .listen-speaker-icon{width:25px;height:25px}
-.sahajjo-speak.is-speaking{background:#d8f8df!important;color:#075b37!important;border-color:#16a34a!important}
-.listen-stop-mark{font-size:19px;line-height:1}
-[data-theme=dark] #app .top-speak.listen-control,
-[data-theme=dark] .rx-read-btn button.listen-control,
-[data-theme=dark] .sahajjo-speak{background:#19c947!important;color:#071b13!important;border-color:#16a34a!important}
-[data-theme=dark] #app .top-speak.listen-control.is-speaking,
-[data-theme=dark] .rx-read-btn button.listen-control.is-speaking,
-[data-theme=dark] .sahajjo-speak.is-speaking{background:#14532d!important;color:#dcfce7!important;border-color:#22c55e!important}
+.sahajjo-speak{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.sahajjo-speak .listen-speaker-icon{width:21px;height:21px}
+.listen-stop-mark{font-size:16px;line-height:1}
 
 </style>
 </head>
