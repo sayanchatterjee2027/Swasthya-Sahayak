@@ -100,12 +100,12 @@ def test_extract_finds_doctor_date_and_diagnosis(client):
 def test_full_prescription_recognition_keeps_every_section(client):
     h = _patient(client, phone="9876543220")
     prescription = (
-        "CITY CARE HOSPITAL\\nDr. Rina Sen, MBBS\\nPatient Name: Asha Das  Age: 38  Sex: Female\\n"
-        "Date: 17/07/2026\\nDiagnosis: Viral fever\\n"
-        "Rx\\nTab Paracetamol 500 mg TDS after food for 3 days\\n"
-        "CBC and CRP\\nHb 10.5 g/dL\\nBP 120/80 mmHg\\n"
-        "Allergy: Penicillin\\nAdvice: Drink plenty of water\\n"
-        "Precaution: Avoid oily food\\nReview after 5 days\\nRefer to Medicine OPD"
+        "CITY CARE HOSPITAL\nDr. Rina Sen, MBBS\nPatient Name: Asha Das  Age: 38  Sex: Female\n"
+        "Date: 17/07/2026\nDiagnosis: Viral fever\n"
+        "Rx\nTab Paracetamol 500 mg TDS after food for 3 days\n"
+        "CBC and CRP\nHb 10.5 g/dL\nBP 120/80 mmHg\n"
+        "Allergy: Penicillin\nAdvice: Drink plenty of water\n"
+        "Precaution: Avoid oily food\nReview after 5 days\nRefer to Medicine OPD"
     )
     extracted = client.post(f"{API}/ai/extract", json={"text": prescription}, headers=h)
     assert extracted.status_code == 200, extracted.text
@@ -139,9 +139,9 @@ def test_full_prescription_recognition_keeps_every_section(client):
 def test_document_read_returns_full_prescription_fields(client, monkeypatch):
     h = _patient(client, phone="9876543221")
     prescription = (
-        "Dr. Rina Sen\\nPatient Name: Asha Das\\nDate: 17/07/2026\\n"
-        "Tab Paracetamol 500 mg BD\\nCBC\\nHb 10.5 g/dL\\n"
-        "Advice: Drink water\\nReview after 1 week"
+        "Dr. Rina Sen\nPatient Name: Asha Das\nDate: 17/07/2026\n"
+        "Tab Paracetamol 500 mg BD\nCBC\nHb 10.5 g/dL\n"
+        "Advice: Drink water\nReview after 1 week"
     )
     monkeypatch.setattr("app.routers.ai.ocr.read_text", lambda *args: (prescription, "test-ocr"))
     doc = client.post(f"{API}/documents", headers=h,
