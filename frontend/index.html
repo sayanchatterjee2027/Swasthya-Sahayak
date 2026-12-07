@@ -493,9 +493,10 @@ const IC = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/><path d="M7 12h3l1.5-3 2.5 6 1.5-3H17"/>',
   book: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
-  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
-const NAVI = { symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone' };
+const NAVI = { symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
@@ -561,10 +562,11 @@ async function boot() {
   $('#who').innerHTML = `<b>${esc(me.full_name)}</b><span class="role">${me.role.replace('_', ' ')}</span>` + (me.role === 'patient' ? `<span class="role">Patient ID ${me.id}</span>` : '');
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const rec = [['prescriptions','Prescriptions'],['reminders','Medication reminders'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information']];
+  const voice = ['voice','Voice assistant'];
   const timeline = ['timeline','Timeline'];
-  const N = me.role === 'patient' ? [['profile','My profile'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
-    : me.role === 'healthcare_worker' ? [['patients','My patients'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
-    : [['stats','Overview'], ['users','Users'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline];
+  const N = me.role === 'patient' ? [['profile','My profile'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
+    : me.role === 'healthcare_worker' ? [['patients','My patients'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
+    : [['stats','Overview'], ['users','Users'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline];
   $('#nav').innerHTML = N.map(n => `<button data-v="${n[0]}" title="${n[1]}">${ico(NAVI[n[0]])}<span>${n[1]}</span></button>`).join('');
   document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
   pid = me.role === 'patient' ? me.id : null;
@@ -758,6 +760,47 @@ async function dl(id) {
 /* ---------- screens ---------- */
 const V = {
   prescriptions: rec('prescriptions'), discharge: rec('discharge'), reports: rec('reports'), history: rec('history'),
+  async voice() {
+    $('#main').innerHTML = `<h2>Voice health assistant</h2>
+      <p class="note">Ask general health questions by voice. Answers are searched from the app's published symptom guides and health education content, then read aloud in your selected language when browser speech support is available. This assistant does not diagnose or replace a healthcare professional.</p>
+      <section class="voice-tools">
+        <b>Ask a health question</b>
+        <p>For example: “What should I know about fever?”, “How can I prevent dehydration?” or “Tell me about maternal health.”</p>
+        <div class="filters"><input id="health-question" placeholder="Type your health question" aria-label="Health question"><button class="pri" id="ask-health">Ask question</button><button id="ask-health-voice">Ask by voice</button><button id="stop-health-voice">Stop speaking</button></div>
+        <p id="health-voice-status" class="note" aria-live="polite">Ready to help.</p>
+      </section>
+      <div id="health-answer"></div>`;
+    const ask=async question=>{
+      const q=(question||'').trim();if(!q){toast('Please enter or speak a health question');return;}
+      const status=$('#health-voice-status'),answerBox=$('#health-answer');
+      status.textContent='Searching approved health guides…';answerBox.innerHTML='';
+      try{
+        const data=await api('/ai/symptoms?'+new URLSearchParams({q:q,language:me.preferred_language||'en',topics:'all'}));
+        const items=data.items||[];
+        if(!items.length){const fallback='I could not find a matching topic in the published health guides. Try asking about a symptom or a health topic covered by the guide.';status.textContent=fallback;speakReminder(fallback);return;}
+        const top=items.slice(0,3);
+        answerBox.innerHTML=top.map((item,index)=>`<article class="voice-answer-card"><b>${esc(item.title)}</b><small>${esc(String(item.category||'health information').replaceAll('_',' '))}</small><p>${esc(item.body)}</p>${item.machine_translated?'<small>Machine-translated content; not yet reviewed by a native speaker.</small>':''}</article>`).join('');
+        const spoken=top.length===1?top[0].body:top.map(x=>x.title+'. '+x.body).join('. ');
+        status.textContent='Found '+top.length+' relevant health guide'+(top.length===1?'':'s')+'. Reading the information aloud.';
+        speakReminder(spoken);
+      }catch(error){status.textContent=error.message||'Could not search health guides.';}
+    };
+    $('#ask-health').onclick=()=>ask($('#health-question').value);
+    $('#health-question').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ask(e.target.value);}};
+    $('#ask-health-voice').onclick=()=>{
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
+      if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}}
+      stopVoiceOutput();const rec=new SR();window.activeVoiceRecognition=rec;let handled=false;
+      rec.lang=voiceLocale();rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
+      rec.onresult=e=>{if(handled)return;const result=Array.from(e.results||[]).find(x=>x.isFinal);if(!result)return;handled=true;try{rec.stop();}catch(e){}
+        const q=(result[0]?.transcript||'').trim();$('#health-question').value=q;$('#health-voice-status').textContent='You asked: '+q;ask(q);};
+      rec.onerror=()=>{if(!handled)toast('Could not hear the question. Please try again.',1);};
+      rec.onend=()=>{if(window.activeVoiceRecognition===rec)window.activeVoiceRecognition=null;};
+      try{rec.start();status.textContent='Listening…';}catch(e){window.activeVoiceRecognition=null;toast('Voice recognition could not start.',1);}
+    };
+    $('#stop-health-voice').onclick=()=>{stopVoiceOutput();if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}window.activeVoiceRecognition=null;}$('#health-voice-status').textContent='Speech stopped.';};
+  },
   async reminders() {
     const rows = await api('/reminders?patient_id=' + pid);
     const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
