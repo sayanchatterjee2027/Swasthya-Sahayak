@@ -134,7 +134,7 @@ def explain(simple: dict, lang: str) -> tuple:
             "into clear simple sentences without losing any source information. Keep names, doses, numbers, dates and medical values "
             "exactly as written. Do not guess unreadable text, diagnose beyond the source, invent a reason for a medicine, or add, "
             "remove or change medical advice. If a detail is unclear, say it is unclear and should be confirmed with the doctor or pharmacist. "
-            "Return JSON with exactly the same keys and list lengths as the input."
+            "Translate every value in section_labels into the requested language too, while keeping the keys unchanged. Return JSON with exactly the same keys and list lengths as the input."
         )
         try:
             r = llm.chat_json(system, json.dumps(src, ensure_ascii=False))
