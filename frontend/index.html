@@ -640,6 +640,14 @@ table{display:block;overflow-x:auto}
 @media(max-width:800px){.rx-columns{grid-template-columns:1fr}.rx-panel{min-height:0}.rx-source-frame{height:360px}.rx-langbar{width:100%}.rx-langbar select{flex:1}}
 @media(max-width:480px){.rx-panel{padding:12px}.rx-source-frame{height:290px;min-height:220px}.rx-langbar button{padding:6px 9px}.rx-toolbar{align-items:flex-start}}
 
+
+.rx-selection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}
+.rx-selection-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:17px 18px;border:1px solid #e0e9ed;border-radius:14px;background:#fff;color:#29464e;text-align:left;box-shadow:0 5px 18px rgba(23,64,80,.05);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.rx-selection-card:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(23,64,80,.1);border-color:#9dcfc8}
+.rx-selection-card strong{font-size:1rem}.rx-selection-card span,.rx-selection-card small{color:#71848a;font-size:.82rem}
+.rx-selection-card em{font-style:normal;color:#087c73;font-size:.83rem;font-weight:700;margin-top:5px}
+#rx-back{background:#fff;border:1px solid #dce8ec;color:#176f69;border-radius:9px;padding:8px 13px;font-weight:650}
+
 </style>
 </head>
 <body>
@@ -1029,15 +1037,16 @@ const V = {
 
   async prescriptions() {
     const rows = await api('/prescriptions?patient_id=' + pid);
-    let selected = rows[0] || null, language = me.preferred_language || 'en', objectUrl = null, currentExplanation = null;
+    let selected = null, language = me.preferred_language || 'en', objectUrl = null, currentExplanation = null;
     const quick = ['en','hi','te','ta'];
     const langLabel = code => ({en:'English',hi:'हिन्दी',te:'తెలుగు',ta:'தமிழ்'}[code] || (langs.find(x=>x.code===code)?.name || code));
     const makeLangs = () => '<div class="rx-langbar">' + quick.map(code=>'<button type="button" data-rxlang="'+code+'" class="'+(language===code?'active':'')+'">'+langLabel(code)+'</button>').join('') + '<select id="rx-more-lang" aria-label="More languages"><option value="">More languages</option>'+langs.filter(x=>!quick.includes(x.code)).map(x=>'<option value="'+x.code+'" '+(x.code===language?'selected':'')+'>'+esc(lname(x))+'</option>').join('')+'</select></div>';
     const main = () => {
-      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar"><h2>Prescriptions</h2>'+makeLangs()+'</div>'
+      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar"><h2>Prescriptions</h2>'+(selected?'<button type="button" id="rx-back">← All prescriptions</button>': '')+'</div>'
         + '<details class="add"><summary>＋ Add prescription / Upload file</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label>Upload prescription (PDF or image, optional)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button class="pri">Save prescription</button></form></details>'
-        + (rows.length ? '<div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Select a prescription to view its original file.</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" type="button">◖)) Listen</button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div><div class="rx-record-picker"><label>Choose prescription <select id="rx-record">'+rows.map(x=>'<option value="'+x.id+'">'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||''))+'</option>').join('')+'</select></label></div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>')+'</div>';
-      $('#rx-record')?.addEventListener('change',()=>{selected=rows.find(x=>x.id===+$('#rx-record').value)||null;loadSelected();});
+        + (selected ? '<div class="rx-toolbar">'+makeLangs()+'</div><div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Loading original prescription…</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" type="button">◖)) Listen</button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div>' : (rows.length ? '<div class="rx-selection-grid">'+rows.map(x=>'<button type="button" class="rx-selection-card" data-rxselect="'+x.id+'"><strong>'+esc(x.diagnosis||'Prescription')+'</strong><span>'+esc(x.prescribed_date||'Date not recorded')+'</span><small>'+esc(x.doctor_name?'Dr. '+x.doctor_name:'Doctor not recorded')+' · '+(x.items||[]).length+' medicines</small><em>View prescription →</em></button>').join('')+'</div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>'))+'</div>';
+      $('#rx-back')?.addEventListener('click',()=>{selected=null;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}main();});
+      document.querySelectorAll('[data-rxselect]').forEach(b=>b.addEventListener('click',()=>{selected=rows.find(x=>x.id===+b.dataset.rxselect)||null;main();loadSelected();}));
       $('#rx-more-lang')?.addEventListener('change',e=>{if(e.target.value){language=e.target.value;loadExplanation();}});
       document.querySelectorAll('[data-rxlang]').forEach(b=>b.onclick=()=>{language=b.dataset.rxlang;loadExplanation();});
       $('#rx-speak')?.addEventListener('click',()=>{const text=$('#rx-translated')?.innerText||'';if(text)speakReminder(text);});
@@ -1059,7 +1068,7 @@ const V = {
       $('#rx-translated').innerHTML='<div class="rx-empty">Preparing the explanation…</div>';
       try{const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});currentExplanation=data;const meds=data.medicines||[];$('#rx-translated').innerHTML=(data.summary?'<div class="rx-patient-meta">'+esc(data.summary)+'</div>':'')+(data.patient?'<div class="rx-patient-meta">'+esc(data.patient)+'</div>':'')+(meds.length?'<div class="rx-instructions-title">How to take your medicines</div>'+meds.map(m=>'<article class="rx-med-card"><h4>'+esc(m.medicine_name||'Medicine')+'</h4><p>'+esc(m.how_to_take||m.instructions||'Follow the instructions on your original prescription.')+'</p>'+(m.schedule?'<div class="rx-schedule">'+m.schedule.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+'</article>').join(''):'<div class="rx-empty">No medicine instructions were returned. Check the original prescription or ask your pharmacist.</div>')+(data.instructions?.length?'<div class="rx-instructions-title">Additional instructions</div>'+data.instructions.map(i=>'<article class="rx-med-card"><p>'+esc(i.text||i)+'</p></article>').join(''):'')+(data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'');}catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the translated explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
     };
-    main();if(selected)await loadSelected();
+    main();
   },
 
   async voice() {
