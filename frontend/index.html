@@ -775,14 +775,10 @@ const V = {
       const status=$('#health-voice-status'),answerBox=$('#health-answer');
       status.textContent='Searching approved health guides…';answerBox.innerHTML='';
       try{
-        const data=await api('/ai/symptoms?'+new URLSearchParams({q:q,language:me.preferred_language||'en',topics:'all'}));
-        const items=data.items||[];
-        if(!items.length){const fallback='I could not find a matching topic in the published health guides. Try asking about a symptom or a health topic covered by the guide.';status.textContent=fallback;speakReminder(fallback);return;}
-        const top=items.slice(0,3);
-        answerBox.innerHTML=top.map((item,index)=>`<article class="voice-answer-card"><b>${esc(item.title)}</b><small>${esc(String(item.category||'health information').replaceAll('_',' '))}</small><p>${esc(item.body)}</p>${item.machine_translated?'<small>Machine-translated content; not yet reviewed by a native speaker.</small>':''}</article>`).join('');
-        const spoken=top.length===1?top[0].body:top.map(x=>x.title+'. '+x.body).join('. ');
-        status.textContent='Found '+top.length+' relevant health guide'+(top.length===1?'':'s')+'. Reading the information aloud.';
-        speakReminder(spoken);
+        const data=await api('/ai/health-assistant',{method:'POST',json:{question:q,language:me.preferred_language||'en'}});
+        answerBox.innerHTML=`<article class="voice-answer-card"><b>Health guidance</b><p>${esc(data.answer)}</p>${(data.references||[]).length?'<small>Related published guides: '+data.references.map(x=>esc(x.title)).join(', ')+'</small>':''}<small>Educational information only — not a diagnosis or a substitute for professional medical care.</small></article>`;
+        status.textContent='Answer ready. Reading it aloud.';
+        speakReminder(data.answer);
       }catch(error){status.textContent=error.message||'Could not search health guides.';}
     };
     $('#ask-health').onclick=()=>ask($('#health-question').value);
