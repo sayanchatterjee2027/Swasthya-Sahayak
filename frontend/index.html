@@ -763,6 +763,12 @@ table{display:block;overflow-x:auto}
 [data-theme=dark] #app .sidebar-actions .logout-action{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.18)}
 [data-theme=dark] #app .sidebar-actions .logout-action:hover{background:rgba(255,255,255,.2)}
 
+
+/* Medicine guidance cards: show the actual instruction, not a repeated generic heading */
+.rx-med-card .rx-med-instruction{margin:0;color:#263f46;font-size:.94rem;line-height:1.6;font-weight:650}
+[data-theme=dark] .rx-med-card .rx-med-instruction{color:var(--ink)}
+.rx-med-card{padding:14px 15px}
+
 </style>
 </head>
 <body>
@@ -1180,7 +1186,7 @@ const V = {
       if(!selected)return;
       $('#rx-result-heading').textContent=langLabel(language);
       $('#rx-translated').innerHTML='<div class="rx-empty">Preparing the explanation…</div>';
-      try{const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});currentExplanation=data;const meds=data.medicines||[];$('#rx-translated').innerHTML=(data.summary?'<div class="rx-patient-meta">'+esc(data.summary)+'</div>':'')+(data.patient?'<div class="rx-patient-meta">'+esc(data.patient)+'</div>':'')+(meds.length?'<div class="rx-instructions-title">How to take your medicines</div>'+meds.map(m=>'<article class="rx-med-card"><h4>'+esc(m.medicine_name||'Medicine')+'</h4><p>'+esc(m.how_to_take||m.instructions||'Follow the instructions on your original prescription.')+'</p>'+(m.schedule?'<div class="rx-schedule">'+m.schedule.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+'</article>').join(''):'<div class="rx-empty">No medicine instructions were returned. Check the original prescription or ask your pharmacist.</div>')+(data.instructions?.length?'<div class="rx-instructions-title">Additional instructions</div>'+data.instructions.map(i=>'<article class="rx-med-card"><p>'+esc(i.text||i)+'</p></article>').join(''):'')+(data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'');}catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the translated explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
+      try{const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});currentExplanation=data;const meds=data.medicines||[];$('#rx-translated').innerHTML=(data.summary?'<div class="rx-patient-meta">'+esc(data.summary)+'</div>':'')+(data.patient?'<div class="rx-patient-meta">'+esc(data.patient)+'</div>':'')+(meds.length?'<div class="rx-instructions-title">How to take your medicines</div>'+meds.map(m=>'<article class="rx-med-card"><p class="rx-med-instruction">'+esc(m.how_to_take||m.instructions||m.medicine_name||'Please check the original prescription for this medicine.')+'</p>'+(m.schedule?'<div class="rx-schedule">'+m.schedule.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+'</article>').join(''):'<div class="rx-empty">No medicine instructions were returned. Check the original prescription or ask your pharmacist.</div>')+(data.instructions?.length?'<div class="rx-instructions-title">Additional instructions</div>'+data.instructions.map(i=>'<article class="rx-med-card"><p>'+esc(i.text||i)+'</p></article>').join(''):'')+(data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'');}catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the translated explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
     };
     main();
   },
