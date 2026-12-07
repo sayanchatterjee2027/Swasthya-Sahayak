@@ -53,19 +53,8 @@ def _tesseract(path: Path) -> str:
 
 
 def _vision_image(path: Path, content_type: str) -> tuple:
-    """Return a model-compatible image payload; normalise WebP to PNG for OCR providers."""
-    data = path.read_bytes()
-    if content_type == "image/webp":
-        try:
-            from io import BytesIO
-            from PIL import Image
-            with Image.open(BytesIO(data)) as image:
-                image.convert("RGB").save((buffer := BytesIO()), format="PNG")
-                return buffer.getvalue(), "image/png"
-        except Exception as exc:
-            raise OCRError("This WebP image could not be decoded. Please re-save it as PNG or JPG and upload it again.") from exc
-    return data, content_type
-
+    """Read the original image bytes without conversion, as in the Milestone 2 OCR flow."""
+    return path.read_bytes(), content_type
 
 def read_text(path: Path, content_type: str) -> tuple:
     """Returns (text, method)."""
