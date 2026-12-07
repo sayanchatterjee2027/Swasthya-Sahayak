@@ -606,6 +606,40 @@ table{display:block;overflow-x:auto}
  #app .top .r #pwa-status{display:none}
 }
 
+
+/* Prescription reader: source document on the left, translated plain-language instructions on the right */
+.rx-page{display:flex;flex-direction:column;gap:14px;max-width:1240px;margin:0 auto}
+.rx-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rx-toolbar h2{margin:0}
+.rx-langbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rx-langbar button{padding:7px 12px;border:1px solid #dce8ec;border-radius:9px;background:#fff;color:#38565e;font-size:.82rem}
+.rx-langbar button.active{background:#1769bd;color:#fff;border-color:#1769bd;font-weight:700}
+.rx-langbar select{width:auto;min-width:125px;margin:0;padding:7px 9px;border-radius:9px}
+.rx-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.rx-panel{min-width:0;min-height:calc(100dvh - 245px);background:#fff;border:1px solid #e0e9ed;border-radius:18px;padding:16px;box-shadow:0 7px 24px rgba(23,64,80,.06)}
+.rx-panel h3{margin:0 0 12px;color:#1e3e47;font-size:1rem}
+.rx-source-frame{height:min(48vh,470px);min-height:260px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:#f0f3f4;border:1px solid #e6edef}
+.rx-source-frame img,.rx-source-frame iframe{width:100%;height:100%;object-fit:contain;border:0;background:#fff}
+.rx-source-placeholder{padding:24px;text-align:center;color:#6c8288}
+.rx-source-placeholder strong{display:block;color:#35535b;margin-bottom:7px}
+.rx-ocr{margin-top:13px}
+.rx-ocr summary{font-weight:700;color:#304d55;cursor:pointer;margin-bottom:8px}
+.rx-ocr pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;padding:12px;border-radius:10px;background:#f7fafb;color:#53666c;font: .84rem/1.55 inherit}
+.rx-patient-meta{padding:9px 12px;border:1px solid #e7eef1;border-radius:10px;background:#f9fbfc;color:#536970;font-size:.83rem;margin-bottom:13px}
+.rx-instructions-title{margin:12px 0 7px;font-weight:750;color:#176f69;border-bottom:2px solid #bfe5df;padding-bottom:7px}
+.rx-med-card{border:1px solid #e6edef;border-left:4px solid #147c75;border-radius:13px;padding:13px 14px;margin:9px 0;background:#fff;box-shadow:0 3px 10px rgba(25,60,70,.04)}
+.rx-med-card h4{margin:0 0 7px;color:#233e46;font-size:.94rem}
+.rx-med-card p{margin:5px 0;color:#50636a;font-size:.85rem;line-height:1.55}
+.rx-med-card .rx-warning{color:#c04765;font-weight:650}
+.rx-schedule{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.rx-schedule span{background:#eaf5fb;color:#26718b;border-radius:99px;padding:4px 8px;font-size:.75rem}
+.rx-read-btn{display:flex;justify-content:flex-end;margin-bottom:8px}
+.rx-read-btn button{background:#fff;border:1px solid #e1eaed;border-radius:10px;padding:8px 12px}
+.rx-footnote{color:#72858b;font-size:.77rem;margin-top:12px}
+.rx-empty{padding:26px;text-align:center;color:#70848a;background:#f8fbfc;border:1px dashed #d4e2e7;border-radius:12px}
+@media(max-width:800px){.rx-columns{grid-template-columns:1fr}.rx-panel{min-height:0}.rx-source-frame{height:360px}.rx-langbar{width:100%}.rx-langbar select{flex:1}}
+@media(max-width:480px){.rx-panel{padding:12px}.rx-source-frame{height:290px;min-height:220px}.rx-langbar button{padding:6px 9px}.rx-toolbar{align-items:flex-start}}
+
 </style>
 </head>
 <body>
@@ -993,7 +1027,41 @@ const V = {
     await list('');
   },
 
-  prescriptions: rec('prescriptions'), discharge: rec('discharge'), reports: rec('reports'), history: rec('history'),
+  async prescriptions() {
+    const rows = await api('/prescriptions?patient_id=' + pid);
+    let selected = rows[0] || null, language = me.preferred_language || 'en', objectUrl = null, currentExplanation = null;
+    const quick = ['en','hi','te','ta'];
+    const langLabel = code => ({en:'English',hi:'हिन्दी',te:'తెలుగు',ta:'தமிழ்'}[code] || (langs.find(x=>x.code===code)?.name || code));
+    const makeLangs = () => '<div class="rx-langbar">' + quick.map(code=>'<button type="button" data-rxlang="'+code+'" class="'+(language===code?'active':'')+'">'+langLabel(code)+'</button>').join('') + '<select id="rx-more-lang" aria-label="More languages"><option value="">More languages</option>'+langs.filter(x=>!quick.includes(x.code)).map(x=>'<option value="'+x.code+'" '+(x.code===language?'selected':'')+'>'+esc(lname(x))+'</option>').join('')+'</select></div>';
+    const main = () => {
+      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar"><h2>Prescriptions</h2>'+makeLangs()+'</div>'
+        + '<details class="add"><summary>＋ Add prescription / Upload file</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label>Upload prescription (PDF or image, optional)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button class="pri">Save prescription</button></form></details>'
+        + (rows.length ? '<div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Select a prescription to view its original file.</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" type="button">◖)) Listen</button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div><div class="rx-record-picker"><label>Choose prescription <select id="rx-record">'+rows.map(x=>'<option value="'+x.id+'">'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||''))+'</option>').join('')+'</select></label></div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>')+'</div>';
+      $('#rx-record')?.addEventListener('change',()=>{selected=rows.find(x=>x.id===+$('#rx-record').value)||null;loadSelected();});
+      $('#rx-more-lang')?.addEventListener('change',e=>{if(e.target.value){language=e.target.value;loadExplanation();}});
+      document.querySelectorAll('[data-rxlang]').forEach(b=>b.onclick=()=>{language=b.dataset.rxlang;loadExplanation();});
+      $('#rx-speak')?.addEventListener('click',()=>{const text=$('#rx-translated')?.innerText||'';if(text)speakReminder(text);});
+      const form=$('#rf');let pendingDoc=null;
+      $('#rx-ocr')?.addEventListener('click',async()=>{const file=form.querySelector('[name=file]').files[0];if(!file)return toast('Choose a prescription file first',1);try{toast('Reading prescription…');const fd=new FormData();fd.append('file',file);fd.append('patient_id',pid);fd.append('document_type','prescription');pendingDoc=(await api('/documents',{method:'POST',body:fd})).id;const got=await api('/ai/documents/'+pendingDoc+'/read',{method:'POST'});for(const key of ['doctor_name','diagnosis','prescribed_date','items'])if(got.form[key]&&form.elements[key])form.elements[key].value=got.form[key];$('#rx-ocr-result').innerHTML='<details open><summary>Text extracted from file</summary><pre>'+esc(got.text||'(No readable text found)')+'</pre></details>';toast('OCR complete. Please verify all details.');}catch(e){toast(e.message,1);}});
+      form?.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),file=fd.get('file'),body={patient_id:pid};fd.delete('file');for(const [k,v] of fd)if(v!=='')body[k]=v;try{if(pendingDoc)body.document_id=pendingDoc;else if(file?.size){const up=new FormData();up.append('file',file);up.append('patient_id',pid);up.append('document_type','prescription');body.document_id=(await api('/documents',{method:'POST',body:up})).id;}body.items=(body.items||'').split('\n').filter(x=>x.trim()).map(line=>{const [medicine_name,dosage,frequency,duration_days,timing]=line.split('|').map(v=>v.trim());return {medicine_name,dosage:dosage||null,frequency:frequency||null,duration_days:duration_days?+duration_days:null,timing:timing||null};});await api('/prescriptions',{method:'POST',json:body});toast('Prescription saved');render();}catch(err){toast(err.message,1);}});
+    };
+    const loadSelected=async()=>{
+      if(!selected)return;
+      if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
+      const source=$('#rx-source');source.innerHTML='<div class="rx-source-placeholder">Loading original file…</div>';
+      $('#rx-source-text').innerHTML='<p class="note">Doctor: '+esc(selected.doctor_name||'Not recorded')+' · Date: '+esc(selected.prescribed_date||'Not recorded')+' · Diagnosis: '+esc(selected.diagnosis||'Not recorded')+'</p><ul>'+selected.items.map(i=>'<li>'+esc(i.medicine_name)+' '+esc(i.dosage||'')+' · '+esc(i.frequency||'')+' '+(i.duration_days?'· '+i.duration_days+' days':'')+' '+esc(i.timing||'')+'</li>').join('')+'</ul>';
+      if(selected.document_id){try{const response=await fetch(API+'/documents/'+selected.document_id+'/download',{headers:{Authorization:'Bearer '+tok}});if(!response.ok)throw new Error('File not available');objectUrl=URL.createObjectURL(await response.blob());const meta=await api('/documents/'+selected.document_id);source.innerHTML=meta.content_type.startsWith('image/')?'<img src="'+objectUrl+'" alt="Original prescription">':'<iframe src="'+objectUrl+'" title="Original prescription"></iframe>';}catch(e){source.innerHTML='<div class="rx-source-placeholder">The original file could not be displayed. You can still read the saved prescription details on the right.</div>';}}else{source.innerHTML='<div class="rx-source-placeholder"><strong>No original file attached</strong>This prescription was entered manually. Its saved medicine details are shown below.</div>';}
+      await loadExplanation();
+    };
+    const loadExplanation=async()=>{
+      if(!selected)return;
+      $('#rx-result-heading').textContent=langLabel(language);
+      $('#rx-translated').innerHTML='<div class="rx-empty">Preparing the explanation…</div>';
+      try{const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});currentExplanation=data;const meds=data.medicines||[];$('#rx-translated').innerHTML=(data.summary?'<div class="rx-patient-meta">'+esc(data.summary)+'</div>':'')+(data.patient?'<div class="rx-patient-meta">'+esc(data.patient)+'</div>':'')+(meds.length?'<div class="rx-instructions-title">How to take your medicines</div>'+meds.map(m=>'<article class="rx-med-card"><h4>'+esc(m.medicine_name||'Medicine')+'</h4><p>'+esc(m.how_to_take||m.instructions||'Follow the instructions on your original prescription.')+'</p>'+(m.schedule?'<div class="rx-schedule">'+m.schedule.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+'</article>').join(''):'<div class="rx-empty">No medicine instructions were returned. Check the original prescription or ask your pharmacist.</div>')+(data.instructions?.length?'<div class="rx-instructions-title">Additional instructions</div>'+data.instructions.map(i=>'<article class="rx-med-card"><p>'+esc(i.text||i)+'</p></article>').join(''):'')+(data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'');}catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the translated explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
+    };
+    main();if(selected)await loadSelected();
+  },
+
   async voice() {
     $('#main').innerHTML = `<h2>Voice health assistant</h2>
       <p class="note">Ask general health questions by voice or text. The AI uses published health guides as its knowledge base and can answer questions beyond the exact guide titles. Answers are read aloud in your selected language when browser speech support is available. It does not diagnose or replace a healthcare professional.</p>
