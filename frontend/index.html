@@ -983,6 +983,25 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 #app .sidebar-actions .logout-action:hover{background:rgba(220,38,38,.10)!important;border-color:rgba(220,38,38,.42)!important;color:#b91c1c!important;box-shadow:0 0 0 1px rgba(220,38,38,.06)!important}
 [data-theme=dark] #app .app-sidebar .sidebar-actions button#out.logout-action{background:transparent!important;color:#f87171!important}
 [data-theme=dark] #app .app-sidebar .sidebar-actions button#out.logout-action:hover{background:rgba(248,113,113,.12)!important;border-color:rgba(248,113,113,.48)!important;color:#fca5a5!important;box-shadow:0 0 0 1px rgba(248,113,113,.08)!important}
+
+/* Refined emergency call button: clear, high-visibility crimson without the orange cast. */
+#app .sidebar-actions a.emergency-action{
+  background:linear-gradient(110deg,#a8173b 0%,#c52b4d 58%,#df5360 100%)!important;
+  border:1px solid rgba(153,27,55,.28)!important;
+  color:#fff!important;
+  box-shadow:0 4px 12px rgba(164,24,59,.20)!important;
+  transition:background .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#app .sidebar-actions a.emergency-action:hover{
+  background:linear-gradient(110deg,#8f1232 0%,#b51f43 58%,#cc4052 100%)!important;
+  box-shadow:0 5px 14px rgba(164,24,59,.27)!important;
+  transform:translateY(-1px);
+}
+#app .sidebar-actions a.emergency-action:focus-visible{
+  outline:3px solid rgba(220,70,95,.35)!important;
+  outline-offset:3px;
+}
+
 </style>
 </head>
 <body>
