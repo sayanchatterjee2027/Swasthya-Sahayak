@@ -283,8 +283,13 @@ def extract(text: str) -> tuple:
             fallback = _split_other_sections(text, entities["medicines"])
             for key in ("tests", "test_results", "vitals", "allergies", "advice", "precautions",
                         "follow_up_details", "referrals", "other_details"):
-                if not entities[key]:
-                    entities[key] = fallback[key]
+                combined = list(entities.get(key) or [])
+                seen = {str(x).strip().lower() for x in combined}
+                for item in fallback[key]:
+                    if item.strip().lower() not in seen:
+                        combined.append(item)
+                        seen.add(item.strip().lower())
+                entities[key] = combined
             entities["raw_text"] = text or ""
             # Supplement missing header fields with conservative text matching.
             fallback_meta = rule_entities(text)
