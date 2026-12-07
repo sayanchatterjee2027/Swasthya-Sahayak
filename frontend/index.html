@@ -1692,7 +1692,10 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
       if (d.email) b.email = d.email;
       try { await api('/admin/admins', { method: 'POST', json: b }); toast('New admin created'); render(); } catch (x) { toast(x.message, 1); }
     };
-  }
+  },
+  discharge: rec('discharge'),
+  reports: rec('reports'),
+  history: rec('history')
 };
 function openP(id) { pid = id; go('patient'); }
 async function rmP(id) { try { await api('/workers/me/patients/' + id, { method: 'DELETE' }); if (pid === id) pid = null; render(); } catch (x) { toast(x.message, 1); } }
