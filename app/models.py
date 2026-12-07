@@ -224,6 +224,7 @@ class MedicationReminder(Base):
     end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     timezone_name: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata")
     caregiver_alert_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_notified_for: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
