@@ -19,9 +19,12 @@
     if (!missing.length) return;
     const auth = token();
     if (!auth) return;
-    for (let i = 0; i < missing.length; i += 60) {
-      const batch = missing.slice(i, i + 60);
-      try {
+    // Translate independent batches concurrently, then let applyTranslations update
+    // the DOM once all batches are ready. This avoids the old serial wait per batch.
+    const batches = [];
+    for (let i = 0; i < missing.length; i += 80) batches.push(missing.slice(i, i + 80));
+    try {
+      const results = await Promise.all(batches.map(async batch => {
         const response = await fetch('/api/v1/ai/translate-ui', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth },
@@ -29,16 +32,20 @@
         });
         if (!response.ok) throw new Error('Translation unavailable');
         const data = await response.json();
-        if (!Array.isArray(data.translations) || data.translations.length !== batch.length) throw new Error('Invalid translation response');
+        if (!Array.isArray(data.translations) || data.translations.length !== batch.length) {
+          throw new Error('Invalid translation response');
+        }
+        return { batch, translations: data.translations };
+      }));
+      results.forEach(({ batch, translations }) => {
         batch.forEach((source, index) => {
-          const translated = data.translations[index];
+          const translated = translations[index];
           if (typeof translated === 'string' && translated.trim()) cache[lang + '|' + source] = translated;
         });
-        try { localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch (_) {}
-      } catch (error) {
-        console.warn('Interface translation skipped:', error.message);
-        return;
-      }
+      });
+      try { localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch (_) {}
+    } catch (error) {
+      console.warn('Interface translation skipped:', error.message);
     }
   }
 
