@@ -1648,6 +1648,28 @@ details[open]>summary{color:var(--accent)}
 .rx-page:has(.rx-columns)>.rx-columns{order:5!important}
 .rx-page:has(.rx-columns)>.rx-after-add{margin:0 0 2px}
 @media(max-width:800px){.rx-page:has(.rx-columns)>.rx-after-add{width:100%}}
+
+/* Prescription add form: clearer hierarchy, spacing and field grouping */
+#main .rx-page>details.add{border:1px solid #dce8f5;border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(31,75,120,.07)}
+#main .rx-page>details.add>summary{min-height:58px;padding:14px 20px;font-size:.98rem;letter-spacing:.005em;background:linear-gradient(110deg,#f0f5ff 0%,var(--card) 72%);color:#245db4}
+#main .rx-page>details.add[open]>summary{background:linear-gradient(110deg,#eaf1ff 0%,#fff 78%);border-bottom:1px solid #dce8f5}
+#main .rx-page>details.add>summary:before{width:32px;height:32px;border-radius:11px;background:#e2ecff;color:#2865c7;font-size:1.25rem}
+#main .rx-page>details.add>form{padding:22px 24px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start}
+#main .rx-page>details.add>form>label{display:flex;flex-direction:column;gap:7px;min-width:0;margin:0;color:var(--mute);font-size:.88rem;font-weight:650;line-height:1.4}
+#main .rx-page>details.add>form>label:has(textarea),#main .rx-page>details.add>form>label:has(input[type=file]),#main .rx-page>details.add>form>button,#main .rx-page>details.add>form>.note,#main .rx-page>details.add>form>#rx-ocr-result{grid-column:1/-1}
+#main .rx-page>details.add>form input:not([type=file]),#main .rx-page>details.add>form select,#main .rx-page>details.add>form textarea{box-sizing:border-box;width:100%;min-height:48px;margin:0;padding:11px 14px;border:1px solid #d9e2eb;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:450;transition:border-color .18s,box-shadow .18s,background .18s}
+#main .rx-page>details.add>form textarea{min-height:124px;resize:vertical;line-height:1.55}
+#main .rx-page>details.add>form input:focus,#main .rx-page>details.add>form select:focus,#main .rx-page>details.add>form textarea:focus{outline:none;border-color:#4c83d5;box-shadow:0 0 0 3px rgba(59,115,205,.12)}
+#main .rx-page>details.add>form input[type=file]{box-sizing:border-box;width:100%;min-height:54px;margin:0;padding:10px 12px;border:1px dashed #a9bfdf;border-radius:12px;background:#f7faff;color:var(--ink)}
+#main .rx-page>details.add>form button#rx-ocr{min-height:48px;border:1px solid #d7e4f6;border-radius:12px;background:#f2f7ff;color:#245db4;font-weight:700;transition:background .18s,border-color .18s}
+#main .rx-page>details.add>form button#rx-ocr:hover{background:#e8f0ff;border-color:#a9c2e9}
+#main .rx-page>details.add>form .note{margin:0;padding:11px 14px;border:1px solid #e1eaf5;border-left:3px solid #6b91ca;border-radius:10px;background:#f7faff;color:#62758d;font-size:.84rem;line-height:1.55}
+#main .rx-page>details.add>form button.pri{min-height:46px;justify-self:start;padding:11px 24px;border-radius:12px;box-shadow:0 5px 13px rgba(16,120,105,.16)}
+#main .rx-page>details.add>form #rx-ocr-result details{border:1px solid var(--line);border-radius:11px;padding:12px;background:var(--card)}
+@media(max-width:700px){#main .rx-page>details.add>form{grid-template-columns:minmax(0,1fr);padding:16px;gap:13px}#main .rx-page>details.add>form>label,#main .rx-page>details.add>form>label:has(textarea),#main .rx-page>details.add>form>label:has(input[type=file]){grid-column:1/-1}#main .rx-page>details.add>form button.pri{width:100%}}
+[data-theme=dark] #main .rx-page>details.add>form input[type=file]{background:#10272b;border-color:#42636a}
+[data-theme=dark] #main .rx-page>details.add>form .note{background:#132a30;border-color:#29474e;color:#b5c9ce}
+
 </style>
 </head>
 <body>
