@@ -1099,6 +1099,43 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
   }
 }
 
+
+/* Match the minimize and close controls in size and align them neatly at the header's right edge. */
+#sahajjo-widget .sahajjo-panel-head{display:flex!important;align-items:center!important}
+#sahajjo-widget .sahajjo-panel-actions{
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  margin-left:auto!important;
+  padding:0!important;
+}
+#sahajjo-widget .sahajjo-panel-actions button{
+  box-sizing:border-box!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 34px!important;
+  width:34px!important;
+  min-width:34px!important;
+  max-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
+  margin:0!important;
+  padding:0!important;
+  border:1px solid rgba(15,118,110,.12)!important;
+  border-radius:10px!important;
+  background:rgba(15,118,110,.06)!important;
+  color:#164e4a!important;
+}
+#sahajjo-widget .sahajjo-panel-actions button:hover{
+  background:rgba(15,118,110,.13)!important;
+}
+#sahajjo-widget #sahajjo-panel-min:before{width:15px!important;height:2px!important}
+#sahajjo-widget #sahajjo-panel-close:before,
+#sahajjo-widget #sahajjo-panel-close:after{width:16px!important;height:2px!important}
+
 </style>
 </head>
 <body>
