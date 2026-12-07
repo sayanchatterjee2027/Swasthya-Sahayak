@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -110,6 +111,54 @@ def list_dose_logs(reminder_id: int, db: Session = Depends(get_db),
     get_accessible_patient(db, user, row.patient_id)
     return (db.query(MedicationReminderLog).filter(MedicationReminderLog.reminder_id == row.id)
             .order_by(MedicationReminderLog.scheduled_for.desc()).limit(100).all())
+
+
+@router.get("/due")
+def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db),
+                  user: User = Depends(get_current_user)):
+    """Return due reminders and record overdue unconfirmed doses after a 60-minute grace period."""
+    pid = resolve_patient_id(user, patient_id)
+    get_accessible_patient(db, user, pid)
+    now_utc = datetime.now().astimezone()
+    results = []
+    rows = (db.query(MedicationReminder).filter(
+        MedicationReminder.patient_id == pid, MedicationReminder.is_active.is_(True)
+    ).all())
+    for row in rows:
+        try:
+            tz = ZoneInfo(row.timezone_name)
+        except (ZoneInfoNotFoundError, ValueError):
+            continue
+        local_now = now_utc.astimezone(tz)
+        if row.start_date > local_now.date() or (row.end_date and row.end_date < local_now.date()):
+            continue
+        if local_now.weekday() not in [int(x) for x in (row.days_of_week or "").split(",") if x]:
+            continue
+        hour, minute = map(int, row.reminder_time.split(":"))
+        scheduled_local = local_now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        scheduled_utc = scheduled_local.astimezone(now_utc.tzinfo)
+        existing = db.query(MedicationReminderLog).filter(
+            MedicationReminderLog.reminder_id == row.id,
+            MedicationReminderLog.scheduled_for == scheduled_utc
+        ).first()
+        if existing:
+            continue
+        elapsed = (local_now - scheduled_local).total_seconds()
+        if 0 <= elapsed < 60:
+            results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
+                            "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
+                            "status": "due"})
+        elif elapsed >= 3600:
+            db.add(MedicationReminderLog(
+                reminder_id=row.id, patient_id=pid, scheduled_for=scheduled_utc,
+                status="missed", note="Automatically marked missed after 60-minute grace period; patient may correct this record.",
+                recorded_by_id=None
+            ))
+            results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
+                            "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
+                            "status": "missed"})
+    db.commit()
+    return results
 
 
 @router.get("/emergency")
