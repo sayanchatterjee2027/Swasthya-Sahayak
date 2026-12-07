@@ -975,6 +975,12 @@ table{display:block;overflow-x:auto}
 .sahajjo-panel #sahajjo-panel-body{border-radius:0!important}
 body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 @media(max-width:520px){.sahajjo-panel{border-radius:16px!important}}
+
+/* Final override: keep the Log out action red in both light and dark themes. */
+#app .app-sidebar .sidebar-actions button#out.logout-action,
+#app .sidebar-actions .logout-action{background:linear-gradient(100deg,#dc2626,#ef4444)!important;border:1px solid #dc2626!important;color:#fff!important;box-shadow:0 4px 12px rgba(220,38,38,.2)!important}
+#app .app-sidebar .sidebar-actions button#out.logout-action:hover,
+#app .sidebar-actions .logout-action:hover{background:linear-gradient(100deg,#b91c1c,#dc2626)!important;border-color:#b91c1c!important;color:#fff!important}
 </style>
 </head>
 <body>
