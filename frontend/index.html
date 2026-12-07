@@ -2034,7 +2034,7 @@ const fld = (f, v = '') => {
 };
 const R = {
   prescriptions: { t: 'Prescriptions', ep: '/prescriptions', doc: 1, read: 1, dtype: 'prescription', dname: 'prescription',
-    f: [['doctor_name','Doctor'],['diagnosis','Diagnosis'],['prescribed_date','Date','date'],['items','Medicines: one per line as name | dose | how often | days | when (for example Paracetamol | 500 mg | 3 times a day | 5 | after food)*','area']],
+    f: [['doctor_name','Doctor'],['hospital_name','Hospital / clinic'],['diagnosis','Diagnosis'],['prescribed_date','Date','date'],['items','Medicines: one per line as name | dose | how often | days | when (for example Paracetamol | 500 mg | 3 times a day | 5 | after food)*','area'],['notes','Complete prescription text (patient details, tests, results, advice, precautions, follow-up and all other notes)','area']],
     card: r => `<b>${esc(r.diagnosis || 'Prescription')}</b><small>${r.prescribed_date}${r.doctor_name ? ', Dr. ' + esc(r.doctor_name) : ''}</small><ul>${r.items.map(i => `<li>${esc(i.medicine_name)} ${esc(i.dosage || '')}, ${esc(i.frequency || '')} ${i.duration_days ? 'for ' + i.duration_days + ' days' : ''} ${esc(i.timing || '')}</li>`).join('')}</ul>`,
     pre: b => { b.items = (b.items || '').split('\n').filter(x => x.trim()).map(l => { const [n, d, f, days, t] = l.split('|').map(s => s.trim()); return { medicine_name: n, dosage: d || null, frequency: f || null, duration_days: days ? +days : null, timing: t || null }; }); } },
   discharge: { t: 'Discharge summaries', ep: '/discharge-summaries', doc: 1, dtype: 'discharge_summary', dname: 'discharge summary',
@@ -2139,11 +2139,27 @@ function rec(k) {
           toast('Reading the file, please wait...');
           if (!pend) { const f = new FormData(); f.append('file', file); f.append('patient_id', pid); f.append('document_type', c.dtype); pend = (await api('/documents', { method: 'POST', body: f })).id; }
           const r = await api('/ai/documents/' + pend + '/read', { method: 'POST' });
-          const got = ['doctor_name', 'diagnosis', 'prescribed_date', 'items'].filter(n => r.form[n]);
+          const got = ['doctor_name', 'hospital_name', 'diagnosis', 'prescribed_date', 'items', 'notes'].filter(n => r.form[n]);
           for (const n of got) { const el = $('#rf [name=' + n + ']'); if (el) el.value = r.form[n]; }
-          $('#rt').innerHTML = `<details open><summary>What was read from the file (${esc(r.method)}, ${esc(r.provider)})</summary><pre>${esc(r.text || '(nothing)')}</pre></details>`;
-          if (got.length) toast('Filled in: ' + got.map(n => ({ doctor_name: 'doctor', diagnosis: 'diagnosis', prescribed_date: 'date', items: 'medicines' }[n])).join(', ') + '. Please check before saving.');
-          else toast('The file was read, but no medicines were found. See the text below the button.', 1);
+          const groups = [
+            ['Patient details', [r.entities.patient_name, r.entities.patient_age ? 'Age: ' + r.entities.patient_age : '', r.entities.patient_gender].filter(Boolean)],
+            ['Doctor and facility', [r.entities.doctor_name, r.entities.doctor_qualification, r.entities.hospital_name].filter(Boolean)],
+            ['Diagnosis', [r.entities.diagnosis, ...(r.entities.diseases || [])].filter(Boolean)],
+            ['Medicines', (r.entities.medicines || []).map(m => [m.name, m.dose, m.frequency_text, m.duration_days ? m.duration_days + ' days' : '', m.timing_key].filter(Boolean).join(' · '))],
+            ['Tests and investigations', r.entities.tests || []],
+            ['Test results', r.entities.test_results || []],
+            ['Vitals', r.entities.vitals || []],
+            ['Allergies', r.entities.allergies || []],
+            ["Doctor's advice", r.entities.advice || []],
+            ['Precautions', r.entities.precautions || []],
+            ['Follow-up', r.entities.follow_up_details || []],
+            ['Referrals', r.entities.referrals || []],
+            ['Other details', r.entities.other_details || []]
+          ];
+          const recognised = groups.filter(g => g[1].length).map(g => '<h4>' + esc(g[0]) + '</h4><ul>' + g[1].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>').join('');
+          $('#rt').innerHTML = `<details open><summary>Full prescription recognition (${esc(r.method)}, ${esc(r.provider)})</summary><p>Review the recognised sections below and edit the complete transcription in the Notes field before saving.</p>${recognised}<details><summary>Original OCR transcription</summary><pre>${esc(r.text || '(nothing)')}</pre></details></details>`;
+          if (got.length) toast('Prescription fields and the full OCR text have been filled. Please verify all names, doses and values before saving.');
+          else toast('The file was read. Review the recognised content below and save the full transcription in Notes.', 1);
         } catch (x) { toast(x.message, 1); }
       };
     }
