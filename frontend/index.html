@@ -1153,6 +1153,89 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
   }
 }
 
+
+/* Rebuild Sahayak AI header controls cleanly; override inherited/global button styles. */
+#sahajjo-widget .sahajjo-panel-head{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-width:0!important;
+}
+#sahajjo-widget .sahajjo-panel-head>span:nth-child(2){
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+#sahajjo-widget .sahajjo-panel-actions{
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  width:auto!important;
+  margin:0 0 0 auto!important;
+}
+#sahajjo-widget .sahajjo-panel-actions button,
+#sahajjo-widget .sahajjo-panel-actions button:hover,
+#sahajjo-widget .sahajjo-panel-actions button:focus{
+  position:relative!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 36px!important;
+  width:36px!important;
+  min-width:36px!important;
+  max-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  max-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  border:1px solid #dcebe9!important;
+  border-radius:50%!important;
+  background:#f4faf9!important;
+  box-shadow:none!important;
+  color:#164e4a!important;
+  font-size:0!important;
+  line-height:0!important;
+  text-indent:0!important;
+  transform:none!important;
+  cursor:pointer!important;
+}
+#sahajjo-widget .sahajjo-panel-actions button:hover{
+  background:#e5f4f1!important;
+  border-color:#b9ded8!important;
+}
+#sahajjo-widget .sahajjo-panel-actions button:focus-visible{
+  outline:2px solid #0d9488!important;
+  outline-offset:2px!important;
+}
+#sahajjo-widget #sahajjo-panel-min:before{
+  content:""!important;
+  display:block!important;
+  width:15px!important;
+  height:2px!important;
+  border:0!important;
+  border-radius:2px!important;
+  background:currentColor!important;
+  transform:none!important;
+}
+#sahajjo-widget #sahajjo-panel-close:before,
+#sahajjo-widget #sahajjo-panel-close:after{
+  content:""!important;
+  position:absolute!important;
+  display:block!important;
+  width:17px!important;
+  height:2px!important;
+  border:0!important;
+  border-radius:2px!important;
+  background:currentColor!important;
+  transform:rotate(45deg)!important;
+}
+#sahajjo-widget #sahajjo-panel-close:after{transform:rotate(-45deg)!important}
+
 </style>
 </head>
 <body>
