@@ -776,7 +776,7 @@ const V = {
       status.textContent='Preparing safe health guidance…';answerBox.innerHTML='';
       try{
         const data=await api('/ai/health-assistant',{method:'POST',json:{question:q,language:me.preferred_language||'en'}});
-        answerBox.innerHTML=`<article class="voice-answer-card"><b>Health guidance</b><p>${esc(data.answer)}</p>${(data.references||[]).length?'<small>Related published guides: '+data.references.map(x=>esc(x.title)).join(', ')+'</small>':''}<small>Educational information only — not a diagnosis or a substitute for professional medical care.</small></article>`;
+        answerBox.innerHTML=`<article class="voice-answer-card"><b>Health guidance</b><p>${esc(data.answer.replace(/\\*\\*(.*?)\\*\\*/g,"$1").replace(/^\\s*(?:\\d+[.)]|[-*])\\s+/gm,"• ")).replace(/\\n/g,"<br>")}</p>${(data.references||[]).length?'<small>Related published guides: '+data.references.map(x=>esc(x.title)).join(', ')+'</small>':''}<small>Educational information only — not a diagnosis or a substitute for professional medical care.</small></article>`;
         status.textContent='Answer ready. Reading it aloud.';
         speakReminder(data.answer);
       }catch(error){status.textContent=error.message||'Could not search health guides.';}
