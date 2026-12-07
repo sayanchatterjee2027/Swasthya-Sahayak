@@ -11,7 +11,7 @@
 - Authenticated CRUD endpoints under `/api/v1/reminders`.
 - Patient self-access and existing health-worker/admin patient-access checks are reused.
 - Each reminder stores medicine name, optional prescribed dose/instructions, local reminder time, weekdays, start/end dates, IANA timezone name, active state and caregiver-alert preference.
-- Dose outcomes are explicitly recorded as `taken`, `skipped` or `missed` by an authenticated user.
+- Dose outcomes can be recorded as `taken`, `skipped` or `missed` by an authenticated user; the due checker can also record an unconfirmed dose as `missed` after its grace period.
 - The due-reminder endpoint returns each scheduled occurrence once while the reminder screen is being polled. An unconfirmed occurrence is recorded as `missed` after a 60-minute grace period. The user can review the log; the app never recommends doubling or changing a dose.
 
 ### Voice guidance
@@ -32,6 +32,7 @@
 - `DELETE /reminders/{id}`: delete a schedule and its dose log.
 - `POST /reminders/{id}/logs`: record a user-confirmed dose outcome.
 - `GET /reminders/{id}/logs`: review the latest dose outcomes.
+- `GET /reminders/due?patient_id=`: poll due occurrences and mark overdue unconfirmed doses.
 - `GET /reminders/emergency?patient_id=`: read saved emergency details.
 
 All endpoints are under `/api/v1`.
