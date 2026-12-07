@@ -1236,6 +1236,102 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 }
 #sahajjo-widget #sahajjo-panel-close:after{transform:rotate(-45deg)!important}
 
+
+/* Final header-control layout: anchor the two buttons independently of flex sizing. */
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-head{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  box-sizing:border-box!important;
+  min-height:68px!important;
+  padding:10px 104px 10px 14px!important;
+  overflow:visible!important;
+}
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-head>span:nth-child(2){
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-width:0!important;
+}
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-actions{
+  position:absolute!important;
+  top:50%!important;
+  right:14px!important;
+  transform:translateY(-50%)!important;
+  display:grid!important;
+  grid-template-columns:36px 36px!important;
+  grid-template-rows:36px!important;
+  align-items:center!important;
+  justify-items:center!important;
+  gap:8px!important;
+  width:80px!important;
+  height:36px!important;
+  margin:0!important;
+  padding:0!important;
+}
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-actions>button{
+  position:relative!important;
+  inset:auto!important;
+  box-sizing:border-box!important;
+  display:block!important;
+  width:36px!important;
+  min-width:36px!important;
+  max-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  max-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  border:1px solid #d6e9e6!important;
+  border-radius:50%!important;
+  background:#f3faf9!important;
+  color:transparent!important;
+  font-size:0!important;
+  line-height:0!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-actions>button:hover{
+  background:#e5f4f1!important;
+  border-color:#afd9d2!important;
+}
+#sahajjo-widget #sahajjo-panel #sahajjo-panel-min:before{
+  content:""!important;
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  width:15px!important;
+  height:2px!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:2px!important;
+  background:#164e4a!important;
+  transform:translate(-50%,-50%)!important;
+}
+#sahajjo-widget #sahajjo-panel #sahajjo-panel-close:before,
+#sahajjo-widget #sahajjo-panel #sahajjo-panel-close:after{
+  content:""!important;
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  display:block!important;
+  width:16px!important;
+  height:2px!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:2px!important;
+  background:#164e4a!important;
+  transform:translate(-50%,-50%) rotate(45deg)!important;
+}
+#sahajjo-widget #sahajjo-panel #sahajjo-panel-close:after{
+  transform:translate(-50%,-50%) rotate(-45deg)!important;
+}
+@media(max-width:520px){
+  #sahajjo-widget #sahajjo-panel .sahajjo-panel-head{padding-right:98px!important}
+  #sahajjo-widget #sahajjo-panel .sahajjo-panel-actions{right:10px!important;grid-template-columns:34px 34px!important;width:76px!important;height:34px!important}
+  #sahajjo-widget #sahajjo-panel .sahajjo-panel-actions>button{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important}
+}
+
 </style>
 </head>
 <body>
