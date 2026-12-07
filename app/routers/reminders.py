@@ -116,7 +116,7 @@ def list_dose_logs(reminder_id: int, db: Session = Depends(get_db),
 @router.get("/due")
 def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db),
                   user: User = Depends(get_current_user)):
-    """Return due reminders and record overdue unconfirmed doses after a 60-minute grace period."""
+    """Return each due occurrence once; log an unconfirmed dose as missed after a 60-minute grace period."""
     pid = resolve_patient_id(user, patient_id)
     get_accessible_patient(db, user, pid)
     now_utc = datetime.now().astimezone()
@@ -132,11 +132,14 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
         local_now = now_utc.astimezone(tz)
         if row.start_date > local_now.date() or (row.end_date and row.end_date < local_now.date()):
             continue
-        if local_now.weekday() not in [int(x) for x in (row.days_of_week or "").split(",") if x]:
+        weekdays = [int(x) for x in (row.days_of_week or "").split(",") if x]
+        if local_now.weekday() not in weekdays:
             continue
         hour, minute = map(int, row.reminder_time.split(":"))
         scheduled_local = local_now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         scheduled_utc = scheduled_local.astimezone(now_utc.tzinfo)
+        if local_now < scheduled_local:
+            continue
         existing = db.query(MedicationReminderLog).filter(
             MedicationReminderLog.reminder_id == row.id,
             MedicationReminderLog.scheduled_for == scheduled_utc
@@ -144,19 +147,23 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
         if existing:
             continue
         elapsed = (local_now - scheduled_local).total_seconds()
-        if 0 <= elapsed < 60:
-            results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
-                            "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
-                            "status": "due"})
-        elif elapsed >= 3600:
+        if elapsed >= 3600:
             db.add(MedicationReminderLog(
                 reminder_id=row.id, patient_id=pid, scheduled_for=scheduled_utc,
-                status="missed", note="Automatically marked missed after 60-minute grace period; patient may correct this record.",
+                status="missed",
+                note="Automatically marked missed after a 60-minute grace period. Review and correct this record if needed.",
                 recorded_by_id=None
             ))
+            if row.last_notified_for != scheduled_utc:
+                row.last_notified_for = scheduled_utc
+                results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
+                                "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
+                                "status": "missed", "caregiver_alert_enabled": row.caregiver_alert_enabled})
+        elif row.last_notified_for != scheduled_utc:
+            row.last_notified_for = scheduled_utc
             results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
                             "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
-                            "status": "missed"})
+                            "status": "due", "caregiver_alert_enabled": row.caregiver_alert_enabled})
     db.commit()
     return results
 
