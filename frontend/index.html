@@ -1136,6 +1136,23 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 #sahajjo-widget #sahajjo-panel-close:before,
 #sahajjo-widget #sahajjo-panel-close:after{width:16px!important;height:2px!important}
 
+
+/* Give the Sahayak AI chat more vertical room and lower its position above the launcher. */
+#sahajjo-widget .sahajjo-panel{
+  height:min(700px,calc(100dvh - 150px))!important;
+  max-height:calc(100dvh - 130px)!important;
+  min-height:440px!important;
+  bottom:calc(100% - 8px)!important;
+}
+@media(max-height:700px){
+  #sahajjo-widget .sahajjo-panel{
+    height:calc(100dvh - 130px)!important;
+    max-height:calc(100dvh - 115px)!important;
+    min-height:360px!important;
+    bottom:calc(100% - 6px)!important;
+  }
+}
+
 </style>
 </head>
 <body>
