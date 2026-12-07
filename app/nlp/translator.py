@@ -75,7 +75,7 @@ def _demo(simple: dict, lang: str) -> dict:
         {**i, "text": (t["review_days"].format(n=i["days"]) if i.get("days") else t["review"]) if i["key"] == "review" else t["instr"].get(i["key"], i["text"])}
         for i in simple["instructions"]
     ]
-    for key in ("tests", "test_results", "vitals", "allergies", "advice", "precautions",
+    for key in ("medicine_lines", "tests", "test_results", "vitals", "allergies", "advice", "precautions",
                 "follow_up_details", "referrals", "other_details"):
         out[key] = list(simple.get(key) or [])
     out["section_labels"] = {
@@ -112,12 +112,13 @@ def explain(simple: dict, lang: str) -> tuple:
             "patient_gender": simple.get("patient_gender"), "doctor_name": simple.get("doctor_name"),
             "doctor_qualification": simple.get("doctor_qualification"), "hospital_name": simple.get("hospital_name"),
             "prescribed_date": simple.get("prescribed_date"),
+            "medicine_lines": simple.get("medicine_lines") or [],
             "tests": simple.get("tests") or [], "test_results": simple.get("test_results") or [],
             "vitals": simple.get("vitals") or [], "allergies": simple.get("allergies") or [],
             "advice": simple.get("advice") or [], "precautions": simple.get("precautions") or [],
             "follow_up_details": simple.get("follow_up_details") or [],
             "referrals": simple.get("referrals") or [], "other_details": simple.get("other_details") or [],
-            "section_labels": {"tests":"Tests and investigations","test_results":"Test results",
+            "section_labels": {"medicine_lines":"Original medicine directions","tests":"Tests and investigations","test_results":"Test results",
                                "vitals":"Vital signs","allergies":"Allergies","advice":"Doctor's advice",
                                "precautions":"Precautions and warnings","follow_up_details":"Follow-up instructions",
                                "referrals":"Referrals","other_details":"Other prescription details"},
@@ -132,7 +133,7 @@ def explain(simple: dict, lang: str) -> tuple:
             r = llm.chat_json(system, json.dumps(src, ensure_ascii=False))
             meds, instr = r.get("medicines") or [], r.get("instructions") or []
             translated_sections = {}
-            for key in ("tests", "test_results", "vitals", "allergies", "advice", "precautions",
+            for key in ("medicine_lines", "tests", "test_results", "vitals", "allergies", "advice", "precautions",
                         "follow_up_details", "referrals", "other_details"):
                 values = r.get(key) or []
                 if len(values) != len(simple.get(key) or []):
