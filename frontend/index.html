@@ -778,6 +778,23 @@ table{display:block;overflow-x:auto}
 [data-theme=dark] .rx-selected-menu select{background:#0e2023;color:var(--ink);border-color:var(--line)}
 @media(max-width:700px){.rx-selected-menu{width:100%;max-width:none;flex-wrap:wrap}.rx-selected-menu select{flex:1;min-width:0;width:100%}.rx-toolbar:has(.rx-selected-menu){align-items:flex-start;flex-direction:column}}
 
+
+/* Keep prescription switching above the language selector; one plus icon only */
+.rx-page>.rx-selected-menu{order:2;display:flex;align-items:center;gap:9px;margin:0 0 5px;max-width:100%}
+.rx-page>.rx-toolbar{order:1}
+.rx-page>.add{order:3}
+.rx-page>.rx-toolbar+.add{margin-top:0}
+.rx-page>.rx-langbar,.rx-page>.rx-toolbar:has(+.rx-columns){order:4}
+.rx-page>.rx-columns{order:5}
+.rx-page>.rx-selection-grid{order:4}
+.rx-page{display:flex}
+.rx-page>.rx-selected-menu select{min-width:240px}
+.rx-page>.add summary{list-style:none}
+.rx-page>.add summary::-webkit-details-marker{display:none}
+.rx-page>.add summary::before{content:"+";display:inline-grid;place-items:center;width:30px;height:30px;margin-right:12px;border-radius:9px;background:#edf3ff;color:#2464c7;font-size:1.2rem;font-weight:700;vertical-align:middle}
+.rx-page>.add summary{color:#2464c7;font-weight:700}
+@media(max-width:700px){.rx-page>.rx-selected-menu{flex-wrap:wrap}.rx-page>.rx-selected-menu select{flex:1;min-width:0}}
+
 </style>
 </head>
 <body>
@@ -1172,8 +1189,8 @@ const V = {
     const langLabel = code => ({en:'English',hi:'हिन्दी',te:'తెలుగు',ta:'தமிழ்'}[code] || (langs.find(x=>x.code===code)?.name || code));
     const makeLangs = () => '<div class="rx-langbar"><label class="rx-language-label" for="rx-language-select">Language</label><select id="rx-language-select" aria-label="Choose prescription language">'+langs.map(x=>'<option value="'+x.code+'" '+(x.code===language?'selected':'')+'>'+esc(lname(x))+'</option>').join('')+'</select></div>';
     const main = () => {
-      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar"><h2>Prescriptions</h2>'+(selected?'<div class="rx-selected-menu"><label for="rx-switcher">All prescriptions</label><select id="rx-switcher" aria-label="Switch prescription">'+rows.map(x=>'<option value="'+x.id+'" '+(x.id===selected.id?'selected':'')+'>'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||'Date not recorded')+' · '+(x.doctor_name||'Doctor not recorded'))+'</option>').join('')+'</select><button type="button" id="rx-back">← List view</button></div>': '')+'</div>'
-        + '<details class="add"><summary>＋ Add prescription / Upload file</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label>Upload prescription (PDF or image, optional)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button class="pri">Save prescription</button></form></details>'
+      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar"><h2>Prescriptions</h2></div>'+(selected?'<div class="rx-selected-menu"><label for="rx-switcher">All prescriptions</label><select id="rx-switcher" aria-label="Switch prescription">'+rows.map(x=>'<option value="'+x.id+'" '+(x.id===selected.id?'selected':'')+'>'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||'Date not recorded')+' · '+(x.doctor_name||'Doctor not recorded'))+'</option>').join('')+'</select><button type="button" id="rx-back">← List view</button></div>': '')
+        + '<details class="add"><summary>Add prescription / Upload file</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label>Upload prescription (PDF or image, optional)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button class="pri">Save prescription</button></form></details>'
         + (selected ? '<div class="rx-toolbar">'+makeLangs()+'</div><div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Loading original prescription…</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" type="button">◖)) Listen</button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div>' : (rows.length ? '<div class="rx-selection-grid">'+rows.map(x=>'<button type="button" class="rx-selection-card" data-rxselect="'+x.id+'"><strong>'+esc(x.diagnosis||'Prescription')+'</strong><span>'+esc(x.prescribed_date||'Date not recorded')+'</span><small>'+esc(x.doctor_name?'Dr. '+x.doctor_name:'Doctor not recorded')+' · '+(x.items||[]).length+' medicines</small><em>View prescription →</em></button>').join('')+'</div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>'))+'</div>';
       $('#rx-back')?.addEventListener('click',()=>{selected=null;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}main();});
       $('#rx-switcher')?.addEventListener('change',e=>{selected=rows.find(x=>x.id===+e.target.value)||null;main();loadSelected();});
