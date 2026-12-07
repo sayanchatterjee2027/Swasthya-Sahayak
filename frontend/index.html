@@ -762,7 +762,7 @@ const V = {
   prescriptions: rec('prescriptions'), discharge: rec('discharge'), reports: rec('reports'), history: rec('history'),
   async voice() {
     $('#main').innerHTML = `<h2>Voice health assistant</h2>
-      <p class="note">Ask general health questions by voice. Answers are searched from the app's published symptom guides and health education content, then read aloud in your selected language when browser speech support is available. This assistant does not diagnose or replace a healthcare professional.</p>
+      <p class="note">Ask general health questions by voice or text. The AI uses published health guides as its knowledge base and can answer questions beyond the exact guide titles. Answers are read aloud in your selected language when browser speech support is available. It does not diagnose or replace a healthcare professional.</p>
       <section class="voice-tools">
         <b>Ask a health question</b>
         <p>For example: “What should I know about fever?”, “How can I prevent dehydration?” or “Tell me about maternal health.”</p>
@@ -773,7 +773,7 @@ const V = {
     const ask=async question=>{
       const q=(question||'').trim();if(!q){toast('Please enter or speak a health question');return;}
       const status=$('#health-voice-status'),answerBox=$('#health-answer');
-      status.textContent='Searching approved health guides…';answerBox.innerHTML='';
+      status.textContent='Preparing safe health guidance…';answerBox.innerHTML='';
       try{
         const data=await api('/ai/health-assistant',{method:'POST',json:{question:q,language:me.preferred_language||'en'}});
         answerBox.innerHTML=`<article class="voice-answer-card"><b>Health guidance</b><p>${esc(data.answer)}</p>${(data.references||[]).length?'<small>Related published guides: '+data.references.map(x=>esc(x.title)).join(', ')+'</small>':''}<small>Educational information only — not a diagnosis or a substitute for professional medical care.</small></article>`;
