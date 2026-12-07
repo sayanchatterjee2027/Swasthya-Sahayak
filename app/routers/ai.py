@@ -108,7 +108,7 @@ def read_document(document_id: int, db: Session = Depends(get_db), user: User = 
 
 
 # ---------- Modules 1, 2, 3: explain a record in the patient's language ----------
-def _rx_entities(rx: Prescription) -> dict:
+def _rx_entities(rx: Prescription, document_text: Optional[str] = None) -> dict:
     meds = []
     for i in rx.items:
         meds.append({
@@ -118,17 +118,20 @@ def _rx_entities(rx: Prescription) -> dict:
             "timing_key": nlp_engine.parse_timing(f"{i.timing or ''} {i.instructions or ''} {i.frequency or ''}"),
             "duration_days": i.duration_days,
         })
+    full_text = "\\n".join(x for x in (document_text, rx.notes) if x)
+    # Keep the original prescription wording available so tests, advice, precautions,
+    # review instructions and other legible notes are not reduced to medicine fields.
     return {
         "diagnosis": rx.diagnosis, "diseases": nlp_engine.find_diseases(rx.diagnosis or ""),
-        "medicines": meds, "instructions": nlp_engine.extract_instructions(rx.notes or ""),
-        "details": [rx.notes] if rx.notes else [],
+        "medicines": meds, "instructions": nlp_engine.extract_instructions(full_text),
+        "details": [full_text] if full_text else [],
     }
 
 
-def _build_simple(kind: str, rec) -> tuple:
+def _build_simple(kind: str, rec, document_text: Optional[str] = None) -> tuple:
     """Returns (source_for_hash, simple_english_explanation)."""
     if kind == "prescriptions":
-        ent = _rx_entities(rec)
+        ent = _rx_entities(rec, document_text)
         source = ent
         simple = simplifier.simplify(ent, "Prescription")
     elif kind == "discharge-summaries":
@@ -156,7 +159,21 @@ def _explain(db: Session, user: User, kind: str, record_id: int, language: Optio
     rec = get_record_for_user(db, KINDS[kind], record_id, user)
     patient = db.get(User, rec.patient_id)
     lang = _lang(language, patient.preferred_language)
-    source, simple = _build_simple(kind, rec)
+    document_text = None
+    if kind == "prescriptions" and rec.document_id:
+        doc = db.get(Document, rec.document_id)
+        if doc and doc.file_data:
+            suffix = Path(doc.original_filename).suffix or ".bin"
+            try:
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    temp_path = Path(temp_dir) / f"prescription{suffix}"
+                    temp_path.write_bytes(doc.file_data)
+                    document_text, _ = _ai_call(ocr.read_text, temp_path, doc.content_type)
+            except ocr.OCRError:
+                # The saved prescription fields and notes remain available if the original
+                # attachment can no longer be decoded.
+                document_text = None
+    source, simple = _build_simple(kind, rec, document_text)
     digest = hashlib.sha256((json.dumps(source, sort_keys=True, default=str) + llm.provider()).encode()).hexdigest()
 
     row = db.query(AiExplanation).filter_by(record_type=kind, record_id=record_id, language=lang).first()
