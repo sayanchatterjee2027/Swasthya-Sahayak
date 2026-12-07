@@ -898,6 +898,32 @@ table{display:block;overflow-x:auto}
 [data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]:hover,
 [data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]:focus-visible{background:#48242a!important;color:#fca5a5!important}
 
+
+/* Hard override for Sahajjo headers: keep both history controls and chat title row visible */
+#main:has(#sahajjo-new) .sahajjo-layout{display:grid!important;grid-template-columns:minmax(220px,265px) minmax(0,1fr)!important;align-items:stretch!important;min-height:0!important;height:100%!important;flex:1 1 0!important;overflow:hidden!important}
+#main:has(#sahajjo-new) .sahajjo-history{display:flex!important;flex-direction:column!important;gap:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+#main:has(#sahajjo-new) .sahajjo-history-head{display:flex!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important;height:auto!important;min-height:48px!important;margin:0 0 10px!important}
+#main:has(#sahajjo-new) #sahajjo-new{display:flex!important;visibility:visible!important;opacity:1!important;flex:1 1 auto!important;align-items:center!important;justify-content:center!important;min-height:44px!important;width:100%!important}
+#main:has(#sahajjo-new) #sahajjo-search{display:block!important;visibility:visible!important;opacity:1!important;flex:0 0 44px!important;height:44px!important;width:100%!important;min-width:0!important;margin:0 0 10px!important;box-sizing:border-box!important}
+#main:has(#sahajjo-new) #sahajjo-list{display:grid!important;visibility:visible!important;flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;align-content:start!important}
+#main:has(#sahajjo-new) .sahajjo-workspace{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+#main:has(#sahajjo-new) .sahajjo-top{display:flex!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important;position:relative!important;height:auto!important;min-height:58px!important;max-height:none!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:10px 16px!important;margin:0!important;border-bottom:1px solid var(--line)!important;overflow:visible!important}
+#main:has(#sahajjo-new) #sahajjo-title{display:block!important;visibility:visible!important;opacity:1!important;flex:1 1 auto!important;min-width:0!important;margin:0!important}
+#main:has(#sahajjo-new) #sahajjo-language{display:block!important;visibility:visible!important;opacity:1!important;flex:0 1 210px!important;width:210px!important;max-width:45%!important;min-width:125px!important;margin:0!important}
+#main:has(#sahajjo-new) .sahajjo-messages{display:flex!important;flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important}
+@media(max-width:700px){
+ #main:has(#sahajjo-new) .sahajjo-layout{display:flex!important;flex-direction:column!important;height:auto!important;overflow:visible!important}
+ #main:has(#sahajjo-new) .sahajjo-history{height:auto!important;max-height:230px!important;flex:0 0 auto!important}
+ #main:has(#sahajjo-new) #sahajjo-list{max-height:115px!important;flex:1 1 auto!important}
+ #main:has(#sahajjo-new) .sahajjo-workspace{height:calc(100dvh - 410px)!important;min-height:390px!important;flex:0 0 auto!important}
+ #main:has(#sahajjo-new) .sahajjo-top{flex-wrap:wrap!important;min-height:58px!important}
+ #main:has(#sahajjo-new) #sahajjo-language{max-width:48%!important}
+}
+@media(max-width:390px){
+ #main:has(#sahajjo-new) .sahajjo-top{align-items:flex-start!important}
+ #main:has(#sahajjo-new) #sahajjo-language{flex-basis:100%!important;width:100%!important;max-width:100%!important}
+}
+
 </style>
 </head>
 <body>
