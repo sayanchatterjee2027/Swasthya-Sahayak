@@ -22,6 +22,7 @@ T = {
         "days": "{n} दिन तक", "take": "लें।",
         "diseases": {"fever": "बुखार", "typhoid": "टाइफाइड", "malaria": "मलेरिया", "dengue": "डेंगू", "diabetes": "मधुमेह (शुगर)", "hypertension": "उच्च रक्तचाप", "tuberculosis": "टीबी", "anaemia": "खून की कमी", "diarrhoea": "दस्त", "cough": "खाँसी", "cold": "सर्दी-जुकाम", "pneumonia": "निमोनिया", "asthma": "दमा", "jaundice": "पीलिया", "uti": "पेशाब का संक्रमण"},
         "summary": "आपके डॉक्टर के अनुसार आपको यह है: {d}।",
+        "tests_heading": "जाँच", "advice_heading": "सलाह", "follow_heading": "दोबारा जाँच / अगली मुलाकात", "other_heading": "अन्य निर्देश",
         "instr": {"rest": "आराम करें।", "fluids": "खूब पानी और तरल पदार्थ पिएँ।", "avoid_oily": "तला-भुना और मसालेदार खाना न खाएँ।", "soft_diet": "हल्का और सादा खाना खाएँ।"},
         "review_days": "{n} दिन बाद डॉक्टर को दोबारा दिखाएँ।", "review": "जाँच के लिए डॉक्टर को दोबारा दिखाएँ।",
         "follow": "अगली जाँच की तारीख: {d}",
@@ -32,6 +33,7 @@ T = {
         "days": "{n} দিন ধরে", "take": "খান।",
         "diseases": {"fever": "জ্বর", "typhoid": "টাইফয়েড", "malaria": "ম্যালেরিয়া", "dengue": "ডেঙ্গু", "diabetes": "ডায়াবেটিস (সুগার)", "hypertension": "উচ্চ রক্তচাপ", "tuberculosis": "টিবি", "anaemia": "রক্তাল্পতা", "diarrhoea": "ডায়রিয়া", "cough": "কাশি", "cold": "সর্দি-কাশি", "pneumonia": "নিউমোনিয়া", "asthma": "হাঁপানি", "jaundice": "জন্ডিস", "uti": "মূত্রনালির সংক্রমণ"},
         "summary": "আপনার ডাক্তারের মতে আপনার হয়েছে: {d}।",
+        "tests_heading": "পরীক্ষা", "advice_heading": "পরামর্শ", "follow_heading": "ফলো-আপ / পরবর্তী সাক্ষাৎ", "other_heading": "অন্যান্য নির্দেশ",
         "instr": {"rest": "বিশ্রাম নিন।", "fluids": "প্রচুর জল ও তরল পান করুন।", "avoid_oily": "ভাজাভুজি ও ঝাল-মশলাদার খাবার এড়িয়ে চলুন।", "soft_diet": "হালকা ও নরম খাবার খান।"},
         "review_days": "{n} দিন পরে আবার ডাক্তার দেখান।", "review": "পরীক্ষার জন্য আবার ডাক্তার দেখান।",
         "follow": "পরবর্তী পরীক্ষার তারিখ: {d}",
@@ -67,6 +69,11 @@ def _demo(simple: dict, lang: str) -> dict:
         {**i, "text": (t["review_days"].format(n=i["days"]) if i.get("days") else t["review"]) if i["key"] == "review" else t["instr"].get(i["key"], i["text"])}
         for i in simple["instructions"]
     ]
+    for key in ("tests", "advice", "follow_up_details", "other_details"):
+        out[key] = list(simple.get(key) or [])
+    out["section_labels"] = {key: t[label] for key, label in (
+        ("tests", "tests_heading"), ("advice", "advice_heading"),
+        ("follow_up_details", "follow_heading"), ("other_details", "other_heading"))}
     out["follow_up"] = t["follow"].format(d=simple["follow_up_date"]) if simple.get("follow_up_date") else None
     if simple.get("details"):
         out["notice"] = "Offline demo mode: the free-text parts of this document are shown in English. Add an AI key to translate them."
@@ -84,6 +91,10 @@ def explain(simple: dict, lang: str) -> tuple:
             "medicines": [{"name": m["name"], "dose": m["dose"], "how_to_take": m["how_to_take"]} for m in simple["medicines"]],
             "instructions": [i["text"] for i in simple["instructions"]],
             "follow_up": simple.get("follow_up"), "details": simple.get("details") or [],
+            "tests": simple.get("tests") or [], "advice": simple.get("advice") or [],
+            "follow_up_details": simple.get("follow_up_details") or [], "other_details": simple.get("other_details") or [],
+            "section_labels": {"tests":"Tests and investigations","advice":"Doctor's advice",
+                               "follow_up_details":"Follow-up instructions","other_details":"Other prescription details"},
             "disclaimer": DISCLAIMER["en"],
         }
         system = (
@@ -94,6 +105,12 @@ def explain(simple: dict, lang: str) -> tuple:
         try:
             r = llm.chat_json(system, json.dumps(src, ensure_ascii=False))
             meds, instr = r.get("medicines") or [], r.get("instructions") or []
+            translated_sections = {}
+            for key in ("tests", "advice", "follow_up_details", "other_details"):
+                values = r.get(key) or []
+                if len(values) != len(simple.get(key) or []):
+                    raise llm.AIUnavailable("The AI translation did not match the prescription sections, so it was not used.")
+                translated_sections[key] = [str(x) for x in values]
             if len(meds) != len(simple["medicines"]) or len(instr) != len(simple["instructions"]):
                 raise llm.AIUnavailable("The AI translation did not match the original, so it was not used.")
             out = dict(simple)
@@ -105,6 +122,8 @@ def explain(simple: dict, lang: str) -> tuple:
                 "medicines": [{**s, "how_to_take": str(t.get("how_to_take") or s["how_to_take"])} for s, t in zip(simple["medicines"], meds)],
                 "instructions": [{**s, "text": str(t)} for s, t in zip(simple["instructions"], instr)],
                 "follow_up": r.get("follow_up") if isinstance(r.get("follow_up"), str) else simple.get("follow_up"),
+                **translated_sections,
+                "section_labels": r.get("section_labels") if isinstance(r.get("section_labels"), dict) else src["section_labels"],
                 "details": [str(x) for x in (r.get("details") or [])],
                 "disclaimer": str(r.get("disclaimer") or DISCLAIMER["en"]),
             })
