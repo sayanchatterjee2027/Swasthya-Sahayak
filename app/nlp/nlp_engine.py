@@ -184,22 +184,43 @@ def rule_entities(text: str) -> dict:
                     diagnosis = prev
                     break
     doc = re.search(r"\bDr\.?[ \t]+([A-Z][A-Za-z.]*(?:[ \t]+[A-Z][A-Za-z]*){0,2})", t)
+    patient = re.search(r"\b(?:patient\s*name|name)\s*[:\-]?\s*([A-Z][A-Za-z .]{1,60}?)(?=\s{2,}|\b(?:age|sex|gender|date)\b|$)", t, re.I)
+    age = re.search(r"\b(?:age)\s*[:\-]?\s*(\d{1,3})\s*(?:years?|yrs?)?\b", t, re.I)
+    gender = re.search(r"\b(?:sex|gender)\s*[:\-]?\s*(male|female|other)\b", t, re.I)
+    hospital = next((line.strip() for line in t.splitlines() if re.search(r"hospital|clinic|medical centre|medical center|health centre|health center", line, re.I)), None)
+    qualification = next((line.strip() for line in t.splitlines() if re.search(r"\b(?:mbbs|md|ms|dnb|bams|bhms|phd|dch|dmrd)\b", line, re.I)), None)
+    allergies = [line.strip() for line in t.splitlines() if re.search(r"\ballerg(?:y|ies|ic)\b", line, re.I)]
+    vitals = [line.strip() for line in t.splitlines() if re.search(r"\b(?:bp|blood pressure|pulse|spo2|oxygen saturation|temperature|temp|weight|height|bmi)\b", line, re.I)]
     sections = _split_other_sections(t, meds)
     return {"diagnosis": diagnosis, "diseases": find_diseases(diagnosis or t), "medicines": meds,
             "instructions": extract_instructions(t), "doctor_name": clean_doctor(doc.group(1)) if doc else None,
-            "prescribed_date": parse_date(t), **sections}
+            "doctor_qualification": qualification, "hospital_name": hospital,
+            "patient_name": patient.group(1).strip() if patient else None,
+            "patient_age": int(age.group(1)) if age else None,
+            "patient_gender": gender.group(1).lower() if gender else None,
+            "allergies": allergies, "vitals": vitals, "prescribed_date": parse_date(t),
+            "raw_text": t, **sections}
 
 
 EXTRACT_SYSTEM = (
     "Extract a complete, faithful structured reading of a medical prescription. Return JSON only with keys: "
-    "diagnosis (string or null), diseases (list), doctor_name (string or null), date (as written or null), "
-    "medicines (objects with name, dose, frequency, timing, duration_days, instructions), "
-    "tests (list of strings exactly as written), advice (list of strings exactly as written), "
-    "follow_up_details (list of strings exactly as written), other_details (list of strings exactly as written), "
-    "instructions (list of short strings). Separate investigations/tests, lifestyle or care advice, follow-up, "
-    "and miscellaneous prescription notes. Preserve all meaningful lines. Copy medicine names, doses, dates and "
-    "numbers exactly. Never infer a test, diagnosis, dosage, result, or instruction. Unreadable content must be "
-    "marked [unclear], not guessed."
+    "patient_name (string or null), patient_age (number or null), patient_gender (string or null), "
+    "doctor_name (string or null), doctor_qualification (string or null), hospital_name (string or null), "
+    "diagnosis (string or null), diseases (list), date (as written or null), "
+    "medicines (objects with name, strength, dose, frequency, timing, duration_days, instructions), "
+    "tests (list of strings exactly as written), test_results (list of strings exactly as written), "
+    "vitals (list of strings exactly as written), allergies (list of strings exactly as written), "
+    "advice (list of strings exactly as written), precautions (list of strings exactly as written), "
+    "follow_up_details (list of strings exactly as written), referrals (list of strings exactly as written), "
+    "other_details (list of strings exactly as written), instructions (list of short strings). "
+    "Read the ENTIRE prescription from top to bottom, including header, patient details, doctor and facility, "
+    "diagnosis, every medicine, all investigation orders and result values, vital signs, allergy notes, "
+    "precautions, diet/lifestyle instructions, follow-up, referral and miscellaneous handwriting. "
+    "Do not focus only on medicine lines or the final advice section. Keep each medicine as a separate item. "
+    "Preserve all meaningful lines verbatim in the appropriate category and keep uncertain text as [unclear]. "
+    "Copy names, medicine strengths, doses, units, dates, result values and numbers exactly. Never infer missing "
+    "information, test results, diagnosis, dosage or instructions. If the image contains a table, preserve each "
+    "row as a separate item with its label and value."
 )
 
 
@@ -223,9 +244,17 @@ def _from_ai(raw: dict) -> dict:
             "diseases": find_diseases(f"{dx or ''} {' '.join(str(d) for d in (raw.get('diseases') or []))}"),
             "medicines": meds, "instructions": extract_instructions(" ".join(strings("instructions"))),
             "doctor_name": clean_doctor(raw.get("doctor_name")) if isinstance(raw.get("doctor_name"), str) else None,
+            "doctor_qualification": raw.get("doctor_qualification") if isinstance(raw.get("doctor_qualification"), str) else None,
+            "hospital_name": raw.get("hospital_name") if isinstance(raw.get("hospital_name"), str) else None,
+            "patient_name": raw.get("patient_name") if isinstance(raw.get("patient_name"), str) else None,
+            "patient_age": raw.get("patient_age") if isinstance(raw.get("patient_age"), int) else None,
+            "patient_gender": raw.get("patient_gender") if isinstance(raw.get("patient_gender"), str) else None,
             "prescribed_date": parse_date(str(raw.get("date") or "")),
-            "tests": strings("tests"), "advice": strings("advice"),
-            "follow_up_details": strings("follow_up_details"), "other_details": strings("other_details")}
+            "tests": strings("tests"), "test_results": strings("test_results"),
+            "vitals": strings("vitals"), "allergies": strings("allergies"),
+            "advice": strings("advice"), "precautions": strings("precautions"),
+            "follow_up_details": strings("follow_up_details"), "referrals": strings("referrals"),
+            "other_details": strings("other_details")}
 
 
 def extract(text: str) -> tuple:
@@ -237,6 +266,16 @@ def extract(text: str) -> tuple:
             for key in ("tests", "advice", "follow_up_details", "other_details"):
                 if not entities[key]:
                     entities[key] = fallback[key]
+            entities["raw_text"] = text or ""
+            # Supplement missing header fields with conservative text matching.
+            fallback_meta = rule_entities(text)
+            for key in ("doctor_name", "doctor_qualification", "hospital_name", "patient_name",
+                        "patient_age", "patient_gender", "prescribed_date"):
+                if not entities.get(key):
+                    entities[key] = fallback_meta.get(key)
+            for key in ("vitals", "allergies"):
+                if not entities[key]:
+                    entities[key] = fallback_meta.get(key, [])
             return entities, "openai"
         except llm.AIUnavailable as e:
             entities = rule_entities(text)
