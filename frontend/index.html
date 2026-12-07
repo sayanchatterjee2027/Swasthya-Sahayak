@@ -948,6 +948,14 @@ table{display:block;overflow-x:auto}
 .sahajjo-bot-avatar{font-size:0!important}
 #main:has(.sahajjo-layout) .sahajjo-history{display:flex!important}
 @media(prefers-reduced-motion:reduce){.sahajjo-panel,.sahajjo-launcher,.sahajjo-panel-actions button{transition:none!important}}
+
+/* Clean floating chat panel: prevent the oversized teal speech-bubble frame. */
+.sahajjo-panel{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:18px!important;padding:0!important;overflow:hidden!important;box-shadow:0 14px 38px rgba(15,43,46,.18)!important;isolation:auto!important}
+.sahajjo-panel:after{display:none!important;content:none!important}
+.sahajjo-panel-head{border-radius:0!important}
+.sahajjo-panel #sahajjo-panel-body{border-radius:0!important}
+body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
+@media(max-width:520px){.sahajjo-panel{border-radius:16px!important}}
 </style>
 </head>
 <body>
@@ -1128,8 +1136,8 @@ async function boot() {
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   widget.hidden=false;
   let sahajjoInitialized=false;
-  const hideSahayak=()=>{panel.classList.remove('is-open');panel.classList.add('is-closing');setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);};
-  const openSahayak=async()=>{panel.hidden=false;panel.classList.remove('is-closing');requestAnimationFrame(()=>panel.classList.add('is-open'));launcher.setAttribute('aria-label','Sahayak AI is open');if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}};
+  const hideSahayak=()=>{document.body.classList.remove('sahajjo-popup-open');panel.classList.remove('is-open');panel.classList.add('is-closing');setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);};
+  const openSahayak=async()=>{document.body.classList.add('sahajjo-popup-open');panel.hidden=false;panel.classList.remove('is-closing');requestAnimationFrame(()=>panel.classList.add('is-open'));launcher.setAttribute('aria-label','Sahayak AI is open');if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}};
   launcher.onclick=()=>panel.hidden?openSahayak():hideSahayak();
   document.getElementById('sahajjo-panel-min').onclick=hideSahayak;
   document.getElementById('sahajjo-panel-close').onclick=hideSahayak;
