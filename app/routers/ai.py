@@ -134,7 +134,7 @@ def _rx_entities(rx: Prescription, document_text: Optional[str] = None) -> dict:
             "timing_key": nlp_engine.parse_timing(f"{i.timing or ''} {i.instructions or ''} {i.frequency or ''}"),
             "duration_days": i.duration_days,
         })
-    full_text = "\\n".join(x for x in (document_text, rx.notes) if x)
+    full_text = "\n".join(x for x in (document_text, rx.notes) if x)
     # Keep the original prescription wording available so tests, advice, precautions,
     # review instructions and other legible notes are not reduced to medicine fields.
     metadata = nlp_engine.rule_entities(full_text)
@@ -370,12 +370,12 @@ def health_assistant(
         if not relevant:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                                 "General AI health answers are unavailable in demo mode. Configure the AI provider to enable this assistant.")
-        answer = "\\n\\n".join(item.title + ": " + item.body for item in relevant)
+        answer = "\n\n".join(item.title + ": " + item.body for item in relevant)
         return {"answer": answer, "language": "en", "provider": "curated_guides",
                 "references": [{"title": item.title, "category": item.category} for item in relevant],
                 "translated": False}
-    context = "\\n\\n".join(
-        f"GUIDE: {item.title}\\nCATEGORY: {item.category}\\nCONTENT: {item.body[:3500]}"
+    context = "\n\n".join(
+        f"GUIDE: {item.title}\nCATEGORY: {item.category}\nCONTENT: {item.body[:3500]}"
         for item in guides
     )
     system = (
@@ -390,7 +390,7 @@ def health_assistant(
         "Do not invent emergency phone numbers or nearby facilities. Do not use personal patient records. "
         "Answer in the requested language when possible. Use very simple everyday words and short sentences. Do not use bullet points, bullet symbols, numbered lists, asterisks, Markdown, or hash headings. Write in short, simple sentences and brief paragraphs. Use plain text only. Use a short plain-language heading only when useful. Keep the answer concise and practical."
     )
-    prompt = f"Requested response language: {SUPPORTED_LANGUAGES[language]} ({language})\\nQuestion: {question}\\n\\nPublished health guide context:\\n{context or 'No published guides are currently available.'}"
+    prompt = f"Requested response language: {SUPPORTED_LANGUAGES[language]} ({language})\nQuestion: {question}\n\nPublished health guide context:\n{context or 'No published guides are currently available.'}"
     try:
         answer = llm.chat_text(system, prompt)
     except llm.AIUnavailable as exc:
