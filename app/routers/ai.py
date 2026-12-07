@@ -340,7 +340,7 @@ def health_assistant(
         "seizures, or signs of stroke, advise urgent local emergency medical care immediately. "
         "For pregnancy, infants, children, and older adults, use extra caution and encourage professional care. "
         "Do not invent emergency phone numbers or nearby facilities. Do not use personal patient records. "
-        "Answer in the requested language when possible. Use very simple everyday words and short sentences. Format every list with the bullet character •, one item per line. Never use Markdown, asterisks, hash headings, or numbered lists. Use a short plain-language heading only when useful. Keep the answer concise and practical."
+        "Answer in the requested language when possible. Use very simple everyday words and short sentences. Do not use bullet points, bullet symbols, numbered lists, asterisks, Markdown, or hash headings. Write in short, simple sentences and brief paragraphs. Use plain text only. Use a short plain-language heading only when useful. Keep the answer concise and practical."
     )
     prompt = f"Requested response language: {SUPPORTED_LANGUAGES[language]} ({language})\\nQuestion: {question}\\n\\nPublished health guide context:\\n{context or 'No published guides are currently available.'}"
     try:
