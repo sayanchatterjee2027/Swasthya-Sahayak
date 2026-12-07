@@ -85,6 +85,7 @@ def _form_fields(entities: dict) -> dict:
         "hospital_name": entities.get("hospital_name") or "",
         "prescribed_date": entities.get("prescribed_date") or "",
         "items": "\n".join(lines), "notes": entities.get("raw_text") or "",
+        "medicine_lines": entities.get("medicine_lines") or [],
         "patient_name": entities.get("patient_name") or "",
         "patient_age": entities.get("patient_age"),
         "patient_gender": entities.get("patient_gender") or "",
