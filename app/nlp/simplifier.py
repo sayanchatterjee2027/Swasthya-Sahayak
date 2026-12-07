@@ -67,7 +67,14 @@ def simplify(entities: dict, title: str = "Prescription") -> dict:
             value = [value]
         return [simplify_text(str(x).strip()) for x in value if str(x).strip()]
     return {"title": title, "summary": summary, "diagnosis": diagnosis, "disease_keys": keys,
-            "medicines": meds, "instructions": instructions, "tests": clean_lines("tests"),
-            "advice": clean_lines("advice"), "follow_up_details": clean_lines("follow_up_details"),
+            "patient_name": entities.get("patient_name"), "patient_age": entities.get("patient_age"),
+            "patient_gender": entities.get("patient_gender"), "doctor_name": entities.get("doctor_name"),
+            "doctor_qualification": entities.get("doctor_qualification"), "hospital_name": entities.get("hospital_name"),
+            "prescribed_date": entities.get("prescribed_date"),
+            "medicines": meds, "instructions": instructions,
+            "tests": clean_lines("tests"), "test_results": clean_lines("test_results"),
+            "vitals": clean_lines("vitals"), "allergies": clean_lines("allergies"),
+            "advice": clean_lines("advice"), "precautions": clean_lines("precautions"),
+            "follow_up_details": clean_lines("follow_up_details"), "referrals": clean_lines("referrals"),
             "other_details": clean_lines("other_details"), "follow_up": None,
             "details": [simplify_text(d) for d in (entities.get("details") or []) if d]}
