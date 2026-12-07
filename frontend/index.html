@@ -487,6 +487,60 @@ table{display:block;overflow-x:auto}
  #main:has(.sahajjo-layout) .sahajjo-layout{grid-template-columns:1fr}
 }
 
+
+/* Sidebar layout and action placement inspired by the supplied reference */
+#app{grid-template-columns:258px minmax(0,1fr);background:var(--bg)}
+#app .app-sidebar{position:sticky;top:0;height:100vh;min-height:560px;display:flex;flex-direction:column;overflow:hidden;padding:18px 10px 14px;background:linear-gradient(165deg,#075b60 0%,#073c60 56%,#25245f 100%);border:0;color:#fff}
+#app .app-sidebar .brand{flex:none;display:flex;flex-direction:row;align-items:center;gap:10px;padding:2px 10px 24px;color:#fff}
+#app .app-sidebar .brand b{color:#fff;font-size:1.05rem;line-height:1.2;white-space:normal}
+#app .app-sidebar .logo{width:38px;height:38px;box-shadow:none;background:linear-gradient(135deg,#35c7b2,#0d8f87)}
+#app .app-sidebar .dots{color:#fff;margin:0 2px 0 -3px}
+#app .app-sidebar .dots:hover{background:rgba(255,255,255,.13);color:#fff}
+#app .app-sidebar #nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:0 2px 12px;scrollbar-width:thin}
+#app .app-sidebar #nav button{flex:none;width:100%;min-height:44px;padding:10px 12px;margin:0;border:1px solid transparent;border-radius:12px;color:rgba(255,255,255,.88);background:transparent;font-size:.91rem}
+#app .app-sidebar #nav button:hover{background:rgba(255,255,255,.12);color:#fff}
+#app .app-sidebar #nav button.on{background:#fff;color:#08776f;box-shadow:0 3px 12px rgba(0,0,0,.12)}
+#app .app-sidebar #nav button.on svg{color:#08776f}
+#app .sidebar-actions{flex:none;display:grid;gap:9px;padding:12px 2px 0;border-top:1px solid rgba(255,255,255,.18)}
+#app .sidebar-actions a,#app .sidebar-actions button{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;min-height:43px;padding:10px 13px;border:0;border-radius:12px;color:#fff;text-decoration:none;font-weight:650;font-size:.9rem;box-shadow:0 4px 12px rgba(0,0,0,.14)}
+#app .sidebar-actions .emergency-action{background:linear-gradient(100deg,#df2850,#f04432 60%,#ff8a24)}
+#app .sidebar-actions .logout-action{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:none}
+#app .sidebar-actions .logout-action:hover{background:rgba(255,255,255,.2)}
+#app .action-icon{width:22px;flex:none;text-align:center;font-size:1.1rem}
+#app .top{min-height:72px;padding:10px clamp(18px,2.5vw,34px);background:var(--card);box-shadow:0 1px 0 var(--line)}
+#app .top .r{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:nowrap}
+#app .top .r .pwa-tools{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+#pwa-install{display:none;border:0;background:linear-gradient(110deg,#087c73,#0da99a);color:#fff;border-radius:10px;padding:9px 14px;font-weight:650}
+#pwa-status{white-space:nowrap}
+#app .top .r>label{white-space:nowrap}
+#app .top .r>label select{min-width:145px}
+#app .top .theme{white-space:nowrap}
+#app.mini{grid-template-columns:76px minmax(0,1fr)}
+#app.mini .app-sidebar .brand{flex-direction:column;gap:10px;padding:0 0 18px}
+#app.mini .app-sidebar .brand b,#app.mini .app-sidebar #nav span,#app.mini .sidebar-actions> a>span:not(.action-icon),#app.mini .sidebar-actions>button>span:not(.action-icon){display:none}
+#app.mini .app-sidebar #nav button{justify-content:center;padding:10px 0}
+#app.mini .sidebar-actions a,#app.mini .sidebar-actions button{justify-content:center;padding:10px 0}
+#app.mini .sidebar-actions{padding-left:0;padding-right:0}
+@media(max-width:800px){
+ #app .app-sidebar{position:relative;height:auto;min-height:0;padding:10px 8px 8px}
+ #app .app-sidebar .brand{padding:2px 10px 10px}
+ #app .app-sidebar #nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:0 2px 5px}
+ #app .app-sidebar #nav button{width:auto;min-width:max-content;min-height:40px}
+ #app .sidebar-actions{display:flex;justify-content:flex-end;padding-top:8px;gap:8px}
+ #app .sidebar-actions a,#app .sidebar-actions button{width:auto;min-height:38px;padding:8px 12px}
+ #app .top .r{flex-wrap:wrap}
+ #app.mini{grid-template-columns:1fr}
+ #app.mini .app-sidebar .brand{flex-direction:row;padding:2px 10px 10px}
+ #app.mini .app-sidebar .brand b,#app.mini .app-sidebar #nav span,#app.mini .sidebar-actions> a>span:not(.action-icon),#app.mini .sidebar-actions>button>span:not(.action-icon){display:inline}
+}
+@media(max-width:520px){
+ #app .top .r{width:100%;justify-content:space-between;gap:6px}
+ #app .top .r .pwa-tools{order:2}
+ #app .top .r>label{order:1;flex:1}
+ #app .top .r>label select{min-width:0;width:100%}
+ #app .sidebar-actions a,#app .sidebar-actions button{flex:1;justify-content:center}
+}
+
 </style>
 </head>
 <body>
@@ -508,11 +562,11 @@ table{display:block;overflow-x:auto}
 </div>
 
 <div id="app" hidden>
-  <aside><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav></aside>
+  <aside class="app-sidebar"><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav><div class="sidebar-actions"><a class="emergency-action" href="tel:108" aria-label="Call ambulance 108"><span class="action-icon">☎</span><span>108 Emergency call</span></a><button id="out" class="logout-action" type="button"><span class="action-icon">↪</span><span>Log out</span></button></div></aside>
   <div>
     <div class="top">
       <div id="who"></div>
-      <div class="r"><label style="margin:0">Language <select id="lang"></select></label><button class="theme" type="button"></button><span class="pwa-tools"><span id="pwa-status" role="status" aria-live="polite">Connecting…</span><button id="pwa-install" type="button">Install app</button></span><button id="out">Log out</button></div>
+      <div class="r"><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install app</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><label style="margin:0">Language <select id="lang"></select></label><button class="theme" type="button"></button></div>
     </div>
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
     <main id="main"></main>
