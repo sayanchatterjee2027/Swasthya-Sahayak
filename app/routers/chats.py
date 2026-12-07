@@ -4,6 +4,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..constants import SUPPORTED_LANGUAGES
@@ -55,7 +56,9 @@ def list_conversations(q: Optional[str] = Query(None, max_length=120),
                        db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     query = db.query(ChatConversation).filter(ChatConversation.user_id == user.id)
     if q and q.strip():
-        query = query.filter(ChatConversation.title.ilike("%" + q.strip() + "%"))
+        term = "%" + q.strip() + "%"
+        matching_messages = db.query(ChatMessage.conversation_id).filter(ChatMessage.content.ilike(term))
+        query = query.filter(or_(ChatConversation.title.ilike(term), ChatConversation.id.in_(matching_messages)))
     rows = query.order_by(ChatConversation.updated_at.desc(), ChatConversation.id.desc()).limit(100).all()
     return [_conversation_out(row, db) for row in rows]
 
