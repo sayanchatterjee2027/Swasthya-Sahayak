@@ -52,6 +52,21 @@ def _tesseract(path: Path) -> str:
         )
 
 
+def _vision_image(path: Path, content_type: str) -> tuple:
+    """Return a model-compatible image payload; normalise WebP to PNG for OCR providers."""
+    data = path.read_bytes()
+    if content_type == "image/webp":
+        try:
+            from io import BytesIO
+            from PIL import Image
+            with Image.open(BytesIO(data)) as image:
+                image.convert("RGB").save((buffer := BytesIO()), format="PNG")
+                return buffer.getvalue(), "image/png"
+        except Exception as exc:
+            raise OCRError("This WebP image could not be decoded. Please re-save it as PNG or JPG and upload it again.") from exc
+    return data, content_type
+
+
 def read_text(path: Path, content_type: str) -> tuple:
     """Returns (text, method)."""
     if not path.is_file():
@@ -61,11 +76,17 @@ def read_text(path: Path, content_type: str) -> tuple:
         if len(text) < 20:
             raise OCRError("This PDF has no readable text (it is probably a scan). Upload it as a photo (JPG or PNG) instead.")
         return text, "pdf-text"
+    if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise OCRError("Unsupported image format. Please upload a PDF, JPG, PNG or WebP file.")
+    if content_type == "image/webp":
+        # Decode once up front so unsupported/corrupt WebP files fail with a useful OCR error.
+        data, mime = _vision_image(path, content_type)
+    else:
+        data, mime = path.read_bytes(), content_type
     if llm.provider() == "openai":
-        data = path.read_bytes()
         for prompt in VISION_PROMPTS:
             try:
-                text = llm.vision_text(data, content_type, prompt)
+                text = llm.vision_text(data, mime, prompt)
             except llm.AIUnavailable as e:
                 raise OCRError(str(e))
             if not _is_refusal(text):
