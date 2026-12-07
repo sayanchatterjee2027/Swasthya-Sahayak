@@ -795,6 +795,27 @@ table{display:block;overflow-x:auto}
 .rx-page>.add summary{color:#2464c7;font-weight:700}
 @media(max-width:700px){.rx-page>.rx-selected-menu{flex-wrap:wrap}.rx-page>.rx-selected-menu select{flex:1;min-width:0}}
 
+
+/* Keep Sahajjo's message composer visible at the bottom of the chat panel */
+#main:has(.sahajjo-layout){box-sizing:border-box;height:calc(100dvh - 72px);min-height:0;overflow:hidden}
+#main:has(.sahajjo-layout) .sahajjo-layout{display:grid;grid-template-columns:260px minmax(0,1fr);flex:1 1 0;height:0;min-height:0;overflow:hidden}
+#main:has(.sahajjo-layout) .sahajjo-workspace{display:flex;flex-direction:column;flex:1 1 0;height:100%;min-height:0;overflow:hidden}
+#main:has(.sahajjo-layout) .sahajjo-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+#main:has(.sahajjo-layout) .sahajjo-compose{display:block;position:relative;flex:0 0 auto;z-index:2;visibility:visible;opacity:1;background:var(--card);border-top:1px solid var(--line);padding:10px 12px}
+#main:has(.sahajjo-layout) .sahajjo-compose textarea{display:block;width:100%;min-height:52px;height:52px;max-height:110px;resize:vertical;visibility:visible}
+#main:has(.sahajjo-layout) .sahajjo-compose-row{display:flex;min-height:36px;align-items:center}
+#main:has(.sahajjo-layout) .sahajjo-disclaimer{display:block;flex:0 0 auto;position:relative;z-index:2;background:var(--card);padding:0 12px 8px}
+@media(max-width:900px){
+ #main:has(.sahajjo-layout){height:calc(100dvh - 160px);min-height:420px}
+ #main:has(.sahajjo-layout) .sahajjo-layout{grid-template-columns:210px minmax(0,1fr)}
+}
+@media(max-width:650px){
+ #main:has(.sahajjo-layout){height:auto;min-height:calc(100dvh - 160px);overflow:visible}
+ #main:has(.sahajjo-layout) .sahajjo-layout{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible}
+ #main:has(.sahajjo-layout) .sahajjo-workspace{height:58dvh;min-height:400px;flex:none}
+ #main:has(.sahajjo-layout) .sahajjo-compose{position:sticky;bottom:0}
+}
+
 </style>
 </head>
 <body>
