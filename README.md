@@ -182,8 +182,8 @@ The first implementation slice is available on the `development` branch. See `do
 - Patients and authorized health workers/admins can record dose outcomes (`taken`, `skipped`, `missed`) and review the recent dose log. A `missed` status is recorded only when a user explicitly marks it; the app does not infer missed doses.
 - Browser voice guidance can read saved reminders aloud and accept a basic voice query where the browser supports Web Speech APIs.
 - Emergency information displays details already saved in the patient profile and provides click-to-call links for saved contacts.
-- Caregiver-alert preference can be stored when a caregiver/emergency phone is present, but outbound SMS/push alerts are not implemented yet.
-- Reminder records are stored in the database. Automatic background scheduling, reliable notifications while the app is closed, and delivery acknowledgements are not implemented yet.
+- Consent-based caregiver SMS can be sent through Twilio when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured; without them, no SMS is sent.
+- Browser notifications require permission and the reminder screen to remain open; there is no background scheduler or guaranteed alert delivery while the app is closed/offline. Voice locale codes are configured for all app languages, but actual regional speech support depends on browser/device language packs and is not yet validated across all 23 languages.
 
 ## Next: Milestone 3 completion
 Add reliable scheduled notifications, missed-dose detection, consent-based caregiver notifications, broader multilingual voice support, voice navigation for health education, and tests across browsers/devices. Emergency guidance must continue to direct users to local emergency services; this app is not an emergency dispatch service.
