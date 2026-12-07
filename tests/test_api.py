@@ -336,6 +336,42 @@ def test_reminders_require_caregiver_contact_and_enforce_patient_access(client):
     assert client.get(f"{API}/reminders?patient_id={made.json()['patient_id']}", headers=other).status_code == 403
 
 
+def test_due_reminders_notify_once_and_mark_overdue_as_missed(client):
+    from datetime import datetime, timedelta, timezone
+
+    register_patient(client)
+    h = login(client, "9876543210")
+    now = datetime.now(timezone.utc)
+    today = now.date().isoformat()
+    weekday = now.weekday()
+
+    due_time = (now - timedelta(minutes=2)).strftime("%H:%M")
+    due = client.post(f"{API}/reminders", json={
+        "medicine_name": "Due medicine", "reminder_time": due_time,
+        "days_of_week": [weekday], "start_date": today, "timezone_name": "UTC"
+    }, headers=h)
+    assert due.status_code == 201, due.text
+    first = client.get(f"{API}/reminders/due", headers=h)
+    assert first.status_code == 200, first.text
+    assert any(x["reminder_id"] == due.json()["id"] and x["status"] == "due" for x in first.json())
+    second = client.get(f"{API}/reminders/due", headers=h)
+    assert second.status_code == 200
+    assert not any(x["reminder_id"] == due.json()["id"] for x in second.json())
+
+    missed_time = (now - timedelta(minutes=65)).strftime("%H:%M")
+    missed = client.post(f"{API}/reminders", json={
+        "medicine_name": "Overdue medicine", "reminder_time": missed_time,
+        "days_of_week": [weekday], "start_date": today, "timezone_name": "UTC"
+    }, headers=h)
+    assert missed.status_code == 201, missed.text
+    overdue = client.get(f"{API}/reminders/due", headers=h)
+    assert overdue.status_code == 200, overdue.text
+    assert any(x["reminder_id"] == missed.json()["id"] and x["status"] == "missed" for x in overdue.json())
+    logs = client.get(f"{API}/reminders/{missed.json()['id']}/logs", headers=h)
+    assert logs.status_code == 200
+    assert any(x["status"] == "missed" for x in logs.json())
+
+
 def test_emergency_information_returns_only_saved_profile_details(client):
     register_patient(client, profile={"blood_group": "O+", "allergies": "Penicillin",
                                       "emergency_contact_name": "Mita", "emergency_contact_phone": "9000011111"})
