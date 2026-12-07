@@ -69,8 +69,16 @@ def _demo(simple: dict, lang: str) -> dict:
         {**i, "text": (t["review_days"].format(n=i["days"]) if i.get("days") else t["review"]) if i["key"] == "review" else t["instr"].get(i["key"], i["text"])}
         for i in simple["instructions"]
     ]
-    for key in ("tests", "advice", "follow_up_details", "other_details"):
+    for key in ("tests", "test_results", "vitals", "allergies", "advice", "precautions",
+                "follow_up_details", "referrals", "other_details"):
         out[key] = list(simple.get(key) or [])
+    out["section_labels"] = {
+        "tests": "Tests and investigations", "test_results": "Test results",
+        "vitals": "Vital signs", "allergies": "Allergies",
+        "advice": "Doctor's advice", "precautions": "Precautions and warnings",
+        "follow_up_details": "Follow-up instructions", "referrals": "Referrals",
+        "other_details": "Other prescription details",
+    }
     out["section_labels"] = {key: t[label] for key, label in (
         ("tests", "tests_heading"), ("advice", "advice_heading"),
         ("follow_up_details", "follow_heading"), ("other_details", "other_heading"))}
@@ -91,10 +99,19 @@ def explain(simple: dict, lang: str) -> tuple:
             "medicines": [{"name": m["name"], "dose": m["dose"], "how_to_take": m["how_to_take"]} for m in simple["medicines"]],
             "instructions": [i["text"] for i in simple["instructions"]],
             "follow_up": simple.get("follow_up"), "details": simple.get("details") or [],
-            "tests": simple.get("tests") or [], "advice": simple.get("advice") or [],
-            "follow_up_details": simple.get("follow_up_details") or [], "other_details": simple.get("other_details") or [],
-            "section_labels": {"tests":"Tests and investigations","advice":"Doctor's advice",
-                               "follow_up_details":"Follow-up instructions","other_details":"Other prescription details"},
+            "patient_name": simple.get("patient_name"), "patient_age": simple.get("patient_age"),
+            "patient_gender": simple.get("patient_gender"), "doctor_name": simple.get("doctor_name"),
+            "doctor_qualification": simple.get("doctor_qualification"), "hospital_name": simple.get("hospital_name"),
+            "prescribed_date": simple.get("prescribed_date"),
+            "tests": simple.get("tests") or [], "test_results": simple.get("test_results") or [],
+            "vitals": simple.get("vitals") or [], "allergies": simple.get("allergies") or [],
+            "advice": simple.get("advice") or [], "precautions": simple.get("precautions") or [],
+            "follow_up_details": simple.get("follow_up_details") or [],
+            "referrals": simple.get("referrals") or [], "other_details": simple.get("other_details") or [],
+            "section_labels": {"tests":"Tests and investigations","test_results":"Test results",
+                               "vitals":"Vital signs","allergies":"Allergies","advice":"Doctor's advice",
+                               "precautions":"Precautions and warnings","follow_up_details":"Follow-up instructions",
+                               "referrals":"Referrals","other_details":"Other prescription details"},
             "disclaimer": DISCLAIMER["en"],
         }
         system = (
@@ -106,7 +123,8 @@ def explain(simple: dict, lang: str) -> tuple:
             r = llm.chat_json(system, json.dumps(src, ensure_ascii=False))
             meds, instr = r.get("medicines") or [], r.get("instructions") or []
             translated_sections = {}
-            for key in ("tests", "advice", "follow_up_details", "other_details"):
+            for key in ("tests", "test_results", "vitals", "allergies", "advice", "precautions",
+                        "follow_up_details", "referrals", "other_details"):
                 values = r.get(key) or []
                 if len(values) != len(simple.get(key) or []):
                     raise llm.AIUnavailable("The AI translation did not match the prescription sections, so it was not used.")
@@ -125,6 +143,11 @@ def explain(simple: dict, lang: str) -> tuple:
                 **translated_sections,
                 "section_labels": r.get("section_labels") if isinstance(r.get("section_labels"), dict) else src["section_labels"],
                 "details": [str(x) for x in (r.get("details") or [])],
+                "patient_name": simple.get("patient_name"), "patient_age": simple.get("patient_age"),
+                "patient_gender": simple.get("patient_gender"), "doctor_name": simple.get("doctor_name"),
+                "doctor_qualification": simple.get("doctor_qualification"), "hospital_name": simple.get("hospital_name"),
+                "prescribed_date": simple.get("prescribed_date"),
+                "section_labels": r.get("section_labels") if isinstance(r.get("section_labels"), dict) else src["section_labels"],
                 "disclaimer": str(r.get("disclaimer") or DISCLAIMER["en"]),
             })
             return out, "openai"
