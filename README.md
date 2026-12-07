@@ -7,7 +7,7 @@ Patients in rural areas often cannot understand prescriptions, discharge summari
 |---|---|---|
 | 1 (Weeks 1-2) | Patient and healthcare information management system | Done |
 | 2 (Weeks 3-4) | Medical language translation and simplification engine (with OCR, NLP, symptom guide, knowledge base) | Done, see the limits below |
-| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | Planned |
+| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | In progress — reminder records, dose logs, browser voice guidance and emergency card added; automated delivery/alerts remain planned |
 | 4 (Weeks 7-8) | Mobile apps, testing, deployment | Planned |
 
 ## Technology
@@ -174,5 +174,16 @@ erDiagram
 - There are no database migrations yet (tables are created with `create_all`), CORS is open for development, and there is no OTP login.
 - The demo runs on SQLite. The PostgreSQL design is in `docs/schema.sql`, but PostgreSQL has not been tested with the Milestone 2 changes.
 
-## Next: Milestone 3
-Voice guidance (speech to text, text to speech, voice queries), medication reminders with missed-dose and caregiver alerts, emergency information, health education and recommendations.
+## Milestone 3: Voice guidance, medication reminders and emergency information
+
+The first implementation slice is available on the `development` branch. See `docs/MILESTONE3.md` for current functionality and limitations.
+
+- Medication reminder schedules can be created, listed, updated, paused and deleted. Schedules use local `HH:MM` time, selected weekdays, start/end dates and a timezone name.
+- Patients and authorized health workers/admins can record dose outcomes (`taken`, `skipped`, `missed`) and review the recent dose log. A `missed` status is recorded only when a user explicitly marks it; the app does not infer missed doses.
+- Browser voice guidance can read saved reminders aloud and accept a basic voice query where the browser supports Web Speech APIs.
+- Emergency information displays details already saved in the patient profile and provides click-to-call links for saved contacts.
+- Caregiver-alert preference can be stored when a caregiver/emergency phone is present, but outbound SMS/push alerts are not implemented yet.
+- Reminder records are stored in the database. Automatic background scheduling, reliable notifications while the app is closed, and delivery acknowledgements are not implemented yet.
+
+## Next: Milestone 3 completion
+Add reliable scheduled notifications, missed-dose detection, consent-based caregiver notifications, broader multilingual voice support, voice navigation for health education, and tests across browsers/devices. Emergency guidance must continue to direct users to local emergency services; this app is not an emergency dispatch service.
