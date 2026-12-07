@@ -797,7 +797,7 @@ const V = {
         const q=(result[0]?.transcript||'').trim();$('#health-question').value=q;$('#health-voice-status').textContent='You asked: '+q;ask(q);};
       rec.onerror=()=>{if(!handled)toast('Could not hear the question. Please try again.',1);};
       rec.onend=()=>{if(window.activeVoiceRecognition===rec)window.activeVoiceRecognition=null;};
-      try{rec.start();status.textContent='Listening…';}catch(e){window.activeVoiceRecognition=null;toast('Voice recognition could not start.',1);}
+      try{rec.start();$('#health-voice-status').textContent='Listening…';}catch(e){window.activeVoiceRecognition=null;toast('Voice recognition could not start.',1);}
     };
     $('#stop-health-voice').onclick=()=>{stopVoiceOutput();if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}window.activeVoiceRecognition=null;}$('#health-voice-status').textContent='Speech stopped.';};
   },
