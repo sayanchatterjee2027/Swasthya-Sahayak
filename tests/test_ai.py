@@ -117,7 +117,7 @@ def test_full_prescription_recognition_keeps_every_section(client):
     assert "CBC and CRP" in form["notes"] and "Hb 10.5 g/dL" in form["notes"]
     assert "Penicillin" in form["notes"] and "Refer to Medicine OPD" in form["notes"]
     entities = extracted.json()["entities"]
-    assert entities["tests"] and entities["test_results"] and entities["vitals"]
+    assert entities["medicine_lines"] and entities["tests"] and entities["test_results"] and entities["vitals"]
     assert entities["allergies"] and entities["precautions"] and entities["referrals"]
 
     saved = client.post(f"{API}/prescriptions", headers=h, json={
