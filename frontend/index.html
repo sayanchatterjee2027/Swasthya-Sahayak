@@ -1611,6 +1611,43 @@ details[open]>summary{color:var(--accent)}
 }
 #main details.add[open]>summary::before{content:"−"!important}
 #main details.add>summary::after{content:none!important;display:none!important}
+/* Prescription page: simplify the top controls and give the document panels priority */
+.rx-page:has(.rx-columns){gap:12px}
+.rx-page>.rx-heading-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0;padding:0 0 2px}
+.rx-page>.rx-heading-row h2{flex:0 0 auto;margin:0!important;padding:0;border:0;font-size:clamp(1.35rem,2vw,1.7rem)!important}
+.rx-page>.rx-heading-row h2:before,.rx-page>.rx-heading-row h2:after{display:none}
+.rx-page>.rx-heading-row .rx-selected-menu{display:flex;align-items:center;gap:9px;max-width:min(760px,70%);margin:0}
+.rx-page>.rx-heading-row .rx-selected-menu label{font-size:.78rem;color:var(--mute)}
+.rx-page>.rx-heading-row .rx-selected-menu select{width:min(390px,36vw);min-width:180px;padding:8px 32px 8px 10px;font-size:.82rem}
+.rx-page>.rx-heading-row #rx-back{padding:8px 11px;font-size:.82rem;white-space:nowrap}
+.rx-page>details.add{margin:0;box-shadow:none;border-radius:13px}
+.rx-page>details.add>summary{min-height:44px;padding:9px 13px;font-size:.88rem;gap:8px}
+.rx-page>details.add>summary:before{width:25px;height:25px;margin:0;font-size:1rem}
+.rx-page>details.add>form{padding:14px 16px;gap:10px 14px}
+.rx-page>.rx-language-row{display:flex;align-items:center;justify-content:flex-end;margin:0;min-height:40px}
+.rx-page>.rx-language-row .rx-langbar{width:auto;max-width:100%;gap:9px}
+.rx-page>.rx-language-row .rx-langbar select#rx-language-select{width:210px;min-width:180px;padding:8px 32px 8px 11px;font-size:.86rem}
+.rx-page>.rx-columns{margin-top:0}
+@media(max-width:800px){.rx-page>.rx-heading-row{align-items:flex-start;flex-direction:column}.rx-page>.rx-heading-row .rx-selected-menu{width:100%;max-width:100%;flex-wrap:wrap}.rx-page>.rx-heading-row .rx-selected-menu select{flex:1;min-width:0;width:100%}.rx-page>.rx-language-row{justify-content:flex-start}.rx-page>.rx-language-row .rx-langbar{width:100%}}
+
+
+/* Place prescription history selector directly beneath the add/upload accordion */
+.rx-page>.rx-after-add{order:3;display:flex;align-items:center;gap:9px;margin:0 0 2px;max-width:100%}
+.rx-page>.rx-after-add label{font-size:.82rem;font-weight:700;color:var(--mute);white-space:nowrap}
+.rx-page>.rx-after-add select{width:min(430px,48vw);min-width:210px;margin:0;padding:9px 34px 9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:.85rem}
+.rx-page>.rx-after-add button{white-space:nowrap}
+@media(max-width:700px){.rx-page>.rx-after-add{width:100%;flex-wrap:wrap}.rx-page>.rx-after-add select{flex:1;min-width:0;width:100%}}
+
+
+/* Final explicit layout order for the selected-prescription view */
+.rx-page:has(.rx-columns){display:flex;flex-direction:column;gap:12px}
+.rx-page:has(.rx-columns)>.rx-heading-row{order:1!important}
+.rx-page:has(.rx-columns)>details.add{order:2!important}
+.rx-page:has(.rx-columns)>.rx-selected-menu.rx-after-add{order:3!important}
+.rx-page:has(.rx-columns)>.rx-language-row{order:4!important}
+.rx-page:has(.rx-columns)>.rx-columns{order:5!important}
+.rx-page:has(.rx-columns)>.rx-after-add{margin:0 0 2px}
+@media(max-width:800px){.rx-page:has(.rx-columns)>.rx-after-add{width:100%}}
 </style>
 </head>
 <body>
@@ -2435,41 +2472,3 @@ async function delC(id) { if (!confirm('Delete this content?')) return; try { aw
 <script src="/app/i18n.js" defer></script>
 </body>
 </html>
-
-/* Prescription page: simplify the top controls and give the document panels priority */
-.rx-page:has(.rx-columns){gap:12px}
-.rx-page>.rx-heading-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0;padding:0 0 2px}
-.rx-page>.rx-heading-row h2{flex:0 0 auto;margin:0!important;padding:0;border:0;font-size:clamp(1.35rem,2vw,1.7rem)!important}
-.rx-page>.rx-heading-row h2:before,.rx-page>.rx-heading-row h2:after{display:none}
-.rx-page>.rx-heading-row .rx-selected-menu{display:flex;align-items:center;gap:9px;max-width:min(760px,70%);margin:0}
-.rx-page>.rx-heading-row .rx-selected-menu label{font-size:.78rem;color:var(--mute)}
-.rx-page>.rx-heading-row .rx-selected-menu select{width:min(390px,36vw);min-width:180px;padding:8px 32px 8px 10px;font-size:.82rem}
-.rx-page>.rx-heading-row #rx-back{padding:8px 11px;font-size:.82rem;white-space:nowrap}
-.rx-page>details.add{margin:0;box-shadow:none;border-radius:13px}
-.rx-page>details.add>summary{min-height:44px;padding:9px 13px;font-size:.88rem;gap:8px}
-.rx-page>details.add>summary:before{width:25px;height:25px;margin:0;font-size:1rem}
-.rx-page>details.add>form{padding:14px 16px;gap:10px 14px}
-.rx-page>.rx-language-row{display:flex;align-items:center;justify-content:flex-end;margin:0;min-height:40px}
-.rx-page>.rx-language-row .rx-langbar{width:auto;max-width:100%;gap:9px}
-.rx-page>.rx-language-row .rx-langbar select#rx-language-select{width:210px;min-width:180px;padding:8px 32px 8px 11px;font-size:.86rem}
-.rx-page>.rx-columns{margin-top:0}
-@media(max-width:800px){.rx-page>.rx-heading-row{align-items:flex-start;flex-direction:column}.rx-page>.rx-heading-row .rx-selected-menu{width:100%;max-width:100%;flex-wrap:wrap}.rx-page>.rx-heading-row .rx-selected-menu select{flex:1;min-width:0;width:100%}.rx-page>.rx-language-row{justify-content:flex-start}.rx-page>.rx-language-row .rx-langbar{width:100%}}
-
-
-/* Place prescription history selector directly beneath the add/upload accordion */
-.rx-page>.rx-after-add{order:3;display:flex;align-items:center;gap:9px;margin:0 0 2px;max-width:100%}
-.rx-page>.rx-after-add label{font-size:.82rem;font-weight:700;color:var(--mute);white-space:nowrap}
-.rx-page>.rx-after-add select{width:min(430px,48vw);min-width:210px;margin:0;padding:9px 34px 9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:.85rem}
-.rx-page>.rx-after-add button{white-space:nowrap}
-@media(max-width:700px){.rx-page>.rx-after-add{width:100%;flex-wrap:wrap}.rx-page>.rx-after-add select{flex:1;min-width:0;width:100%}}
-
-
-/* Final explicit layout order for the selected-prescription view */
-.rx-page:has(.rx-columns){display:flex;flex-direction:column;gap:12px}
-.rx-page:has(.rx-columns)>.rx-heading-row{order:1!important}
-.rx-page:has(.rx-columns)>details.add{order:2!important}
-.rx-page:has(.rx-columns)>.rx-selected-menu.rx-after-add{order:3!important}
-.rx-page:has(.rx-columns)>.rx-language-row{order:4!important}
-.rx-page:has(.rx-columns)>.rx-columns{order:5!important}
-.rx-page:has(.rx-columns)>.rx-after-add{margin:0 0 2px}
-@media(max-width:800px){.rx-page:has(.rx-columns)>.rx-after-add{width:100%}}
