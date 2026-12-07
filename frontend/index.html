@@ -596,7 +596,8 @@ async function render() {
 }
 
 const VOICE_LOCALES={en:'en-IN',hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'ta-IN',gu:'gu-IN',ur:'ur-IN',kn:'kn-IN',or:'or-IN',ml:'ml-IN',pa:'pa-IN',as:'as-IN',brx:'hi-IN',doi:'hi-IN',ks:'ks-IN',kok:'kok-IN',mai:'hi-IN',mni:'mni-IN',ne:'ne-NP',sa:'sa-IN',sat:'sat-IN',sd:'sd-IN'};
-function voiceLocale(){return VOICE_LOCALES[me?.preferred_language]||'en-IN';}
+let voiceLanguage=me?.preferred_language||'en';
+function voiceLocale(){return VOICE_LOCALES[voiceLanguage]||'en-IN';}
 let activeSpeech=null;
 function stopVoiceOutput(){if('speechSynthesis' in window)window.speechSynthesis.cancel();activeSpeech=null;}
 function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}stopVoiceOutput();const spoken=String(text||'').replace(/\\*\\*(.*?)\\*\\*/g,'$1').replace(/\\*(.*?)\\*/g,'$1').replace(/^\\s*(?:[•●▪◦*-]|\\d+[.)])\\s*/gm,'').replace(/#+\\s*/g,'').replace(/\\s*\\n+\\s*/g,'. ').replace(/\\s+/g,' ').trim();const u=new SpeechSynthesisUtterance(spoken);activeSpeech=u;u.lang=voiceLocale();u.rate=0.78;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;};u.onerror=()=>{if(activeSpeech===u)activeSpeech=null;};window.speechSynthesis.speak(u);}
@@ -766,16 +767,18 @@ const V = {
       <section class="voice-tools">
         <b>Ask a health question</b>
         <p>For example: “What should I know about fever?”, “How can I prevent dehydration?” or “Tell me about maternal health.”</p>
-        <div class="filters"><input id="health-question" placeholder="Type your health question" aria-label="Health question"><button class="pri" id="ask-health">Ask question</button><button id="ask-health-voice">Ask by voice</button><button id="stop-health-voice">Stop speaking</button></div>
+        <label for="voice-language">Voice language</label><select id="voice-language" aria-label="Choose voice language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option><option value="gu">ગુજરાતી</option><option value="ur">اردو</option><option value="kn">ಕನ್ನಡ</option><option value="or">ଓଡ଼ିଆ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="as">অসমীয়া</option><option value="ne">नेपाली</option><option value="kok">कोंकणी</option><option value="mai">मैथिली</option><option value="mni">মৈতৈলোন্</option><option value="sa">संस्कृत</option><option value="sat">सাঁওতালি</option><option value="sd">سنڌي</option><option value="ks">कॉशुर</option><option value="brx">बड़ो</option><option value="doi">डोगरी</option></select><div class="filters"><input id="health-question" placeholder="Type your health question" aria-label="Health question"><button class="pri" id="ask-health">Ask question</button><button id="ask-health-voice">Ask by voice</button><button id="stop-health-voice">Stop speaking</button></div>
         <p id="health-voice-status" class="note" aria-live="polite">Ready to help.</p>
       </section>
       <div id="health-answer"></div>`;
+    $('#voice-language').value=voiceLanguage;
+    $('#voice-language').onchange=e=>{voiceLanguage=e.target.value;stopVoiceOutput();};
     const ask=async question=>{
       const q=(question||'').trim();if(!q){toast('Please enter or speak a health question');return;}
       const status=$('#health-voice-status'),answerBox=$('#health-answer');
       status.textContent='Preparing safe health guidance…';answerBox.innerHTML='';
       try{
-        const data=await api('/ai/health-assistant',{method:'POST',json:{question:q,language:me.preferred_language||'en'}});
+        const data=await api('/ai/health-assistant',{method:'POST',json:{question:q,language:voiceLanguage}});
         answerBox.innerHTML=`<article class="voice-answer-card"><b>Health guidance</b><p>${esc(data.answer.replace(/^\\s*(?:[•●▪◦*-]|\\d+[.)])\\s*/gm,"").replace(/\\*\\*/g,"")).replace(/\\n/g,"<br>")}</p>${(data.references||[]).length?'<small>Related published guides: '+data.references.map(x=>esc(x.title)).join(', ')+'</small>':''}<small>Educational information only — not a diagnosis or a substitute for professional medical care.</small></article>`;
         status.textContent='Answer ready. Reading it aloud.';
         speakReminder(data.answer);
