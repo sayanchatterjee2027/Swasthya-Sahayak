@@ -440,6 +440,53 @@ table{display:block;overflow-x:auto}
  #main:has(.sahajjo-layout) .sahajjo-compose{padding:6px 10px}
 }
 
+
+/* Sahajjo dashboard visual direction: deep teal navigation, bright cards, soft canvas. */
+:root{--nav-a:#075b5a;--nav-b:#123b70;--nav-ink:#e8fffb}
+#app aside{background:linear-gradient(165deg,var(--nav-a) 0%,#075b68 48%,var(--nav-b) 100%);border-right:0;color:var(--nav-ink);box-shadow:4px 0 22px rgba(8,48,65,.12)}
+#app aside .brand b{color:#fff}
+#app aside .logo{background:linear-gradient(135deg,#d9fff5,#ffffff);box-shadow:0 5px 18px rgba(0,0,0,.18)}
+#app aside .logo:before,#app aside .logo:after{background:#08796e}
+#nav button{color:rgba(239,255,252,.86);background:transparent;border:1px solid transparent}
+#nav button svg{color:currentColor}
+#nav button:hover{background:rgba(255,255,255,.12);color:#fff}
+#nav button.on{background:#fff;color:#075f5b;box-shadow:0 5px 18px rgba(0,0,0,.12);font-weight:700}
+#nav button[data-v="emergency"],#nav button[data-view="emergency"]{color:#fff}
+#app.mini aside{background:linear-gradient(165deg,var(--nav-a),var(--nav-b))}
+.top{background:rgba(255,255,255,.94);box-shadow:0 1px 0 var(--line)}
+[data-theme=dark] .top{background:rgba(18,38,42,.96)}
+#main:has(.sahajjo-layout){background:linear-gradient(145deg,#f2f9fa 0%,#edf4fb 100%);max-width:none}
+[data-theme=dark] #main:has(.sahajjo-layout){background:var(--bg)}
+#main:has(.sahajjo-layout)>h2{color:#123d46}
+[data-theme=dark] #main:has(.sahajjo-layout)>h2{color:var(--ink)}
+#main:has(.sahajjo-layout) .sahajjo-layout{grid-template-columns:minmax(230px,28%) minmax(0,1fr);gap:16px}
+#main:has(.sahajjo-layout) .sahajjo-history,
+#main:has(.sahajjo-layout) .sahajjo-workspace{border:1px solid #dce9ee;border-radius:18px;background:#fff;box-shadow:0 8px 28px rgba(20,63,78,.07)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-history,
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-workspace{background:var(--card);border-color:var(--line)}
+#main:has(.sahajjo-layout) .sahajjo-history-head button{min-height:46px;border-radius:12px;background:linear-gradient(110deg,#087d72,#0b958c);border:0;box-shadow:0 5px 14px rgba(8,125,114,.2)}
+#main:has(.sahajjo-layout) .sahajjo-search{border-radius:12px;background:#f7fafb;border-color:#e0eaee}
+#main:has(.sahajjo-layout) .sahajjo-chat-item{border-radius:12px}
+#main:has(.sahajjo-layout) .sahajjo-chat-item.active{background:#e6f5f3;border-color:#c6e8e3}
+#main:has(.sahajjo-layout) .sahajjo-top{background:#fff;border-bottom:1px solid #e4edf0}
+#main:has(.sahajjo-layout) .sahajjo-top h3{color:#16434b}
+#main:has(.sahajjo-layout) .sahajjo-top select{border-radius:12px;background:#f8fbfc}
+#main:has(.sahajjo-layout) .sahajjo-messages{background:#fbfdfe}
+#main:has(.sahajjo-layout) .sahajjo-msg.user{background:#e4f5f1;border:1px solid #d2eee8;border-radius:15px 15px 4px 15px}
+#main:has(.sahajjo-layout) .sahajjo-msg.assistant{background:#f1f6f8;border:1px solid #e3edf0;border-radius:15px 15px 15px 4px}
+#main:has(.sahajjo-layout) .sahajjo-compose{background:#fff;border-top:1px solid #e4edf0}
+#main:has(.sahajjo-layout) .sahajjo-compose textarea{background:#f8fbfc;border:1px solid #dce8ec;border-radius:13px}
+#main:has(.sahajjo-layout) .sahajjo-compose-row button{border-radius:11px}
+#main:has(.sahajjo-layout) #sahajjo-mic{background:#eef7fb;color:#245b71;border-color:#d9eaf0}
+#main:has(.sahajjo-layout) #sahajjo-send{background:linear-gradient(110deg,#087d72,#0b958c);border:0}
+#main:has(.sahajjo-layout) .sahajjo-disclaimer{background:#fff;color:#71858c}
+@media(max-width:900px){
+ #main:has(.sahajjo-layout) .sahajjo-layout{grid-template-columns:minmax(190px,30%) minmax(0,1fr)}
+}
+@media(max-width:650px){
+ #main:has(.sahajjo-layout) .sahajjo-layout{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
