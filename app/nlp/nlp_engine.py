@@ -1,9 +1,4 @@
-"""Module 3 - NLP processing engine.
-
-Finds diseases, medicines (dose, how often, when, how long) and treatment instructions in medical text.
-Offline: simple rules that understand English prescriptions. With an AI key: the AI does the extraction,
-and the rules are the fallback if the AI is unavailable.
-"""
+"""Module 3 - structured extraction from medical prescriptions and documents."""
 import re
 from datetime import date
 from typing import Optional
@@ -39,29 +34,19 @@ MED_PREFIX = re.compile(
 )
 
 DISEASES = {
-    "fever": _w(r"fever|pyrexia"),
-    "typhoid": _w(r"typhoid(?: fever)?|enteric fever"),
-    "malaria": _w(r"malaria"),
-    "dengue": _w(r"dengue(?: fever)?"),
+    "fever": _w(r"fever|pyrexia"), "typhoid": _w(r"typhoid(?: fever)?|enteric fever"),
+    "malaria": _w(r"malaria"), "dengue": _w(r"dengue(?: fever)?"),
     "diabetes": _w(r"diabetes|diabetes mellitus|dm|high blood sugar"),
     "hypertension": _w(r"hypertension|high blood pressure|htn"),
-    "tuberculosis": _w(r"tuberculosis|tb"),
-    "anaemia": _w(r"anaemia|anemia"),
-    "diarrhoea": _w(r"diarrh?oea|diarrhea|loose motions?"),
-    "cough": _w(r"cough"),
-    "cold": _w(r"common cold|urti"),
-    "pneumonia": _w(r"pneumonia"),
-    "asthma": _w(r"asthma"),
-    "jaundice": _w(r"jaundice"),
-    "uti": _w(r"uti|urinary tract infection|urine infection"),
+    "tuberculosis": _w(r"tuberculosis|tb"), "anaemia": _w(r"anaemia|anemia"),
+    "diarrhoea": _w(r"diarrh?oea|diarrhea|loose motions?"), "cough": _w(r"cough"),
+    "cold": _w(r"common cold|urti"), "pneumonia": _w(r"pneumonia"), "asthma": _w(r"asthma"),
+    "jaundice": _w(r"jaundice"), "uti": _w(r"uti|urinary tract infection|urine infection"),
 }
-
-
 _D = r"(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4}|\d{2})(?!\d)"
 
 
 def parse_date(text: str) -> Optional[str]:
-    """First valid past date (day first, as written in India) as YYYY-MM-DD. A date after the word 'Date' wins."""
     t = text or ""
     labelled = re.search(r"date[^\d]{0,8}(?<!\d)" + _D, t, re.I)
     candidates = ([labelled] if labelled else []) + list(re.finditer(r"(?<!\d)" + _D, t))
@@ -111,9 +96,7 @@ def parse_medicine_line(line: str) -> Optional[dict]:
     l = (line or "").strip(" -•*\t")
     if not l:
         return None
-    pm = MED_PREFIX.match(l)
-    dose = DOSE.search(l)
-    freq = parse_frequency(l)
+    pm, dose, freq = MED_PREFIX.match(l), DOSE.search(l), parse_frequency(l)
     if not pm and not (dose and freq):
         return None
     rest = l[pm.end():] if pm else re.sub(r"^\s*\d+\s*[.)]\s*", "", l)
@@ -125,14 +108,9 @@ def parse_medicine_line(line: str) -> Optional[dict]:
     name = rest[:cut].strip(" ,:;-+")
     if not name:
         return None
-    return {
-        "name": name,
-        "dose": f"{dose.group(1)} {dose.group(2)}" if dose else None,
-        "frequency_key": freq,
-        "frequency_text": None,
-        "timing_key": parse_timing(l),
-        "duration_days": parse_duration(l),
-    }
+    return {"name": name, "dose": f"{dose.group(1)} {dose.group(2)}" if dose else None,
+            "frequency_key": freq, "frequency_text": None, "timing_key": parse_timing(l),
+            "duration_days": parse_duration(l)}
 
 
 def find_diseases(text: str) -> list:
@@ -141,14 +119,13 @@ def find_diseases(text: str) -> list:
         m = re.search(pat, text or "", re.I)
         if m:
             spans.append((m.start(), m.end(), key))
-    # "typhoid fever" should count once, not also as "fever"
-    keep = [x for x in spans if not any(o is not x and o[0] <= x[0] and x[1] <= o[1] and (o[1] - o[0]) > (x[1] - x[0]) for o in spans)]
+    keep = [x for x in spans if not any(o is not x and o[0] <= x[0] and x[1] <= o[1] and
+            (o[1] - o[0]) > (x[1] - x[0]) for o in spans)]
     return [k for _, _, k in sorted(keep)]
 
 
 def extract_instructions(text: str) -> list:
-    t = text or ""
-    out = []
+    t, out = text or "", []
     if re.search(_w(r"bed rest|rest"), t, re.I):
         out.append({"key": "rest", "days": None})
     if re.search(r"plenty of (?:water|fluids)|(?:drink|take) (?:more |lots of )?(?:water|fluids)|(?<!\w)ors(?!\w)|hydrat", t, re.I):
@@ -166,12 +143,40 @@ def extract_instructions(text: str) -> list:
     return out
 
 
+def _split_other_sections(text: str, medicines: list) -> dict:
+    """Conservatively classify non-medicine prescription lines; preserve uncertain text verbatim."""
+    tests, advice, follow_up, other = [], [], [], []
+    med_names = [str(m.get("name") or "").lower() for m in medicines]
+    for raw in re.split(r"[\n;]+", text or ""):
+        line = raw.strip(" \t-•*")
+        if not line or len(line) < 3:
+            continue
+        low = line.lower()
+        if any(n and n in low for n in med_names):
+            continue
+        if re.search(r"\b(?:test|investigation|investigate|cbc|c\.?b\.?c|lft|kft|rft|tft|thyroid profile|blood sugar|fasting|ppbs|hba1c|urine routine|urine r\.?e|ecg|x[- ]?ray|ultrasound|usg|ct scan|mri|lipid profile|crp|esr|culture)\b", low):
+            tests.append(line)
+        elif re.search(r"\b(?:follow.?up|review|revisit|come back|return on|next visit|advice|advise|diet|avoid|drink|water|fluids|rest|exercise|walk|sleep|monitor|check your|keep|do not|don't|stop|continue|wound care|dressing)\b", low):
+            (follow_up if re.search(r"\b(?:follow.?up|review|revisit|come back|return on|next visit)\b", low) else advice).append(line)
+        else:
+            other.append(line)
+    def unique(items):
+        seen, out = set(), []
+        for item in items:
+            key = item.lower()
+            if key not in seen:
+                seen.add(key); out.append(item)
+        return out
+    return {"tests": unique(tests), "advice": unique(advice), "follow_up_details": unique(follow_up),
+            "other_details": unique(other)}
+
+
 def rule_entities(text: str) -> dict:
     t = text or ""
     meds = [m for m in (parse_medicine_line(l) for l in re.split(r"[\n;]+", t)) if m]
     dx = re.search(r"(?:diagnosis|dx|impression|diagnosed with)\s*[:\-]?\s*([^\n;]+)", t, re.I)
     diagnosis = dx.group(1).strip() if dx else None
-    if not diagnosis:  # handwritten style: the complaint is written on the line just above "Rx"
+    if not diagnosis:
         lines = [l.strip() for l in t.split("\n")]
         for i, l in enumerate(lines):
             if i and re.fullmatch(r"(?:rx|r/?x)\s*[:.]?", l, re.I):
@@ -180,26 +185,22 @@ def rule_entities(text: str) -> dict:
                     diagnosis = prev
                     break
     doc = re.search(r"\bDr\.?[ \t]+([A-Z][A-Za-z.]*(?:[ \t]+[A-Z][A-Za-z]*){0,2})", t)
-    return {
-        "diagnosis": diagnosis,
-        "diseases": find_diseases(diagnosis or t),
-        "medicines": meds,
-        "instructions": extract_instructions(t),
-        "doctor_name": clean_doctor(doc.group(1)) if doc else None,
-        "prescribed_date": parse_date(t),
-    }
+    sections = _split_other_sections(t, meds)
+    return {"diagnosis": diagnosis, "diseases": find_diseases(diagnosis or t), "medicines": meds,
+            "instructions": extract_instructions(t), "doctor_name": clean_doctor(doc.group(1)) if doc else None,
+            "prescribed_date": parse_date(t), **sections}
 
 
 EXTRACT_SYSTEM = (
-    "You extract structured data from medical documents such as prescriptions and discharge summaries. "
-    "Return JSON only, with these keys: diagnosis (the condition or complaint the doctor wrote, often near the top "
-    "or just above 'Rx', for example 'Anxiety / Gastric'; string or null), diseases (list of strings), "
-    "doctor_name (the doctor's name from the letterhead or signature, without the title Dr; string or null), "
-    "date (the date written on the prescription, exactly as written; string or null), "
-    "medicines (list of objects with name, dose, frequency, timing, duration_days as an integer or null, instructions), "
-    "instructions (list of short strings). "
-    "Copy medicine names and doses exactly as written. Never invent a medicine, dose or number that is "
-    "not in the text. Use null when something is not stated."
+    "Extract a complete, faithful structured reading of a medical prescription. Return JSON only with keys: "
+    "diagnosis (string or null), diseases (list), doctor_name (string or null), date (as written or null), "
+    "medicines (objects with name, dose, frequency, timing, duration_days, instructions), "
+    "tests (list of strings exactly as written), advice (list of strings exactly as written), "
+    "follow_up_details (list of strings exactly as written), other_details (list of strings exactly as written), "
+    "instructions (list of short strings). Separate investigations/tests, lifestyle or care advice, follow-up, "
+    "and miscellaneous prescription notes. Preserve all meaningful lines. Copy medicine names, doses, dates and "
+    "numbers exactly. Never infer a test, diagnosis, dosage, result, or instruction. Unreadable content must be "
+    "marked [unclear], not guessed."
 )
 
 
@@ -209,33 +210,38 @@ def _from_ai(raw: dict) -> dict:
         if not isinstance(m, dict) or not m.get("name"):
             continue
         freq = str(m.get("frequency") or "")
-        meds.append({
-            "name": str(m["name"]).strip(),
-            "dose": (str(m["dose"]).strip() if m.get("dose") else None),
-            "frequency_key": parse_frequency(freq),
-            "frequency_text": freq or None,
-            "timing_key": parse_timing(str(m.get("timing") or "") + " " + str(m.get("instructions") or "")),
-            "duration_days": m.get("duration_days") if isinstance(m.get("duration_days"), int) else parse_duration(freq),
-        })
-    notes = " ".join(str(x) for x in (raw.get("instructions") or []))
+        meds.append({"name": str(m["name"]).strip(), "dose": str(m["dose"]).strip() if m.get("dose") else None,
+                     "frequency_key": parse_frequency(freq), "frequency_text": freq or None,
+                     "timing_key": parse_timing(str(m.get("timing") or "") + " " + str(m.get("instructions") or "")),
+                     "duration_days": m.get("duration_days") if isinstance(m.get("duration_days"), int) else parse_duration(freq)})
+    def strings(key):
+        value = raw.get(key) or []
+        if isinstance(value, str):
+            value = [value]
+        return [str(x).strip() for x in value if str(x).strip()]
+    notes = " ".join(strings("instructions"))
     dx = raw.get("diagnosis")
-    return {
-        "diagnosis": dx if isinstance(dx, str) else None,
-        "diseases": find_diseases(f"{dx or ''} {' '.join(str(d) for d in (raw.get('diseases') or []))}"),
-        "medicines": meds,
-        "instructions": extract_instructions(notes),
-        "doctor_name": clean_doctor(raw.get("doctor_name")) if isinstance(raw.get("doctor_name"), str) else None,
-        "prescribed_date": parse_date(str(raw.get("date") or "")),
-    }
+    return {"diagnosis": dx if isinstance(dx, str) else None,
+            "diseases": find_diseases(f"{dx or ''} {' '.join(str(d) for d in (raw.get('diseases') or []))}"),
+            "medicines": meds, "instructions": extract_instructions(notes),
+            "doctor_name": clean_doctor(raw.get("doctor_name")) if isinstance(raw.get("doctor_name"), str) else None,
+            "prescribed_date": parse_date(str(raw.get("date") or "")),
+            "tests": strings("tests"), "advice": strings("advice"),
+            "follow_up_details": strings("follow_up_details"), "other_details": strings("other_details")}
 
 
 def extract(text: str) -> tuple:
-    """Returns (entities, provider_used). Falls back to the rules if the AI cannot be used."""
+    """Returns (entities, provider_used); falls back to conservative rule extraction."""
     if llm.provider() == "openai":
         try:
-            return _from_ai(llm.chat_json(EXTRACT_SYSTEM, (text or "")[:12000])), "openai"
+            ent = _from_ai(llm.chat_json(EXTRACT_SYSTEM, (text or "")[:12000]))
+            fallback = _split_other_sections(text, ent["medicines"])
+            for key in ("tests", "advice", "follow_up_details", "other_details"):
+                if not ent[key]:
+                    ent[key] = fallback[key]
+            return ent, "openai"
         except llm.AIUnavailable as e:
             ent = rule_entities(text)
-            ent["notice"] = "AI extraction was not available (" + str(e) + ") so simple rules were used."
+            ent["notice"] = "AI extraction was not available (" + str(e) + ") so conservative extraction was used."
             return ent, "demo"
     return rule_entities(text), "demo"
