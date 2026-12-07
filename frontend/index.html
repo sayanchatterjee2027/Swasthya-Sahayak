@@ -599,7 +599,7 @@ const VOICE_LOCALES={en:'en-IN',hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'
 function voiceLocale(){return VOICE_LOCALES[me?.preferred_language]||'en-IN';}
 let activeSpeech=null;
 function stopVoiceOutput(){if('speechSynthesis' in window)window.speechSynthesis.cancel();activeSpeech=null;}
-function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}stopVoiceOutput();const u=new SpeechSynthesisUtterance(text);activeSpeech=u;u.lang=voiceLocale();u.rate=0.95;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;};u.onerror=()=>{if(activeSpeech===u)activeSpeech=null;};window.speechSynthesis.speak(u);}
+function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}stopVoiceOutput();const spoken=String(text||'').replace(/\\*\\*(.*?)\\*\\*/g,'$1').replace(/\\*(.*?)\\*/g,'$1').replace(/^\\s*(?:[•●▪◦*-]|\\d+[.)])\\s*/gm,'').replace(/#+\\s*/g,'').replace(/\\s*\\n+\\s*/g,'. ').replace(/\\s+/g,' ').trim();const u=new SpeechSynthesisUtterance(spoken);activeSpeech=u;u.lang=voiceLocale();u.rate=0.95;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;};u.onerror=()=>{if(activeSpeech===u)activeSpeech=null;};window.speechSynthesis.speak(u);}
 function answerMedicationQuestion(question,reminders){
   const q=question.toLocaleLowerCase();
   const named=reminders.filter(r=>q.includes(String(r.medicine_name||'').toLocaleLowerCase()));
