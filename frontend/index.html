@@ -1590,6 +1590,27 @@ details[open]>summary{color:var(--accent)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* Restore the original left-aligned Add New indicator. */
+#main details.add>summary{
+ justify-content:flex-start!important;
+ gap:10px!important;
+}
+#main details.add>summary::before{
+ content:"+"!important;
+ display:grid!important;
+ place-items:center!important;
+ flex:0 0 30px!important;
+ width:30px!important;
+ height:30px!important;
+ border-radius:10px!important;
+ background:var(--section-soft)!important;
+ color:var(--section-accent)!important;
+ font-size:1.2rem!important;
+ font-weight:500!important;
+}
+#main details.add[open]>summary::before{content:"−"!important}
+#main details.add>summary::after{content:none!important;display:none!important}
 </style>
 </head>
 <body>
