@@ -889,6 +889,15 @@ table{display:block;overflow-x:auto}
 #main:has(.sahajjo-layout) .sahajjo-chat-menu>summary{transition:background .15s,color .15s}
 #main:has(.sahajjo-layout) .sahajjo-chat-menu:hover>summary{background:var(--bg);color:var(--ink)}
 
+
+/* Destructive conversation action uses a clear red treatment */
+#main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]{color:#dc2626!important}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]:hover,
+#main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]:focus-visible{background:#fee2e2!important;color:#b91c1c!important}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]{color:#f87171!important}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]:hover,
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button[data-delete]:focus-visible{background:#48242a!important;color:#fca5a5!important}
+
 </style>
 </head>
 <body>
