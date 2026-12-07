@@ -654,6 +654,15 @@ table{display:block;overflow-x:auto}
 .rx-read-btn{display:flex;justify-content:flex-end;margin-bottom:8px}
 .rx-read-btn button{background:#fff;border:1px solid #e1eaed;border-radius:10px;padding:8px 12px}
 .rx-footnote{color:#72858b;font-size:.77rem;margin-top:12px}
+.rx-simple-explanation{line-height:1.65;color:var(--ink)}
+.rx-simple-explanation>h3{font-size:1.08rem;margin:0 0 12px}
+.rx-simple-meta{font-size:.86rem;color:var(--mute);margin:5px 0}
+.rx-simple-summary{font-weight:600;margin:12px 0}
+.rx-simple-section{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.rx-simple-section h4{font-size:.94rem;margin:0 0 7px;color:var(--teal)}
+.rx-simple-section p,.rx-simple-explanation>p{margin:6px 0;font-size:.9rem;white-space:pre-wrap}
+.rx-simple-disclaimer{margin-top:18px!important;padding-top:10px;border-top:1px solid var(--line);font-size:.78rem!important;color:var(--mute)}
+
 .rx-empty{padding:26px;text-align:center;color:#70848a;background:#f8fbfc;border:1px dashed #d4e2e7;border-radius:12px}
 @media(max-width:800px){.rx-columns{grid-template-columns:1fr}.rx-panel{min-height:0}.rx-source-frame{height:360px}.rx-langbar{width:100%}.rx-langbar select{flex:1}}
 @media(max-width:480px){.rx-panel{padding:12px}.rx-source-frame{height:290px;min-height:220px}.rx-langbar button{padding:6px 9px}.rx-toolbar{align-items:flex-start}}
@@ -2271,8 +2280,32 @@ const V = {
     const loadExplanation=async()=>{
       if(!selected)return;
       $('#rx-result-heading').textContent=langLabel(language);
-      $('#rx-translated').innerHTML='<div class="rx-empty">Preparing the explanation…</div>';
-      try{const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});currentExplanation=data;const meds=data.medicines||[];$('#rx-translated').innerHTML=(data.summary?'<div class="rx-patient-meta">'+esc(data.summary)+'</div>':'')+(data.patient?'<div class="rx-patient-meta">'+esc(data.patient)+'</div>':'')+(meds.length?'<div class="rx-instructions-title">How to take your medicines</div>'+meds.map(m=>'<article class="rx-med-card"><p class="rx-med-instruction">'+esc(m.how_to_take||m.instructions||m.medicine_name||'Please check the original prescription for this medicine.')+'</p>'+(m.schedule?'<div class="rx-schedule">'+m.schedule.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+'</article>').join(''):'<div class="rx-empty">No medicine instructions were returned. Check the original prescription or ask your pharmacist.</div>')+(data.instructions?.length?'<div class="rx-instructions-title">Advice and care instructions</div>'+data.instructions.map(i=>'<article class="rx-med-card"><p>'+esc(i.text||i)+'</p></article>').join(''):'')+(data.details?.length?'<div class="rx-instructions-title">Tests, advice &amp; other prescription details</div>'+data.details.map(d=>'<article class="rx-med-card rx-prescription-detail"><p>'+esc(d)+'</p></article>').join(''):'')+(data.follow_up?'<div class="rx-instructions-title">Follow-up</div><article class="rx-med-card"><p>'+esc(data.follow_up)+'</p></article>':'')+(data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'');}catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the translated explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
+      $('#rx-translated').innerHTML='<div class="rx-empty">AI is reading the complete prescription and preparing a simple explanation…</div>';
+      try{
+        const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});
+        currentExplanation=data;
+        const sectionLabels=data.section_labels||{};
+        const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').trim()).filter(Boolean):[];
+        const section=(key,values)=>{
+          const entries=lines(values);if(!entries.length)return '';
+          const heading=sectionLabels[key]||({medicine_lines:'Original medicine directions',tests:'Tests and investigations',test_results:'Test results',vitals:'Vital signs',allergies:'Allergies',advice:"Doctor's advice",precautions:'Precautions and warnings',follow_up_details:'Follow-up instructions',referrals:'Referrals',other_details:'Other prescription details',details:'Other prescription details'}[key]||key);
+          return '<section class="rx-simple-section"><h4>'+esc(heading)+'</h4>'+entries.map(line=>'<p>'+esc(line)+'</p>').join('')+'</section>';
+        };
+        const meds=(data.medicines||[]).map(m=>'<p>'+esc(m.how_to_take||m.instructions||m.medicine_name||'Medicine details are unclear. Please confirm them with your doctor or pharmacist.')+'</p>').join('');
+        const patient=[data.patient_name,data.patient_age,data.patient_gender].filter(Boolean).join(' · ');
+        const clinician=[data.doctor_name,data.doctor_qualification,data.hospital_name].filter(Boolean).join(' · ');
+        const meta=(label,value)=>value?'<p class="rx-simple-meta"><strong>'+label+':</strong> '+esc(value)+'</p>':'';
+        const allSections=['medicine_lines','tests','test_results','vitals','allergies','advice','precautions','follow_up_details','referrals','other_details','details'].map(key=>section(key,data[key])).join('');
+        $('#rx-translated').innerHTML='<article class="rx-simple-explanation"><h3>Complete prescription in simple words</h3>'+
+          meta('Patient',patient)+meta('Doctor / hospital',clinician)+meta('Date',data.prescribed_date)+
+          (data.summary?'<p class="rx-simple-summary">'+esc(data.summary)+'</p>':'')+
+          (data.diagnosis?.length?'<p><strong>What the doctor has written:</strong> '+esc(data.diagnosis.join(', '))+'</p>':'')+
+          (meds?'<section class="rx-simple-section"><h4>Medicines and how to take them</h4>'+meds+'</section>':'')+
+          (data.instructions?.length?'<section class="rx-simple-section"><h4>Care instructions</h4>'+data.instructions.map(x=>'<p>'+esc(x.text||x)+'</p>').join('')+'</section>':'')+
+          allSections+(data.follow_up?'<section class="rx-simple-section"><h4>Follow-up</h4><p>'+esc(data.follow_up)+'</p></section>':'')+
+          (data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'')+
+          '<p class="rx-simple-disclaimer">'+esc(data.disclaimer||'This is a simple explanation of the prescription, not a replacement for the original. Confirm unclear writing or instructions with your doctor or pharmacist.')+'</p></article>';
+      }catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the complete simple explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
     };
     main();
   },
