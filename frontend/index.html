@@ -1363,7 +1363,7 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 #main .sahajjo-workspace .sahajjo-messages{display:flex;align-items:stretch;justify-content:center;min-height:420px;background:radial-gradient(ellipse at 50% 25%,rgba(20,184,166,.16),transparent 55%),linear-gradient(145deg,#071522,#0b1c2b 60%,#0b2631);color:#e7f3f5}
 #main .sahajjo-main-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:600px;margin:auto;padding:28px 20px;text-align:center;animation:sahajjo-main-enter .75s cubic-bezier(.2,.7,.2,1) both}
 #main .sahajjo-main-orb{display:grid;place-items:center;width:94px;height:94px;margin:0 auto 14px;border:1px solid rgba(94,234,212,.34);border-radius:50%;background:linear-gradient(145deg,#0cb6a7,#08766e);box-shadow:0 0 0 9px rgba(20,184,166,.07),0 0 38px rgba(20,184,166,.25);animation:sahajjo-main-float 3.3s ease-in-out infinite}
-#main .sahajjo-main-orb img{display:block;width:76px;height:76px;object-fit:contain;animation:sahajjo-main-breathe 3s ease-in-out infinite}
+#main .sahajjo-main-orb img{display:block;width:76px;height:76px;object-fit:contain;animation:none!important;transform:none!important}
 #main .sahajjo-main-kicker{color:#68dfd1;font-size:.68rem;font-weight:800;letter-spacing:.17em}
 #main .sahajjo-main-welcome h2{margin:7px 0 8px;color:#42d2c2;font-size:1.65rem;letter-spacing:-.035em}
 #main .sahajjo-main-welcome>p{max-width:470px;margin:0 auto;color:#b3c3cf;font-size:.92rem;line-height:1.65}
@@ -1376,7 +1376,7 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 @keyframes sahajjo-main-enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes sahajjo-main-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes sahajjo-main-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-@media(max-width:700px){#main .sahajjo-main-welcome{padding:22px 12px}#main .sahajjo-main-orb{width:78px;height:78px}#main .sahajjo-main-orb img{width:64px;height:64px}#main .sahajjo-main-welcome h2{font-size:1.35rem}#main .sahajjo-main-suggestions{gap:7px}#main .sahajjo-main-suggestions button{min-height:54px;padding:8px;font-size:.72rem}#main .sahajjo-main-suggestions button span{flex-basis:30px;width:30px;height:30px}}
+@media(max-width:700px){#main .sahajjo-main-welcome{padding:22px 12px}#main .sahajjo-main-orb{width:78px;height:78px}#main .sahajjo-main-orb img{width:64px;height:64px;animation:none!important;transform:none!important}#main .sahajjo-main-welcome h2{font-size:1.35rem}#main .sahajjo-main-suggestions{gap:7px}#main .sahajjo-main-suggestions button{min-height:54px;padding:8px;font-size:.72rem}#main .sahajjo-main-suggestions button span{flex-basis:30px;width:30px;height:30px}}
 @media(prefers-reduced-motion:reduce){#main .sahajjo-main-welcome,#main .sahajjo-main-orb,#main .sahajjo-main-orb img{animation:none!important}#main .sahajjo-main-suggestions button{transition:none!important}}
 
 /* Theme-aware Sahayak AI menu welcome screen. */
