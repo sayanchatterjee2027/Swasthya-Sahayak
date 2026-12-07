@@ -101,7 +101,7 @@ def explain(simple: dict, lang: str) -> tuple:
     """Returns (translated_explanation, provider_used)."""
     if lang not in SUPPORTED_LANGUAGES:
         raise ValueError("Unsupported language")
-    if llm.provider() == "openai" and lang != "en":
+    if llm.provider() == "openai":
         name = SUPPORTED_LANGUAGES[lang]
         src = {
             "summary": simple["summary"], "diagnosis": simple["diagnosis"],
@@ -125,9 +125,15 @@ def explain(simple: dict, lang: str) -> tuple:
             "disclaimer": DISCLAIMER["en"],
         }
         system = (
-            f"You translate patient-facing medical explanations into {name}. Use short, simple, everyday words that a "
-            "village patient with little education understands. Keep medicine names, doses, numbers and dates exactly as written. "
-            "Do not add, remove or change any medical advice. Return JSON with exactly the same keys and list lengths as the input."
+            f"You are a careful patient-facing medical prescription explainer. Write the explanation in {name} using "
+            "short, complete, natural sentences and simple everyday words that a person with little medical knowledge can understand. "
+            "Explain what the prescription actually says, section by section. For each medicine, make how_to_take a clear sentence "
+            "that preserves the medicine name, strength, dose, frequency, timing and duration exactly as provided. "
+            "Turn tests, results, vital signs, allergies, advice, precautions, follow-up instructions, referrals and other details "
+            "into clear simple sentences without losing any source information. Keep names, doses, numbers, dates and medical values "
+            "exactly as written. Do not guess unreadable text, diagnose beyond the source, invent a reason for a medicine, or add, "
+            "remove or change medical advice. If a detail is unclear, say it is unclear and should be confirmed with the doctor or pharmacist. "
+            "Return JSON with exactly the same keys and list lengths as the input."
         )
         try:
             r = llm.chat_json(system, json.dumps(src, ensure_ascii=False))
