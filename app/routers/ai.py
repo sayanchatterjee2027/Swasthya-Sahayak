@@ -67,7 +67,7 @@ def ai_status(_: User = Depends(get_current_user)):
 
 # ---------- Module 6 + 3: OCR and NLP extraction ----------
 def _form_fields(entities: dict) -> dict:
-    """The prescription form fields, filled from the extracted data (for the user to check)."""
+    """Extracted fields for the user to review before saving."""
     lines = []
     for m in entities.get("medicines") or []:
         freq = simplifier.FREQ_EN.get(m.get("frequency_key"), m.get("frequency_text") or "")
@@ -77,8 +77,10 @@ def _form_fields(entities: dict) -> dict:
     return {
         "diagnosis": dx or "", "doctor_name": entities.get("doctor_name") or "",
         "prescribed_date": entities.get("prescribed_date") or "", "items": "\n".join(lines),
+        "tests": entities.get("tests") or [], "advice": entities.get("advice") or [],
+        "follow_up_details": entities.get("follow_up_details") or [],
+        "other_details": entities.get("other_details") or [],
     }
-
 
 @router.post("/extract")
 def extract_from_text(payload: TextIn, _: User = Depends(get_current_user)):
