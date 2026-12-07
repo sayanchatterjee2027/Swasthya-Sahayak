@@ -1689,6 +1689,30 @@ details[open]>summary{color:var(--accent)}
 [data-theme=dark] #main .rx-page .rx-upload-copy small{color:#a9bdc8}
 [data-theme=dark] #main .rx-page .rx-upload-icon{background:#203d59;color:#a9c8ff}
 
+
+/* Compact, professional prescription entry panel */
+#main .rx-page>details.add{border-radius:14px}
+#main .rx-page>details.add>summary{min-height:48px;padding:10px 16px;font-size:.92rem}
+#main .rx-page>details.add>form{padding:16px 18px 18px;gap:11px 16px}
+#main .rx-page>details.add>form>label{gap:5px;font-size:.82rem}
+#main .rx-page>details.add>form input:not([type=file]),#main .rx-page>details.add>form select{min-height:42px;padding:9px 12px;font-size:.9rem}
+#main .rx-page>details.add>form textarea{min-height:86px;max-height:150px;padding:10px 12px;font-size:.9rem}
+#main .rx-page>details.add>form>label.rx-upload-drop{flex-direction:row;align-items:center;gap:13px;min-height:76px;padding:11px 15px;border-radius:12px}
+#main .rx-page .rx-upload-icon{width:38px;height:38px;flex-basis:38px;border-radius:11px;font-size:1.45rem}
+#main .rx-page .rx-upload-copy{gap:2px}
+#main .rx-page .rx-upload-copy strong{font-size:.9rem}
+#main .rx-page .rx-upload-copy small{font-size:.76rem;line-height:1.35}
+#main .rx-page .rx-upload-copy .rx-upload-types{font-size:.7rem}
+#main .rx-page .rx-upload-copy .rx-upload-filename{font-size:.74rem;margin-top:1px}
+#main .rx-page>details.add>form button#rx-ocr{min-height:40px;padding:8px 14px;font-size:.88rem}
+#main .rx-page>details.add>form .note{padding:8px 11px;font-size:.78rem;line-height:1.4}
+#main .rx-page>details.add>form button.pri{min-height:40px;padding:9px 20px;font-size:.88rem}
+@media(max-width:700px){
+ #main .rx-page>details.add>form{padding:13px;gap:10px}
+ #main .rx-page>details.add>form>label.rx-upload-drop{min-height:72px;padding:10px 12px}
+ #main .rx-page>details.add>form textarea{min-height:78px}
+}
+
 </style>
 </head>
 <body>
