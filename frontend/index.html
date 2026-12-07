@@ -685,6 +685,77 @@ table{display:block;overflow-x:auto}
  .rx-source-frame iframe{height:56dvh!important;max-height:56dvh!important}
 }
 
+
+/* Complete dark-theme coverage for app shell, forms, dashboards and prescription panels */
+[data-theme=dark] body{background:var(--bg);color:var(--ink)}
+[data-theme=dark] #app{background:var(--bg)}
+[data-theme=dark] #app>div{background:var(--bg)}
+[data-theme=dark] .top{background:var(--card)!important;color:var(--ink);box-shadow:0 1px 0 var(--line)}
+[data-theme=dark] #who,. [data-theme=dark] #who b{color:var(--ink)}
+[data-theme=dark] #who .user-greeting b{color:var(--ink)}
+[data-theme=dark] #who .user-greeting small{color:var(--mute)}
+[data-theme=dark] .top .theme{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-theme=dark] .top .r select,[data-theme=dark] .top .r button:not(#pwa-install){background:var(--card);color:var(--ink);border-color:var(--line)}
+[data-theme=dark] #main{background:var(--bg);color:var(--ink)}
+[data-theme=dark] #pick{background:var(--pickbg);color:var(--ink)}
+[data-theme=dark] article,[data-theme=dark] .add,[data-theme=dark] .empty,
+[data-theme=dark] .stats div,[data-theme=dark] table,[data-theme=dark] .panel,
+[data-theme=dark] .rx-panel,[data-theme=dark] .rx-selection-card{background:var(--card)!important;color:var(--ink);border-color:var(--line);box-shadow:var(--shadow)}
+[data-theme=dark] article h1,[data-theme=dark] article h2,[data-theme=dark] article h3,
+[data-theme=dark] .rx-panel h3,[data-theme=dark] .rx-med-card h4,
+[data-theme=dark] .rx-instructions-title,[data-theme=dark] .rx-selection-card strong{color:var(--ink)}
+[data-theme=dark] p,[data-theme=dark] li,[data-theme=dark] td,[data-theme=dark] th,
+[data-theme=dark] .note,[data-theme=dark] .rx-footnote,[data-theme=dark] .rx-selection-card span,
+[data-theme=dark] .rx-selection-card small{color:var(--mute)}
+[data-theme=dark] input,[data-theme=dark] select,[data-theme=dark] textarea,
+[data-theme=dark] .filters input,[data-theme=dark] .filters select{background:#0e2023!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-theme=dark] input::placeholder,[data-theme=dark] textarea::placeholder{color:#81999c}
+[data-theme=dark] button:not(.pri):not(.del){background:#193337;color:var(--ink);border-color:#2c494d}
+[data-theme=dark] button:not(.pri):not(.del):hover{background:#234448;border-color:var(--teal2)}
+[data-theme=dark] button.pri{background:var(--teal);color:#fff;border-color:var(--teal2)}
+[data-theme=dark] #nav button.on{background:#e6f5f3;color:#075f5b}
+[data-theme=dark] #main:has(.sahajjo-layout)>h2{color:var(--ink)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-history,
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-workspace{background:var(--card)!important;border-color:var(--line)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-search{background:#0e2023;border-color:var(--line);color:var(--ink)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-chat-item.active{background:#173a3a;border-color:#2c5652}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-top{background:#142a2e;border-color:var(--line)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-top h3{color:var(--ink)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-top select{background:#0e2023;color:var(--ink);border-color:var(--line)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-messages{background:#0e2023}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-msg.user{background:#173a3a;border-color:#28534f;color:var(--ink)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-msg.assistant{background:#182e33;border-color:#2a454a;color:var(--ink)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-compose{background:var(--card);border-color:var(--line)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-compose textarea{background:#0e2023;border-color:var(--line);color:var(--ink)}
+[data-theme=dark] #main:has(.sahajjo-layout) .sahajjo-disclaimer{background:var(--card);color:var(--mute)}
+[data-theme=dark] .rx-langbar select#rx-language-select{background:#0e2023;color:var(--ink);border-color:var(--line)}
+[data-theme=dark] .rx-language-label{color:var(--ink)}
+[data-theme=dark] .rx-panel{background:var(--card);border-color:var(--line)}
+[data-theme=dark] .rx-source-frame{background:#0b171a;border-color:var(--line)}
+[data-theme=dark] .rx-source-frame img,[data-theme=dark] .rx-source-frame iframe{background:#fff}
+[data-theme=dark] .rx-source-placeholder{color:var(--mute)}
+[data-theme=dark] .rx-source-placeholder strong{color:var(--ink)}
+[data-theme=dark] .rx-ocr summary{color:var(--ink)}
+[data-theme=dark] .rx-ocr pre{background:#0e2023;color:#c0d0d1}
+[data-theme=dark] .rx-patient-meta{background:#182f33;border-color:var(--line);color:var(--mute)}
+[data-theme=dark] .rx-instructions-title{color:#5eead4;border-color:#28534f}
+[data-theme=dark] .rx-med-card{background:#182e33;border-color:#2b474b;border-left-color:#2dd4bf;box-shadow:none}
+[data-theme=dark] .rx-med-card h4{color:var(--ink)}
+[data-theme=dark] .rx-med-card p{color:#c0d0d1}
+[data-theme=dark] .rx-med-card .rx-warning{color:#fda4af}
+[data-theme=dark] .rx-schedule span{background:#173a48;color:#a8dff0}
+[data-theme=dark] .rx-read-btn button,[data-theme=dark] #rx-back{background:#193337;color:var(--ink);border-color:var(--line)}
+[data-theme=dark] .rx-empty{background:#142a2e;border-color:#355156;color:var(--mute)}
+[data-theme=dark] .rx-selection-card em{color:#5eead4}
+[data-theme=dark] .rx-selection-card:hover{border-color:#397e76}
+[data-theme=dark] .tabs,[data-theme=dark] .seg{background:#0e2023;border-color:var(--line)}
+[data-theme=dark] .tabs button.on,[data-theme=dark] .seg button.on{background:#1a373b;color:var(--ink)}
+[data-theme=dark] .sec{background:#173a3a}
+[data-theme=dark] table td,[data-theme=dark] table th{border-color:var(--line)}
+[data-theme=dark] .tl{border-color:var(--line)}
+[data-theme=dark] .top-speak{background:#193337!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-theme=dark] .pwa-status{color:var(--ink)}
+
 </style>
 </head>
 <body>
