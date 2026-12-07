@@ -169,9 +169,9 @@ def _explain(db: Session, user: User, kind: str, record_id: int, language: Optio
                     temp_path = Path(temp_dir) / f"prescription{suffix}"
                     temp_path.write_bytes(doc.file_data)
                     document_text, _ = _ai_call(ocr.read_text, temp_path, doc.content_type)
-            except ocr.OCRError:
+            except (ocr.OCRError, HTTPException):
                 # The saved prescription fields and notes remain available if the original
-                # attachment can no longer be decoded.
+                # attachment can no longer be decoded or its OCR provider is unavailable.
                 document_text = None
     source, simple = _build_simple(kind, rec, document_text)
     digest = hashlib.sha256((json.dumps(source, sort_keys=True, default=str) + llm.provider()).encode()).hexdigest()
