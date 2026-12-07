@@ -2298,6 +2298,7 @@ const V = {
         const allSections=['medicine_lines','tests','test_results','vitals','allergies','advice','precautions','follow_up_details','referrals','other_details','details'].map(key=>section(key,data[key])).join('');
         $('#rx-translated').innerHTML='<article class="rx-simple-explanation"><h3>Complete prescription in simple words</h3>'+
           meta('Patient',patient)+meta('Doctor / hospital',clinician)+meta('Date',data.prescribed_date)+
+          (data.overview?'<p class="rx-simple-summary">'+esc(data.overview)+'</p>':'')+
           (data.summary?'<p class="rx-simple-summary">'+esc(data.summary)+'</p>':'')+
           (data.diagnosis?.length?'<p><strong>What the doctor has written:</strong> '+esc(data.diagnosis.join(', '))+'</p>':'')+
           (meds?'<section class="rx-simple-section"><h4>Medicines and how to take them</h4>'+meds+'</section>':'')+
