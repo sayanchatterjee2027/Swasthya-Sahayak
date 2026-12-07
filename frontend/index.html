@@ -654,6 +654,37 @@ table{display:block;overflow-x:auto}
 .rx-language-label{font-size:.86rem;font-weight:700;color:#36545c;white-space:nowrap}
 .rx-langbar select#rx-language-select{width:100%;min-width:210px;margin:0;padding:10px 38px 10px 13px;border:1px solid #dce8ec;border-radius:11px;background:#fff;color:#29464e;font-size:.92rem;font-weight:600}
 
+
+/* Selected prescription: fit the complete document in the short viewport */
+.rx-page:has(.rx-columns){gap:9px}
+.rx-page:has(.rx-columns)>.rx-toolbar{flex:none;margin:0;min-height:34px}
+.rx-page:has(.rx-columns)>.rx-toolbar .rx-langbar{max-width:360px}
+.rx-columns{align-items:start;gap:12px}
+.rx-panel{min-height:0;height:calc(100dvh - 205px);max-height:calc(100dvh - 205px);padding:13px;display:flex;flex-direction:column;overflow:hidden}
+.rx-panel h3{flex:none;margin:0 0 9px}
+.rx-source-frame{flex:0 1 auto;width:100%;height:auto;min-height:0;max-height:calc(100dvh - 310px);overflow:auto;display:flex;align-items:center;justify-content:center;background:#f5f8f9}
+.rx-source-frame img{display:block;width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(100dvh - 315px)!important;object-fit:contain!important;margin:auto}
+.rx-source-frame iframe{display:block;width:100%!important;height:calc(100dvh - 315px)!important;min-height:280px;max-height:calc(100dvh - 315px)!important}
+.rx-ocr{flex:0 1 auto;min-height:0;overflow:auto;margin-top:8px}
+.rx-ocr details{min-height:0}
+.rx-ocr pre{max-height:110px}
+.rx-panel:has(#rx-translated){overflow-y:auto}
+.rx-panel:has(#rx-translated) .rx-read-btn{flex:none}
+.rx-panel:has(#rx-translated) #rx-translated{flex:1;min-height:0}
+.rx-panel:has(#rx-translated) .rx-footnote{flex:none}
+@media(max-width:800px){
+ .rx-panel{height:auto;max-height:none;overflow:visible}
+ .rx-source-frame{max-height:62dvh}
+ .rx-source-frame img{max-height:60dvh!important}
+ .rx-source-frame iframe{height:60dvh!important;max-height:60dvh!important}
+ .rx-panel:has(#rx-translated){max-height:65dvh;overflow-y:auto}
+}
+@media(max-width:480px){
+ .rx-source-frame{max-height:58dvh}
+ .rx-source-frame img{max-height:56dvh!important}
+ .rx-source-frame iframe{height:56dvh!important;max-height:56dvh!important}
+}
+
 </style>
 </head>
 <body>
