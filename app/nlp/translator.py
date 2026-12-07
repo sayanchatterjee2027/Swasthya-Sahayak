@@ -22,7 +22,7 @@ T = {
         "days": "{n} दिन तक", "take": "लें।",
         "diseases": {"fever": "बुखार", "typhoid": "टाइफाइड", "malaria": "मलेरिया", "dengue": "डेंगू", "diabetes": "मधुमेह (शुगर)", "hypertension": "उच्च रक्तचाप", "tuberculosis": "टीबी", "anaemia": "खून की कमी", "diarrhoea": "दस्त", "cough": "खाँसी", "cold": "सर्दी-जुकाम", "pneumonia": "निमोनिया", "asthma": "दमा", "jaundice": "पीलिया", "uti": "पेशाब का संक्रमण"},
         "summary": "आपके डॉक्टर के अनुसार आपको यह है: {d}।",
-        "tests_heading": "जाँच", "test_results_heading": "जाँच के नतीजे", "vitals_heading": "शरीर के माप",
+        "medicine_lines_heading": "दवाओं के मूल निर्देश", "tests_heading": "जाँच", "test_results_heading": "जाँच के नतीजे", "vitals_heading": "शरीर के माप",
         "allergies_heading": "एलर्जी", "advice_heading": "सलाह", "precautions_heading": "सावधानियाँ",
         "follow_heading": "दोबारा जाँच / अगली मुलाकात", "referrals_heading": "रेफरल",
         "other_heading": "अन्य निर्देश",
@@ -36,7 +36,7 @@ T = {
         "days": "{n} দিন ধরে", "take": "খান।",
         "diseases": {"fever": "জ্বর", "typhoid": "টাইফয়েড", "malaria": "ম্যালেরিয়া", "dengue": "ডেঙ্গু", "diabetes": "ডায়াবেটিস (সুগার)", "hypertension": "উচ্চ রক্তচাপ", "tuberculosis": "টিবি", "anaemia": "রক্তাল্পতা", "diarrhoea": "ডায়রিয়া", "cough": "কাশি", "cold": "সর্দি-কাশি", "pneumonia": "নিউমোনিয়া", "asthma": "হাঁপানি", "jaundice": "জন্ডিস", "uti": "মূত্রনালির সংক্রমণ"},
         "summary": "আপনার ডাক্তারের মতে আপনার হয়েছে: {d}।",
-        "tests_heading": "পরীক্ষা", "test_results_heading": "পরীক্ষার ফলাফল", "vitals_heading": "শারীরিক মাপ",
+        "medicine_lines_heading": "ওষুধের মূল নির্দেশ", "tests_heading": "পরীক্ষা", "test_results_heading": "পরীক্ষার ফলাফল", "vitals_heading": "শারীরিক মাপ",
         "allergies_heading": "অ্যালার্জি", "advice_heading": "পরামর্শ", "precautions_heading": "সতর্কতা",
         "follow_heading": "ফলো-আপ / পরবর্তী সাক্ষাৎ", "referrals_heading": "রেফারেল",
         "other_heading": "অন্যান্য নির্দেশ",
@@ -86,7 +86,7 @@ def _demo(simple: dict, lang: str) -> dict:
         "other_details": "Other prescription details",
     }
     out["section_labels"] = {key: t[label] for key, label in (
-        ("tests", "tests_heading"), ("test_results", "test_results_heading"),
+        ("medicine_lines", "medicine_lines_heading"), ("tests", "tests_heading"), ("test_results", "test_results_heading"),
         ("vitals", "vitals_heading"), ("allergies", "allergies_heading"),
         ("advice", "advice_heading"), ("precautions", "precautions_heading"),
         ("follow_up_details", "follow_heading"), ("referrals", "referrals_heading"),
