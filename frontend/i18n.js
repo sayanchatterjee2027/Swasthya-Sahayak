@@ -98,28 +98,36 @@
     }).filter(x => x.original && /[A-Za-z]/.test(x.original));
 
     const sources = [...textNodes.map(x => x.original), ...attributes.map(x => x.original), ...options.map(x => x.original)];
-    await translateBatch(sources, lang);
+    const applyCached = () => {
+      // Paint translations already stored on this device immediately, without
+      // waiting for the network request for first-time/missing phrases.
+      textNodes.forEach(({ node, original }) => {
+        const translated = cache[lang + '|' + original];
+        if (!translated) return;
+        nodeState.set(node, { original, language: lang });
+        if (node.nodeValue.trim() !== translated) node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), translated);
+      });
+      attributes.forEach(({ el, key, original }) => {
+        const translated = cache[lang + '|' + original];
+        if (!translated) return;
+        const state = attrState.get(el) || {};
+        state[key] = { original, language: lang };
+        attrState.set(el, state);
+        if (el.getAttribute(key) !== translated) el.setAttribute(key, translated);
+      });
+      options.forEach(({ el, original }) => {
+        const translated = cache[lang + '|' + original];
+        if (!translated || !el.firstChild) return;
+        nodeState.set(el.firstChild, { original, language: lang });
+        if (el.firstChild.nodeValue.trim() !== translated) el.firstChild.nodeValue = el.firstChild.nodeValue.replace(el.firstChild.nodeValue.trim(), translated);
+      });
+    };
 
-    textNodes.forEach(({ node, original }) => {
-      const translated = cache[lang + '|' + original];
-      if (!translated) return;
-      nodeState.set(node, { original, language: lang });
-      if (node.nodeValue.trim() !== translated) node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), translated);
-    });
-    attributes.forEach(({ el, key, original }) => {
-      const translated = cache[lang + '|' + original];
-      if (!translated) return;
-      const state = attrState.get(el) || {};
-      state[key] = { original, language: lang };
-      attrState.set(el, state);
-      el.setAttribute(key, translated);
-    });
-    options.forEach(({ el, original }) => {
-      const translated = cache[lang + '|' + original];
-      if (!translated || !el.firstChild) return;
-      nodeState.set(el.firstChild, { original, language: lang });
-      if (el.firstChild.nodeValue.trim() !== translated) el.firstChild.nodeValue = el.firstChild.nodeValue.replace(el.firstChild.nodeValue.trim(), translated);
-    });
+    // Existing translations appear immediately. Missing phrases are translated
+    // in the background and applied together when the requests complete.
+    applyCached();
+    await translateBatch(sources, lang);
+    if (language() === lang) applyCached();
   }
 
   function schedule() {
