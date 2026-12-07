@@ -1676,7 +1676,28 @@ async function loadPats() {
   try { pats = me.role === 'healthcare_worker' ? await api('/workers/me/patients?limit=200') : me.role === 'admin' ? await api('/admin/users?role=patient&limit=200') : []; }
   catch (e) { pats = []; }
 }
-$('#lang').onchange = async e => { try { await api('/users/me/language', { method: 'PUT', json: { preferred_language: e.target.value } }); voiceLanguage = e.target.value; toast('Language saved'); } catch (x) { toast(x.message, 1); } };
+const syncPageLanguages = language => {
+  me.preferred_language = language;
+  voiceLanguage = language;
+  ['sahajjo-language','rx-language-select','voice-language','sl'].forEach(id => {
+    const control = document.getElementById(id);
+    if (!control || ![...control.options].some(option => option.value === language)) return;
+    if (control.value !== language) {
+      control.value = language;
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+};
+$('#lang').onchange = async e => {
+  const language = e.target.value;
+  syncPageLanguages(language);
+  try {
+    await api('/users/me/language', { method: 'PUT', json: { preferred_language: language } });
+    toast('Website language updated');
+  } catch (x) {
+    toast(x.message, 1);
+  }
+};
 $('#top-speak').onclick = () => {if(activeSpeech||activeAudio||('speechSynthesis'in window&&window.speechSynthesis.speaking)){stopVoiceOutput();return;}speakReminder('Welcome to Swasthya Sahayak, ' + (me?.full_name || '') + '. Your rural healthcare support app.');};
 $('#pick select').onchange = e => { pid = +e.target.value || null; render(); };
 function go(v) {
