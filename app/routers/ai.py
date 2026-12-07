@@ -2,10 +2,14 @@
 import hashlib
 import json
 import tempfile
+import base64
+
+import httpx
 from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -395,3 +399,44 @@ def symptom_guide(
                 item["notice"] = "Not available in your language yet. Showing English."
         items.append(item)
     return {"language": lang, "count": len(items), "items": items}
+
+class SpeechIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: str = Field(default="bn", min_length=2, max_length=8)
+
+
+@router.post("/speech")
+async def generate_speech(payload: SpeechIn, user: User = Depends(get_current_user)):
+    """Generate Bengali speech on the server, independent of device-installed voices."""
+    language = _lang(payload.language, user.preferred_language)
+    if language != "bn":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Cloud speech is currently configured for Bengali only.")
+    if not settings.GOOGLE_TTS_API_KEY:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "Bengali cloud speech is not configured. Add GOOGLE_TTS_API_KEY to the Vercel environment.")
+    request_body = {
+        "input": {"text": payload.text.strip()},
+        "voice": {"languageCode": "bn-IN", "name": "bn-IN-Chirp3-HD-Aoede"},
+        "audioConfig": {"audioEncoding": "MP3", "speakingRate": 0.88},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            result = await client.post(
+                "https://texttospeech.googleapis.com/v1/text:synthesize",
+                params={"key": settings.GOOGLE_TTS_API_KEY},
+                json=request_body,
+            )
+        if result.status_code >= 400:
+            detail = "Google Cloud Text-to-Speech could not generate Bengali audio."
+            try:
+                detail = result.json().get("error", {}).get("message") or detail
+            except ValueError:
+                pass
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail[:300])
+        audio = base64.b64decode(result.json()["audioContent"])
+        return Response(content=audio, media_type="audio/mpeg",
+                        headers={"Cache-Control": "no-store", "Content-Disposition": "inline; filename=bengali-speech.mp3"})
+    except httpx.TimeoutException:
+        raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, "Bengali speech generation timed out. Please try again.")
+    except httpx.RequestError:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach the Bengali speech service.")
