@@ -23,29 +23,34 @@
     // the DOM once all batches are ready. This avoids the old serial wait per batch.
     const batches = [];
     for (let i = 0; i < missing.length; i += 80) batches.push(missing.slice(i, i + 80));
-    try {
-      const results = await Promise.all(batches.map(async batch => {
-        const response = await fetch('/api/v1/ai/translate-ui', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth },
-          body: JSON.stringify({ target_language: lang, strings: batch })
-        });
-        if (!response.ok) throw new Error('Translation unavailable');
-        const data = await response.json();
-        if (!Array.isArray(data.translations) || data.translations.length !== batch.length) {
-          throw new Error('Invalid translation response');
-        }
-        return { batch, translations: data.translations };
-      }));
-      results.forEach(({ batch, translations }) => {
-        batch.forEach((source, index) => {
-          const translated = translations[index];
-          if (typeof translated === 'string' && translated.trim()) cache[lang + '|' + source] = translated;
-        });
+    const results = await Promise.allSettled(batches.map(async batch => {
+      const response = await fetch('/api/v1/ai/translate-ui', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth },
+        body: JSON.stringify({ target_language: lang, strings: batch })
       });
+      if (!response.ok) throw new Error('Translation unavailable (' + response.status + ')');
+      const data = await response.json();
+      if (!Array.isArray(data.translations) || data.translations.length !== batch.length) {
+        throw new Error('Invalid translation response');
+      }
+      return { batch, translations: data.translations };
+    }));
+    let succeeded = 0;
+    results.forEach(result => {
+      if (result.status !== 'fulfilled') {
+        console.warn('One interface translation batch failed:', result.reason?.message || 'Unknown error');
+        return;
+      }
+      succeeded++;
+      const { batch, translations } = result.value;
+      batch.forEach((source, index) => {
+        const translated = translations[index];
+        if (typeof translated === 'string' && translated.trim()) cache[lang + '|' + source] = translated;
+      });
+    });
+    if (succeeded) {
       try { localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch (_) {}
-    } catch (error) {
-      console.warn('Interface translation skipped:', error.message);
     }
   }
 
