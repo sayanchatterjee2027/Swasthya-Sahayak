@@ -963,6 +963,11 @@ table{display:block;overflow-x:auto}
 #main:has(.sahajjo-layout) .sahajjo-history{display:flex!important}
 @media(prefers-reduced-motion:reduce){.sahajjo-panel,.sahajjo-launcher,.sahajjo-panel-actions button{transition:none!important}}
 
+/* Larger floating Sahayak AI bot launcher bubble. */
+.sahajjo-launcher{width:112px!important;height:112px!important}
+.sahajjo-launcher .launcher-image{width:100%!important;height:100%!important;object-fit:contain}
+@media(max-width:520px){.sahajjo-launcher{width:96px!important;height:96px!important}}
+
 /* Clean floating chat panel: prevent the oversized teal speech-bubble frame. */
 .sahajjo-panel{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:18px!important;padding:0!important;overflow:hidden!important;box-shadow:0 14px 38px rgba(15,43,46,.18)!important;isolation:auto!important}
 .sahajjo-panel:after{display:none!important;content:none!important}
