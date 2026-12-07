@@ -287,3 +287,60 @@ def test_content_repository(client):
 
 def test_health_endpoint(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+# ---------- Milestone 3: medication reminders and emergency information ----------
+def test_medication_reminders_and_dose_log(client):
+    register_patient(client, profile={"caregiver_name": "Mita", "caregiver_phone": "9000011111",
+                                      "emergency_contact_name": "Mita", "emergency_contact_phone": "9000011111",
+                                      "blood_group": "O+", "allergies": "Penicillin"})
+    h = login(client, "9876543210")
+    payload = {
+        "medicine_name": "Paracetamol",
+        "dosage": "500 mg",
+        "instructions": "Use only as written on the prescription",
+        "reminder_time": "08:30",
+        "days_of_week": [0, 1, 2, 3, 4, 5, 6],
+        "start_date": "2026-12-01",
+        "timezone_name": "Asia/Kolkata",
+        "caregiver_alert_enabled": True,
+    }
+    created = client.post(f"{API}/reminders", json=payload, headers=h)
+    assert created.status_code == 201, created.text
+    reminder = created.json()
+    assert reminder["medicine_name"] == "Paracetamol"
+    assert reminder["days_of_week"] == [0, 1, 2, 3, 4, 5, 6]
+    assert client.get(f"{API}/reminders", headers=h).json()[0]["id"] == reminder["id"]
+
+    log = client.post(f"{API}/reminders/{reminder['id']}/logs",
+                      json={"scheduled_for": "2026-12-07T08:30:00+05:30", "status": "taken"}, headers=h)
+    assert log.status_code == 201, log.text
+    assert log.json()["status"] == "taken"
+    assert len(client.get(f"{API}/reminders/{reminder['id']}/logs", headers=h).json()) == 1
+
+    assert client.put(f"{API}/reminders/{reminder['id']}", json={"is_active": False}, headers=h).json()["is_active"] is False
+    assert client.delete(f"{API}/reminders/{reminder['id']}", headers=h).status_code == 204
+
+
+def test_reminders_require_caregiver_contact_and_enforce_patient_access(client):
+    register_patient(client)
+    register_patient(client, phone="9876543211", name="Other Patient")
+    h = login(client, "9876543210")
+    other = login(client, "9876543211")
+    payload = {"medicine_name": "Test medicine", "reminder_time": "09:00", "start_date": "2026-12-01",
+               "caregiver_alert_enabled": True}
+    assert client.post(f"{API}/reminders", json=payload, headers=h).status_code == 422
+    payload["caregiver_alert_enabled"] = False
+    made = client.post(f"{API}/reminders", json=payload, headers=h)
+    assert made.status_code == 201, made.text
+    assert client.get(f"{API}/reminders?patient_id={made.json()['patient_id']}", headers=other).status_code == 403
+
+
+def test_emergency_information_returns_only_saved_profile_details(client):
+    register_patient(client, profile={"blood_group": "O+", "allergies": "Penicillin",
+                                      "emergency_contact_name": "Mita", "emergency_contact_phone": "9000011111"})
+    h = login(client, "9876543210")
+    result = client.get(f"{API}/reminders/emergency", headers=h)
+    assert result.status_code == 200, result.text
+    assert result.json()["blood_group"] == "O+"
+    assert result.json()["emergency_contact_name"] == "Mita"
