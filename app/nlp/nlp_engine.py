@@ -144,9 +144,14 @@ def extract_instructions(text: str) -> list:
 
 
 def _split_other_sections(text: str, medicines: list) -> dict:
-    """Classify non-medicine lines conservatively; keep uncertain content verbatim."""
-    tests, advice, follow_up, other = [], [], [], []
+    """Classify the entire transcription without discarding lines that do not match."""
+    tests, results, vitals, allergies = [], [], [], []
+    advice, precautions, follow_up, referrals, other = [], [], [], [], []
     med_names = [str(m.get("name") or "").lower() for m in medicines]
+    test_re = re.compile(r"\b(?:test|investigation|investigate|cbc|c\.?b\.?c|lft|kft|rft|tft|thyroid profile|blood sugar|fasting|ppbs|hba1c|urine routine|urine r\.?e|ecg|x[- ]?ray|ultrasound|usg|ct scan|mri|lipid profile|crp|esr|culture|haemoglobin|hemoglobin|hb|rbc|wbc|platelet|creatinine|bilirubin)\b", re.I)
+    result_re = re.compile(r"\b(?:result|findings?|impression|observed|value|hb|rbc|wbc|platelet|creatinine|bilirubin|sugar)\b.*\d", re.I)
+    vital_re = re.compile(r"\b(?:bp|blood pressure|pulse|spo2|oxygen saturation|temperature|temp|weight|height|bmi)\b", re.I)
+    allergy_re = re.compile(r"\ballerg(?:y|ies|ic)\b", re.I)
     for raw in re.split(r"[\n;]+", text or ""):
         line = raw.strip(" \t-•*")
         if not line or len(line) < 3:
@@ -154,10 +159,22 @@ def _split_other_sections(text: str, medicines: list) -> dict:
         low = line.lower()
         if any(n and n in low for n in med_names):
             continue
-        if re.search(r"\b(?:test|investigation|investigate|cbc|c\.?b\.?c|lft|kft|rft|tft|thyroid profile|blood sugar|fasting|ppbs|hba1c|urine routine|urine r\.?e|ecg|x[- ]?ray|ultrasound|usg|ct scan|mri|lipid profile|crp|esr|culture)\b", low):
+        if re.search(r"\b(?:refer|referral|refer to|consult|opd|specialist)\b", low):
+            referrals.append(line)
+        elif allergy_re.search(low):
+            allergies.append(line)
+        elif vital_re.search(low):
+            vitals.append(line)
+        elif result_re.search(low):
+            results.append(line)
+        elif test_re.search(low):
             tests.append(line)
-        elif re.search(r"\b(?:follow.?up|review|revisit|come back|return on|next visit|advice|advise|diet|avoid|drink|water|fluids|rest|exercise|walk|sleep|monitor|check your|keep|do not|don't|stop|continue|wound care|dressing)\b", low):
-            (follow_up if re.search(r"\b(?:follow.?up|review|revisit|come back|return on|next visit)\b", low) else advice).append(line)
+        elif re.search(r"\b(?:precaution|warning|caution|avoid|do not|don't|not to|stop|contraindicated)\b", low):
+            precautions.append(line)
+        elif re.search(r"\b(?:follow.?up|review|revisit|come back|return on|next visit)\b", low):
+            follow_up.append(line)
+        elif re.search(r"\b(?:advice|advise|diet|drink|water|fluids|rest|exercise|walk|sleep|monitor|check your|keep|continue|wound care|dressing)\b", low):
+            advice.append(line)
         else:
             other.append(line)
     def unique(items):
@@ -166,8 +183,9 @@ def _split_other_sections(text: str, medicines: list) -> dict:
             if item.lower() not in seen:
                 seen.add(item.lower()); out.append(item)
         return out
-    return {"tests": unique(tests), "advice": unique(advice), "follow_up_details": unique(follow_up),
-            "other_details": unique(other)}
+    return {"tests": unique(tests), "test_results": unique(results), "vitals": unique(vitals),
+            "allergies": unique(allergies), "advice": unique(advice), "precautions": unique(precautions),
+            "follow_up_details": unique(follow_up), "referrals": unique(referrals), "other_details": unique(other)}
 
 
 def rule_entities(text: str) -> dict:
@@ -263,7 +281,8 @@ def extract(text: str) -> tuple:
         try:
             entities = _from_ai(llm.chat_json(EXTRACT_SYSTEM, (text or "")[:12000]))
             fallback = _split_other_sections(text, entities["medicines"])
-            for key in ("tests", "advice", "follow_up_details", "other_details"):
+            for key in ("tests", "test_results", "vitals", "allergies", "advice", "precautions",
+                        "follow_up_details", "referrals", "other_details"):
                 if not entities[key]:
                     entities[key] = fallback[key]
             entities["raw_text"] = text or ""
