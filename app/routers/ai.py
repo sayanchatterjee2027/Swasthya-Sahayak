@@ -293,6 +293,65 @@ def translate_guides(
     return {"language": lang, "added": added, "failed": failed, "missing": len(todo) - added}
 
 
+class HealthAssistantIn(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    language: Optional[str] = None
+
+
+@router.post("/health-assistant")
+def health_assistant(
+    payload: HealthAssistantIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Answer general health questions safely, prioritizing published health education material."""
+    language = _lang(payload.language, user.preferred_language)
+    question = payload.question.strip()
+    guides = (db.query(HealthContent)
+              .filter(HealthContent.is_published.is_(True), HealthContent.language == "en")
+              .order_by(HealthContent.title).limit(80).all())
+    if llm.provider() != "openai":
+        # In demo mode, return a relevant curated guide rather than pretending to provide AI answers.
+        terms = [word.lower() for word in question.split() if len(word) > 3]
+        ranked = sorted(guides, key=lambda item: sum(
+            term in (item.title + " " + item.body + " " + (item.tags or "")).lower()
+            for term in terms), reverse=True)
+        relevant = [item for item in ranked if any(
+            term in (item.title + " " + item.body + " " + (item.tags or "")).lower()
+            for term in terms)][:3]
+        if not relevant:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                                "General AI health answers are unavailable in demo mode. Configure the AI provider to enable this assistant.")
+        answer = "\\n\\n".join(item.title + ": " + item.body for item in relevant)
+        return {"answer": answer, "language": "en", "provider": "curated_guides",
+                "references": [{"title": item.title, "category": item.category} for item in relevant],
+                "translated": False}
+    context = "\\n\\n".join(
+        f"GUIDE: {item.title}\\nCATEGORY: {item.category}\\nCONTENT: {item.body[:3500]}"
+        for item in guides
+    )
+    system = (
+        "You are a cautious rural-community health education assistant. Answer the user's general health "
+        "question clearly and empathetically. Prioritize the supplied published health guides as the "
+        "trusted project knowledge base; do not claim a guide supports a fact it does not contain. "
+        "You may provide widely accepted general health education when the guides do not cover the question, "
+        "but do not diagnose, prescribe, recommend medicine doses, or replace a clinician. Explain uncertainty. "
+        "For severe symptoms such as difficulty breathing, chest pain, unconsciousness, severe bleeding, "
+        "seizures, or signs of stroke, advise urgent local emergency medical care immediately. "
+        "For pregnancy, infants, children, and older adults, use extra caution and encourage professional care. "
+        "Do not invent emergency phone numbers or nearby facilities. Do not use personal patient records. "
+        "Answer in the requested language when possible. Keep the answer concise and practical."
+    )
+    prompt = f"Requested response language: {SUPPORTED_LANGUAGES[language]} ({language})\\nQuestion: {question}\\n\\nPublished health guide context:\\n{context or 'No published guides are currently available.'}"
+    try:
+        answer = llm.chat_text(system, prompt)
+    except llm.AIUnavailable as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc))
+    return {"answer": answer, "language": language, "provider": "openai",
+            "references": [{"title": item.title, "category": item.category} for item in guides[:12]],
+            "translated": language != "en"}
+
+
 @router.get("/symptoms")
 def symptom_guide(
     q: Optional[str] = None,
