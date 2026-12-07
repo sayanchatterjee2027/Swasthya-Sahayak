@@ -1,10 +1,15 @@
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from base64 import b64encode
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, resolve_patient_id
 from ..models import MedicationReminder, MedicationReminderLog, PatientProfile, User
@@ -15,6 +20,23 @@ from ..schemas import (
 
 router = APIRouter(prefix="/reminders", tags=["Medication reminders"])
 
+
+def _send_caregiver_sms(phone: Optional[str]) -> bool:
+    """Send a minimal alert only when the deployment has configured Twilio credentials."""
+    if not phone or not (settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN and settings.TWILIO_FROM_NUMBER):
+        return False
+    account = settings.TWILIO_ACCOUNT_SID
+    url = "https://api.twilio.com/2010-04-01/Accounts/" + account + "/Messages.json"
+    body = urlencode({"To": phone, "From": settings.TWILIO_FROM_NUMBER,
+                      "Body": "A scheduled medication dose was not confirmed. Please check in with the patient. This is an automated reminder, not medical advice."}).encode()
+    token = b64encode((account + ":" + settings.TWILIO_AUTH_TOKEN).encode()).decode()
+    request = Request(url, data=body, headers={"Authorization": "Basic " + token,
+                                               "Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with urlopen(request, timeout=8) as response:
+            return 200 <= response.status < 300
+    except (HTTPError, URLError, TimeoutError, OSError):
+        return False
 
 def _out(row: MedicationReminder) -> dict:
     data = {column.name: getattr(row, column.name) for column in MedicationReminder.__table__.columns}
@@ -159,9 +181,15 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
             ))
             if last_notified != scheduled_utc:
                 row.last_notified_for = scheduled_utc
+                alert_sent = False
+                if row.caregiver_alert_enabled:
+                    profile = db.query(PatientProfile).filter(PatientProfile.user_id == pid).first()
+                    if profile:
+                        alert_sent = _send_caregiver_sms(profile.caregiver_phone or profile.emergency_contact_phone)
                 results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
                                 "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
-                                "status": "missed", "caregiver_alert_enabled": row.caregiver_alert_enabled})
+                                "status": "missed", "caregiver_alert_enabled": row.caregiver_alert_enabled,
+                                "caregiver_alert_sent": alert_sent})
         elif row.last_notified_for != scheduled_utc:
             row.last_notified_for = scheduled_utc
             results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
