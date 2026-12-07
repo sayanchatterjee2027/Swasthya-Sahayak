@@ -19,6 +19,7 @@ from .routers import (
     history,
     medical_reports,
     prescriptions,
+    reminders,
     users,
 )
 from .routers import ai as ai_router
@@ -93,6 +94,7 @@ for r in (
     documents.router,
     history.router,
     content.router,
+    reminders.router,
 ):
     app.include_router(r, prefix=settings.API_PREFIX)
 
