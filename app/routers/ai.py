@@ -141,7 +141,7 @@ def _rx_entities(rx: Prescription, document_text: Optional[str] = None) -> dict:
     return {
         "diagnosis": rx.diagnosis, "diseases": nlp_engine.find_diseases(rx.diagnosis or ""),
         "medicines": meds, "instructions": nlp_engine.extract_instructions(full_text),
-        **sections, "details": [full_text] if full_text else [],
+        **sections, "details": [],
     }
 
 
