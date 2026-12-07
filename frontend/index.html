@@ -1572,6 +1572,24 @@ details[open]>summary{color:var(--accent)}
 @media(prefers-reduced-motion:reduce){
  #main.view-enter:has(.sahajjo-layout){animation:none!important}
 }
+
+/* Animation conflict audit: keep one motion per component.
+   The original Add accordion already draws its open marker with ::before;
+   the newer ::after marker is the single retained indicator. */
+#main details.add>summary::before{content:none!important;display:none!important}
+#main details.add:hover{transform:none!important;box-shadow:var(--shadow)!important}
+#main details.add[open]:hover{transform:none!important}
+#main details.add>form{animation:ss-add-panel-open .28s ease-out both}
+#main details.add>form>*{animation:none!important}
+#main details.add>summary::after{transition:transform .2s ease,background-color .2s ease,color .2s ease}
+#main article:hover,#main .stats>div:hover,#main .tile:hover,#main .rx-selection-card:hover{transform:translateY(-1px)}
+#main.view-enter:has(.sahajjo-layout){animation:none!important;transition:none!important}
+#main:has(.sahajjo-layout) .sahajjo-history,
+#main:has(.sahajjo-layout) .sahajjo-workspace,
+#main:has(.sahajjo-layout) .sahajjo-search{animation:none!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
