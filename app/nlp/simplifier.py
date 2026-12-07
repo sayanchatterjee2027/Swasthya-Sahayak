@@ -1,36 +1,26 @@
-"""Module 2 - medical terminology simplification (English plain-language step)."""
+"""Module 2 - medical terminology simplification (plain-language English step)."""
 import re
 
-FREQ_EN = {
-    "once": "once a day", "twice": "twice a day", "three_times": "three times a day",
-    "four_times": "four times a day", "bedtime": "at bedtime", "sos": "only when needed",
-}
-TIMING_EN = {
-    "after_food": "after food", "before_food": "before food", "with_food": "with food",
-    "night": "at night", "morning": "in the morning",
-}
-DISEASE_EN = {
-    "fever": "fever", "typhoid": "typhoid fever", "malaria": "malaria", "dengue": "dengue",
-    "diabetes": "diabetes (high blood sugar)", "hypertension": "high blood pressure",
-    "tuberculosis": "TB (tuberculosis)", "anaemia": "anaemia (low blood)", "diarrhoea": "loose motions (diarrhoea)",
-    "cough": "cough", "cold": "common cold", "pneumonia": "pneumonia (lung infection)",
-    "asthma": "asthma (breathing trouble)", "jaundice": "jaundice", "uti": "urine infection",
-}
-INSTRUCTION_EN = {
-    "rest": "Take rest.",
-    "fluids": "Drink plenty of water and other fluids.",
-    "avoid_oily": "Do not eat oily, fried or spicy food.",
-    "soft_diet": "Eat light and soft food.",
-}
-GLOSSARY = {
-    "hypertension": "high blood pressure", "pyrexia": "fever", "analgesic": "pain-relief medicine",
-    "antipyretic": "fever-reducing medicine", "antibiotic": "medicine that kills germs",
-    "antihistamine": "allergy medicine", "antacid": "medicine for acidity", "anti-emetic": "medicine to stop vomiting",
-    "edema": "swelling", "oedema": "swelling", "dyspnea": "breathlessness", "dyspnoea": "breathlessness",
-    "tachycardia": "fast heartbeat", "febrile": "having fever", "afebrile": "without fever",
-    "prophylaxis": "prevention", "contraindicated": "not safe to use", "adverse effect": "side effect",
-    "oral": "by mouth", "discharged": "sent home", "etiology": "cause", "prognosis": "expected recovery",
-}
+FREQ_EN = {"once": "once a day", "twice": "twice a day", "three_times": "three times a day",
+           "four_times": "four times a day", "bedtime": "at bedtime", "sos": "only when needed"}
+TIMING_EN = {"after_food": "after food", "before_food": "before food", "with_food": "with food",
+             "night": "at night", "morning": "in the morning"}
+DISEASE_EN = {"fever": "fever", "typhoid": "typhoid fever", "malaria": "malaria", "dengue": "dengue",
+              "diabetes": "diabetes (high blood sugar)", "hypertension": "high blood pressure",
+              "tuberculosis": "TB (tuberculosis)", "anaemia": "anaemia (low blood)",
+              "diarrhoea": "loose motions (diarrhoea)", "cough": "cough", "cold": "common cold",
+              "pneumonia": "pneumonia (lung infection)", "asthma": "asthma (breathing trouble)",
+              "jaundice": "jaundice", "uti": "urine infection"}
+INSTRUCTION_EN = {"rest": "Take rest.", "fluids": "Drink plenty of water and other fluids.",
+                  "avoid_oily": "Do not eat oily, fried or spicy food.", "soft_diet": "Eat light and soft food."}
+GLOSSARY = {"hypertension": "high blood pressure", "pyrexia": "fever", "analgesic": "pain-relief medicine",
+            "antipyretic": "fever-reducing medicine", "antibiotic": "medicine that kills germs",
+            "antihistamine": "allergy medicine", "antacid": "medicine for acidity",
+            "anti-emetic": "medicine to stop vomiting", "edema": "swelling", "oedema": "swelling",
+            "dyspnea": "breathlessness", "dyspnoea": "breathlessness", "tachycardia": "fast heartbeat",
+            "febrile": "having fever", "afebrile": "without fever", "prophylaxis": "prevention",
+            "contraindicated": "not safe to use", "adverse effect": "side effect", "oral": "by mouth",
+            "discharged": "sent home", "etiology": "cause", "prognosis": "expected recovery"}
 
 
 def simplify_text(text: str) -> str:
@@ -59,25 +49,26 @@ def how_to_take(m: dict) -> str:
 
 
 def simplify(entities: dict, title: str = "Prescription") -> dict:
-    meds = []
-    for m in entities.get("medicines") or []:
-        meds.append({
-            "name": m["name"], "dose": m.get("dose"), "how_to_take": how_to_take(m),
-            "frequency_key": m.get("frequency_key"), "timing_key": m.get("timing_key"),
-            "duration_days": m.get("duration_days"),
-        })
+    meds = [{"name": m["name"], "dose": m.get("dose"), "how_to_take": how_to_take(m),
+             "frequency_key": m.get("frequency_key"), "timing_key": m.get("timing_key"),
+             "duration_days": m.get("duration_days")} for m in entities.get("medicines") or []]
     keys = entities.get("diseases") or []
     instr = []
-    for i in entities.get("instructions") or []:
-        text = review_text(i.get("days")) if i["key"] == "review" else INSTRUCTION_EN.get(i["key"], "")
+    for item in entities.get("instructions") or []:
+        text = review_text(item.get("days")) if item["key"] == "review" else INSTRUCTION_EN.get(item["key"], "")
         if text:
-            instr.append({"key": i["key"], "days": i.get("days"), "text": text})
+            instr.append({"key": item["key"], "days": item.get("days"), "text": text})
     dx = [DISEASE_EN[k] for k in keys if k in DISEASE_EN]
     if not dx and entities.get("diagnosis"):
         dx = [simplify_text(entities["diagnosis"])]
     summary = ("Your doctor says you have: " + ", ".join(dx) + ".") if dx else ""
-    return {
-        "title": title, "summary": summary, "diagnosis": dx, "disease_keys": keys,
-        "medicines": meds, "instructions": instr, "follow_up": None,
-        "details": [simplify_text(d) for d in (entities.get("details") or []) if d],
-    }
+    def clean_lines(key):
+        value = entities.get(key) or []
+        if isinstance(value, str):
+            value = [value]
+        return [simplify_text(str(x).strip()) for x in value if str(x).strip()]
+    return {"title": title, "summary": summary, "diagnosis": dx, "disease_keys": keys,
+            "medicines": meds, "instructions": instr, "tests": clean_lines("tests"),
+            "advice": clean_lines("advice"), "follow_up_details": clean_lines("follow_up_details"),
+            "other_details": clean_lines("other_details"), "follow_up": None,
+            "details": [simplify_text(d) for d in (entities.get("details") or []) if d]}
