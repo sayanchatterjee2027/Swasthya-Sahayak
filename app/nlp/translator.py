@@ -119,7 +119,7 @@ def explain(simple: dict, lang: str) -> tuple:
             "advice": simple.get("advice") or [], "precautions": simple.get("precautions") or [],
             "follow_up_details": simple.get("follow_up_details") or [],
             "referrals": simple.get("referrals") or [], "other_details": simple.get("other_details") or [],
-            "section_labels": {"medicine_lines":"Original medicine directions","tests":"Tests and investigations","test_results":"Test results",
+            "section_labels": {"explanation_heading":"Complete prescription in simple words","patient_label":"Patient","doctor_label":"Doctor / hospital","date_label":"Date","diagnosis_label":"What the doctor has written","medicines_heading":"Medicines and how to take them","instructions_heading":"Care instructions","follow_up_heading":"Follow-up","medicine_lines":"Original medicine directions","tests":"Tests and investigations","test_results":"Test results",
                                "vitals":"Vital signs","allergies":"Allergies","advice":"Doctor's advice",
                                "precautions":"Precautions and warnings","follow_up_details":"Follow-up instructions",
                                "referrals":"Referrals","other_details":"Other prescription details"},
