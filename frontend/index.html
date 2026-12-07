@@ -976,13 +976,13 @@ table{display:block;overflow-x:auto}
 body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 @media(max-width:520px){.sahajjo-panel{border-radius:16px!important}}
 
-/* Log out uses red text by default and the same mint hover as other menu items. */
+/* Log out stays neutral until hover, then shows a subtle transparent red box. */
 #app .app-sidebar .sidebar-actions button#out.logout-action,
 #app .sidebar-actions .logout-action{background:transparent!important;border:1px solid transparent!important;color:#dc2626!important;box-shadow:none!important}
 #app .app-sidebar .sidebar-actions button#out.logout-action:hover,
-#app .sidebar-actions .logout-action:hover{background:#e6f6f4!important;border-color:transparent!important;color:#0f766e!important}
+#app .sidebar-actions .logout-action:hover{background:rgba(220,38,38,.10)!important;border-color:rgba(220,38,38,.42)!important;color:#b91c1c!important;box-shadow:0 0 0 1px rgba(220,38,38,.06)!important}
 [data-theme=dark] #app .app-sidebar .sidebar-actions button#out.logout-action{background:transparent!important;color:#f87171!important}
-[data-theme=dark] #app .app-sidebar .sidebar-actions button#out.logout-action:hover{background:rgba(20,184,166,.16)!important;color:#5eead4!important}
+[data-theme=dark] #app .app-sidebar .sidebar-actions button#out.logout-action:hover{background:rgba(248,113,113,.12)!important;border-color:rgba(248,113,113,.48)!important;color:#fca5a5!important;box-shadow:0 0 0 1px rgba(248,113,113,.08)!important}
 </style>
 </head>
 <body>
