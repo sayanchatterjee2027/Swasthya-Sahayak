@@ -787,13 +787,56 @@ const V = {
       const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
       if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
       if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}}
-      stopVoiceOutput();const rec=new SR();window.activeVoiceRecognition=rec;let handled=false;
-      rec.lang=voiceLocale();rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
-      rec.onresult=e=>{if(handled)return;const result=Array.from(e.results||[]).find(x=>x.isFinal);if(!result)return;handled=true;try{rec.stop();}catch(e){}
-        const q=(result[0]?.transcript||'').trim();$('#health-question').value=q;$('#health-voice-status').textContent='You asked: '+q;ask(q);};
-      rec.onerror=()=>{if(!handled)toast('Could not hear the question. Please try again.',1);};
-      rec.onend=()=>{if(window.activeVoiceRecognition===rec)window.activeVoiceRecognition=null;};
-      try{rec.start();$('#health-voice-status').textContent='Listening…';}catch(e){window.activeVoiceRecognition=null;toast('Voice recognition could not start.',1);}
+      stopVoiceOutput();
+      let finalText='', listening=true, finishing=false, silenceTimer=null, restartTimer=null;
+      const status=$('#health-voice-status');
+      const finish=()=>{
+        if(finishing)return;finishing=true;listening=false;
+        clearTimeout(silenceTimer);clearTimeout(restartTimer);
+        const rec=window.activeVoiceRecognition;
+        if(rec){try{rec.stop();}catch(e){}}
+        window.activeVoiceRecognition=null;
+        const q=finalText.trim();
+        if(q){$('#health-question').value=q;status.textContent='You said: '+q;ask(q);}
+        else status.textContent='I did not catch that. Please try again.';
+      };
+      const resetSilence=()=>{
+        clearTimeout(silenceTimer);
+        silenceTimer=setTimeout(finish,7000);
+      };
+      const startRecognition=()=>{
+        if(!listening||finishing)return;
+        const rec=new SR();window.activeVoiceRecognition=rec;
+        rec.lang=voiceLocale();rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+        rec.onresult=e=>{
+          let interim='';
+          for(let n=e.resultIndex;n<e.results.length;n++){
+            const phrase=e.results[n][0]?.transcript||'';
+            if(e.results[n].isFinal)finalText+=' '+phrase;
+            else interim+=' '+phrase;
+          }
+          const preview=(finalText+' '+interim).trim();
+          if(preview)status.textContent='Listening… '+preview;
+          if(finalText.trim())resetSilence();
+        };
+        rec.onerror=e=>{
+          if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+            listening=false;clearTimeout(silenceTimer);status.textContent='Microphone permission is needed. Please allow microphone access.';window.activeVoiceRecognition=null;
+          }
+        };
+        rec.onend=()=>{
+          if(window.activeVoiceRecognition!==rec)return;
+          window.activeVoiceRecognition=null;
+          if(listening&&!finishing){
+            clearTimeout(restartTimer);
+            restartTimer=setTimeout(startRecognition,350);
+          }
+        };
+        try{rec.start();status.textContent=finalText.trim()?'Listening… You can continue speaking.':'Listening… Take your time. I will wait for 7 seconds after your last words.';}
+        catch(e){if(listening){clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,700);}}
+      };
+      resetSilence();
+      startRecognition();
     };
     $('#stop-health-voice').onclick=()=>{stopVoiceOutput();if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}window.activeVoiceRecognition=null;}$('#health-voice-status').textContent='Speech stopped.';};
   },
