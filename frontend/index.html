@@ -881,6 +881,14 @@ table{display:block;overflow-x:auto}
  #main:has(.sahajjo-layout) .sahajjo-compose-row button{font-size:.78rem;padding:7px 9px}
 }
 
+
+/* Keep Rename/Delete hidden until the pointer is over the three-dot control */
+#main:has(.sahajjo-layout) .sahajjo-chat-menu-pop{display:none!important}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu:hover .sahajjo-chat-menu-pop,
+#main:has(.sahajjo-layout) .sahajjo-chat-menu:focus-within .sahajjo-chat-menu-pop{display:flex!important}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu>summary{transition:background .15s,color .15s}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu:hover>summary{background:var(--bg);color:var(--ink)}
+
 </style>
 </head>
 <body>
