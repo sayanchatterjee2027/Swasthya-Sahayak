@@ -2096,23 +2096,36 @@ async function explain(k, id, lang) {
         rows.push('<h3>' + L(heading) + '</h3><ul>' + lines.map(x => '<li>' + L(x) + '</li>').join('') + '</ul>');
       }
     };
+    const patientBits = [r.patient_name, r.patient_age ? 'Age: ' + r.patient_age : '', r.patient_gender].filter(Boolean);
+    const doctorBits = [r.doctor_name, r.doctor_qualification, r.hospital_name, r.prescribed_date].filter(Boolean);
+    push('Patient details', patientBits);
+    push('Doctor and facility details', doctorBits);
     if (r.summary) rows.push('<p class="esum">' + L(r.summary) + '</p>');
     push('Medicines', (r.medicines || []).map(m => m.how_to_take));
-    push((r.section_labels && r.section_labels.tests) || 'Tests and investigations', r.tests);
-    push((r.section_labels && r.section_labels.advice) || "Doctor's advice", r.advice);
-    push((r.section_labels && r.section_labels.follow_up_details) || 'Follow-up instructions', r.follow_up_details);
+    const labels = r.section_labels || {};
+    for (const [key, fallback] of [
+      ['tests','Tests and investigations'], ['test_results','Test results'], ['vitals','Vital signs'],
+      ['allergies','Allergies'], ['advice',"Doctor's advice"], ['precautions','Precautions and warnings'],
+      ['follow_up_details','Follow-up instructions'], ['referrals','Referrals'], ['other_details','Other prescription details']
+    ]) push(labels[key] || fallback, r[key]);
     push('What to do', (r.instructions || []).map(i => i.text));
     if (r.follow_up) rows.push('<p><b>' + L(r.follow_up) + '</b></p>');
-    push((r.section_labels && r.section_labels.other_details) || 'Other prescription details', r.other_details);
     push('Additional notes from the prescription', r.details);
     if (r.notice) rows.push('<p class="enote">' + L(r.notice) + '</p>');
     if (r.disclaimer) rows.push('<p class="edisc">' + L(r.disclaimer) + '</p>');
     const speechText = [
+      'Patient details. ' + patientBits.join('. '),
+      'Doctor and facility details. ' + doctorBits.join('. '),
       r.summary || '',
       'Medicines. ' + (r.medicines || []).map(m => m.how_to_take).join('. '),
       'Tests and investigations. ' + (r.tests || []).join('. '),
+      'Test results. ' + (r.test_results || []).join('. '),
+      'Vital signs. ' + (r.vitals || []).join('. '),
+      'Allergies. ' + (r.allergies || []).join('. '),
       "Doctor's advice. " + (r.advice || []).join('. '),
+      'Precautions. ' + (r.precautions || []).join('. '),
       'Follow-up. ' + (r.follow_up_details || []).join('. '),
+      'Referrals. ' + (r.referrals || []).join('. '),
       (r.instructions || []).map(i => i.text).join('. '),
       r.follow_up || '',
       'Other details. ' + (r.other_details || []).join('. '),
