@@ -2462,3 +2462,14 @@ async function delC(id) { if (!confirm('Delete this content?')) return; try { aw
 .rx-page>.rx-after-add select{width:min(430px,48vw);min-width:210px;margin:0;padding:9px 34px 9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:.85rem}
 .rx-page>.rx-after-add button{white-space:nowrap}
 @media(max-width:700px){.rx-page>.rx-after-add{width:100%;flex-wrap:wrap}.rx-page>.rx-after-add select{flex:1;min-width:0;width:100%}}
+
+
+/* Final explicit layout order for the selected-prescription view */
+.rx-page:has(.rx-columns){display:flex;flex-direction:column;gap:12px}
+.rx-page:has(.rx-columns)>.rx-heading-row{order:1!important}
+.rx-page:has(.rx-columns)>details.add{order:2!important}
+.rx-page:has(.rx-columns)>.rx-selected-menu.rx-after-add{order:3!important}
+.rx-page:has(.rx-columns)>.rx-language-row{order:4!important}
+.rx-page:has(.rx-columns)>.rx-columns{order:5!important}
+.rx-page:has(.rx-columns)>.rx-after-add{margin:0 0 2px}
+@media(max-width:800px){.rx-page:has(.rx-columns)>.rx-after-add{width:100%}}
