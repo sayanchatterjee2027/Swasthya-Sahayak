@@ -1031,6 +1031,37 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
   transform:translateY(-1px);
 }
 
+
+/* Voice assistant: clearer hierarchy and responsive input/action layout. */
+#main .voice-assistant-card{max-width:100%;margin-top:20px;padding:24px 26px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,var(--card),var(--tint));box-shadow:var(--shadow)}
+#main .voice-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}
+#main .voice-card-heading>div{min-width:0}
+#main .voice-eyebrow{display:block;margin-bottom:5px;color:var(--teal);font-size:.7rem;font-weight:700;letter-spacing:.12em}
+#main .voice-card-heading b{display:block;font-size:1.18rem;color:var(--ink)}
+#main .voice-card-heading p{margin:5px 0 0;color:var(--mute);font-size:.9rem}
+#main .voice-card-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:var(--tint);border:1px solid var(--line);font-size:1.35rem}
+#main .voice-language-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+#main .voice-language-row label{margin:0;color:var(--mute);font-size:.88rem;font-weight:600}
+#main .voice-language-row select{width:min(320px,60%);margin:0;background:var(--card)}
+#main .voice-question-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+#main .voice-question-row input{min-width:0;margin:0;min-height:50px;background:var(--card)}
+#main .voice-question-row button{min-width:180px;margin:0;min-height:50px}
+#main .voice-actions-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+#main .voice-actions-row button{margin:0;min-height:42px}
+#main .voice-action-hint{margin-left:auto;color:var(--mute);font-size:.78rem}
+#main .voice-status{display:flex;align-items:center;gap:8px;margin:15px 0 0;padding:10px 12px;border-radius:10px;background:rgba(15,118,110,.07);font-size:.86rem}
+#main .voice-status-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#14a38b;box-shadow:0 0 0 3px rgba(20,163,139,.13)}
+#main .voice-answer-card{margin-top:18px}
+@media(max-width:650px){
+ #main .voice-assistant-card{padding:18px}
+ #main .voice-card-heading{margin-bottom:16px}
+ #main .voice-language-row{align-items:flex-start;flex-direction:column;gap:6px}
+ #main .voice-language-row select{width:100%;max-width:none}
+ #main .voice-question-row{grid-template-columns:1fr}
+ #main .voice-question-row button{width:100%}
+ #main .voice-action-hint{width:100%;margin:2px 0 0}
+}
+
 </style>
 </head>
 <body>
@@ -1480,11 +1511,12 @@ const V = {
   async voice() {
     $('#main').innerHTML = `<h2>Voice health assistant</h2>
       <p class="note">Ask general health questions by voice or text. The AI uses published health guides as its knowledge base and can answer questions beyond the exact guide titles. Answers are read aloud in your selected language when browser speech support is available. It does not diagnose or replace a healthcare professional.</p>
-      <section class="voice-tools">
-        <b>Ask a health question</b>
-        <p>For example: “What should I know about fever?”, “How can I prevent dehydration?” or “Tell me about maternal health.”</p>
-        <label for="voice-language">Voice language</label><select id="voice-language" aria-label="Choose voice language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option><option value="gu">ગુજરાતી</option><option value="ur">اردو</option><option value="kn">ಕನ್ನಡ</option><option value="or">ଓଡ଼ିଆ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="as">অসমীয়া</option><option value="ne">नेपाली</option><option value="kok">कोंकणी</option><option value="mai">मैथिली</option><option value="mni">মৈতৈলোন্</option><option value="sa">संस्कृत</option><option value="sat">सাঁওতালি</option><option value="sd">سنڌي</option><option value="ks">कॉशुर</option><option value="brx">बड़ो</option><option value="doi">डोगरी</option></select><div class="filters"><input id="health-question" placeholder="Type your health question" aria-label="Health question"><button class="pri" id="ask-health">Ask question</button><button id="ask-health-voice">Ask by voice</button><button id="stop-health-voice">Stop speaking</button></div>
-        <p id="health-voice-status" class="note" aria-live="polite">Ready to help.</p>
+      <section class="voice-tools voice-assistant-card">
+        <div class="voice-card-heading"><div><span class="voice-eyebrow">SAHAYAK AI</span><b>Ask a health question</b><p>Type your question or speak naturally. For example: “What should I know about fever?”</p></div><span class="voice-card-icon" aria-hidden="true">🎙</span></div>
+        <div class="voice-language-row"><label for="voice-language">Response language</label><select id="voice-language" aria-label="Choose voice language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option><option value="gu">ગુજરાતી</option><option value="ur">اردو</option><option value="kn">ಕನ್ನಡ</option><option value="or">ଓଡ଼ିଆ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="as">অসমীয়া</option><option value="ne">नेपाली</option><option value="kok">कोंकणी</option><option value="mai">मैथिली</option><option value="mni">মৈতৈলোন্</option><option value="sa">संस्कृत</option><option value="sat">सাঁওতালি</option><option value="sd">سنڌي</option><option value="ks">कॉशुर</option><option value="brx">बड़ो</option><option value="doi">डोगरी</option></select></div>
+        <div class="voice-question-row"><input id="health-question" placeholder="Type your health question here..." aria-label="Health question"><button class="pri" id="ask-health">Ask question <span aria-hidden="true">➜</span></button></div>
+        <div class="voice-actions-row"><button id="ask-health-voice"><span aria-hidden="true">🎤</span> Ask by voice</button><button id="stop-health-voice"><span aria-hidden="true">■</span> Stop speaking</button><span class="voice-action-hint">You can speak in your selected language</span></div>
+        <p id="health-voice-status" class="note voice-status" aria-live="polite"><span class="voice-status-dot"></span> Ready to help.</p>
       </section>
       <div id="health-answer"></div>`;
     $('#voice-language').value=voiceLanguage;
