@@ -1110,6 +1110,49 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
 }
 @media(prefers-reduced-motion:reduce){#main .voice-welcome,#main .voice-orb,#main .voice-orb-ring{animation:none!important}#main .voice-suggestion{transition:none!important}}
 
+
+/* Sahayak AI popup: centered animated welcome screen, separate from the Voice Assistant page. */
+.sahajjo-panel{width:min(470px,calc(100vw - 28px));height:min(690px,calc(100dvh - 110px));overflow:hidden;display:flex;flex-direction:column;padding:0;background:#071421;border:1px solid rgba(94,234,212,.22);border-radius:20px;box-shadow:0 22px 60px rgba(2,25,35,.42);isolation:isolate}
+.sahajjo-panel:after{display:none}
+.sahajjo-panel-head{height:64px;flex:0 0 64px;padding:10px 15px;border:0;border-radius:0;background:linear-gradient(110deg,#08796f,#0da99b 68%,#13b6a4);color:#fff}
+.sahajjo-panel-head b{color:#fff}
+.sahajjo-panel-head small{color:rgba(255,255,255,.78)}
+.sahajjo-panel .sahajjo-bot-avatar{width:40px;height:40px;background:#fff;border:2px solid rgba(255,255,255,.65);overflow:hidden}
+.sahajjo-panel-actions button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.sahajjo-panel #sahajjo-panel-body{flex:1;min-height:0;background:#071421;border-radius:0;overflow:hidden}
+.sahajjo-panel .sahajjo-layout{height:100%;min-height:0;background:#071421}
+.sahajjo-panel .sahajjo-history{display:none}
+.sahajjo-panel .sahajjo-workspace{background:transparent;color:#e6f4f3;border:0}
+.sahajjo-panel .sahajjo-top{display:none}
+.sahajjo-panel .sahajjo-messages{padding:18px 16px;min-height:0;background:radial-gradient(ellipse at 50% 24%,rgba(13,148,136,.13),transparent 54%);gap:12px}
+.sahajjo-panel .sahajjo-empty.sahajjo-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:390px;margin:auto;text-align:center;color:#e6f4f3;animation:sahajjo-welcome-in .65s ease both}
+.sahajjo-welcome-orb{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(145deg,#0cae9e,#08756e);box-shadow:0 0 0 9px rgba(20,184,166,.08),0 0 34px rgba(20,184,166,.23);animation:sahajjo-bot-float 3.4s ease-in-out infinite}
+.sahajjo-welcome-orb img{width:68px;height:68px;object-fit:contain;animation:sahajjo-bot-breathe 3s ease-in-out infinite}
+.sahajjo-welcome-kicker{margin-bottom:5px;color:#62d9ca;font-size:9px;font-weight:800;letter-spacing:.16em}
+.sahajjo-panel .sahajjo-welcome>b{color:#43d2c1;font-size:1.16rem}
+.sahajjo-panel .sahajjo-welcome>p{max-width:300px;margin:7px auto 16px;color:#a9bac7;font-size:.78rem;line-height:1.55}
+.sahajjo-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:365px}
+.sahajjo-suggestions button{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 10px;text-align:left;border:1px solid rgba(148,181,198,.12);border-radius:12px;background:linear-gradient(145deg,#172738,#122233);color:#e5eff5;font-size:.7rem;line-height:1.3;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.sahajjo-suggestions button span{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border:1px solid rgba(45,212,191,.25);border-radius:9px;background:rgba(20,184,166,.1);color:#54d6c7;font-size:1rem}
+.sahajjo-suggestions button:hover{transform:translateY(-2px);border-color:rgba(45,212,191,.5);background:#1b3546;box-shadow:0 7px 16px rgba(0,0,0,.2)}
+.sahajjo-private{margin-top:14px;color:#8295a5;font-size:.65rem}
+.sahajjo-panel .sahajjo-msg.user{background:#0d766d;color:#fff;border:1px solid rgba(94,234,212,.2)}
+.sahajjo-panel .sahajjo-msg.assistant{background:#132638;color:#e6f4f3;border:1px solid rgba(148,181,198,.14)}
+.sahajjo-panel .sahajjo-msg small{color:#93a7b5}
+.sahajjo-panel .sahajjo-compose{padding:10px 12px;background:#091a29;border-top:1px solid rgba(148,181,198,.13)}
+.sahajjo-panel .sahajjo-input-bar{padding:5px 7px;border:1px solid rgba(45,212,191,.55);border-radius:24px;background:#101f30;box-shadow:0 0 0 3px rgba(20,184,166,.06)}
+.sahajjo-panel .sahajjo-input-bar:focus-within{border-color:#5eead4;box-shadow:0 0 0 3px rgba(45,212,191,.14)}
+.sahajjo-panel .sahajjo-compose textarea{color:#f2f8fa!important}
+.sahajjo-panel .sahajjo-compose textarea::placeholder{color:#8fa4b3}
+.sahajjo-panel .sahajjo-input-action{background:#172d3d;color:#8fe8dc;border-radius:50%}
+.sahajjo-panel .sahajjo-input-action.send{background:#0d9b8e;color:#fff}
+.sahajjo-panel .sahajjo-disclaimer{padding:0 12px 9px;background:#091a29;color:#8295a5}
+@keyframes sahajjo-welcome-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sahajjo-bot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes sahajjo-bot-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+@media(max-width:520px){.sahajjo-panel{height:min(650px,calc(100dvh - 100px));border-radius:18px}.sahajjo-panel .sahajjo-messages{padding:14px 11px}.sahajjo-suggestions{gap:6px}.sahajjo-suggestions button{padding:7px;font-size:.66rem}.sahajjo-welcome-orb{width:68px;height:68px}.sahajjo-welcome-orb img{width:60px;height:60px}}
+@media(prefers-reduced-motion:reduce){.sahajjo-welcome-orb,.sahajjo-welcome-orb img,.sahajjo-panel .sahajjo-welcome{animation:none!important}.sahajjo-suggestions button{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -1501,8 +1544,21 @@ const V = {
   async sahajjo(target='#main',compact=false) {
     let conversations=[],activeId=null,sending=false,currentLanguage=me.preferred_language||'en',recognition=null;
     const options=langs.map(l=>'<option value="'+esc(l.code)+'" '+(l.code===currentLanguage?'selected':'')+'>'+lname(l)+'</option>').join('');
-    $(target).innerHTML=(compact?'':'<h2>Sahayak AI</h2>')+`<div class="sahajjo-layout"><aside class="sahajjo-history" ${compact?'hidden':''}><div class="sahajjo-history-head"><button class="pri" id="sahajjo-new">＋ New chat</button></div><input class="sahajjo-search" id="sahajjo-search" placeholder="Search conversations" aria-label="Search conversations"><div class="sahajjo-list" id="sahajjo-list">Loading…</div></aside><section class="sahajjo-workspace"><div class="sahajjo-top"><h3 id="sahajjo-title">New conversation</h3><select id="sahajjo-language" aria-label="Choose conversation language">${options}</select></div><div class="sahajjo-messages" id="sahajjo-messages"><div class="sahajjo-empty"><b>How can I help?</b><p>Ask a health question in your preferred language. You can type or use your microphone.</p></div></div><div class="sahajjo-compose"><div class="sahajjo-input-bar"><textarea id="sahajjo-input" maxlength="2000" placeholder="Message Sahayak AI…" aria-label="Message Sahayak AI"></textarea><button class="sahajjo-input-action" id="sahajjo-mic" type="button" aria-label="Start voice input" title="Voice input"><svg class="sahajjo-mic-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.8" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.5 21.2h7"></path></svg></button><button class="sahajjo-input-action send" id="sahajjo-send" type="button" aria-label="Send message" title="Send">➤</button></div></div><div class="sahajjo-disclaimer">For urgent symptoms such as trouble breathing, chest pain, unconsciousness or severe bleeding, seek emergency medical care immediately.</div></section></div>`;
+    $(target).innerHTML=(compact?'':'<h2>Sahayak AI</h2>')+`<div class="sahajjo-layout"><aside class="sahajjo-history" ${compact?'hidden':''}><div class="sahajjo-history-head"><button class="pri" id="sahajjo-new">＋ New chat</button></div><input class="sahajjo-search" id="sahajjo-search" placeholder="Search conversations" aria-label="Search conversations"><div class="sahajjo-list" id="sahajjo-list">Loading…</div></aside><section class="sahajjo-workspace"><div class="sahajjo-top"><h3 id="sahajjo-title">New conversation</h3><select id="sahajjo-language" aria-label="Choose conversation language">${options}</select></div><div class="sahajjo-messages" id="sahajjo-messages"><div class="sahajjo-empty sahajjo-welcome">
+          <div class="sahajjo-welcome-orb"><img src="/app/assets/sahayak-bot.png" alt="Sahayak AI"></div>
+          <span class="sahajjo-welcome-kicker">YOUR HEALTH COMPANION</span>
+          <b>Namaste! I’m Sahayak AI</b>
+          <p>Ask me about medicines, symptoms or your prescription.</p>
+          <div class="sahajjo-suggestions">
+            <button type="button" data-sahajjo-prompt="What should I do if I have a fever?"><span>♨</span>What to do for fever?</button>
+            <button type="button" data-sahajjo-prompt="When should I take my medicine?"><span>✚</span>When should I take my medicine?</button>
+            <button type="button" data-sahajjo-prompt="What can help relieve a headache?"><span>ϟ</span>Headache guidance</button>
+            <button type="button" data-sahajjo-prompt="What are important pregnancy care tips?"><span>♡</span>Pregnancy care tips</button>
+          </div>
+          <small class="sahajjo-private">◈ Private · Free · Works with voice</small>
+        </div></div><div class="sahajjo-compose"><div class="sahajjo-input-bar"><textarea id="sahajjo-input" maxlength="2000" placeholder="Message Sahayak AI…" aria-label="Message Sahayak AI"></textarea><button class="sahajjo-input-action" id="sahajjo-mic" type="button" aria-label="Start voice input" title="Voice input"><svg class="sahajjo-mic-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.8" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.5 21.2h7"></path></svg></button><button class="sahajjo-input-action send" id="sahajjo-send" type="button" aria-label="Send message" title="Send">➤</button></div></div><div class="sahajjo-disclaimer">For urgent symptoms such as trouble breathing, chest pain, unconsciousness or severe bleeding, seek emergency medical care immediately.</div></section></div>`;
     const el=id=>document.getElementById(id),box=el('sahajjo-messages');
+    box.querySelectorAll('[data-sahajjo-prompt]').forEach(button=>button.onclick=()=>{el('sahajjo-input').value=button.dataset.sahajjoPrompt||'';el('sahajjo-input').focus();});
     const draw=rows=>{if(!rows.length){box.innerHTML='<div class="sahajjo-empty"><b>How can I help?</b><p>Ask a health question in your preferred language.</p></div>';return;}box.innerHTML=rows.map((m,i)=>'<div class="sahajjo-msg '+(m.role==='user'?'user':'assistant')+'"><div class="sahajjo-msg-content">'+esc(m.content)+'</div>'+(m.role==='assistant'?'<div class="sahajjo-msg-tools"><button type="button" class="sahajjo-speak" data-speak="'+i+'" aria-label="Read this reply aloud" title="Read this reply aloud">◖))</button><small>'+new Date(m.created_at).toLocaleString()+'</small></div>':'<small>'+new Date(m.created_at).toLocaleString()+'</small>')+'</div>').join('');box.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>speak(rows[+b.dataset.speak].content,b));box.scrollTop=box.scrollHeight;};
     const list=async q=>{conversations=await api('/chat/conversations'+(q?'?q='+encodeURIComponent(q):''));el('sahajjo-list').innerHTML=conversations.length?conversations.map(c=>'<div class="sahajjo-chat-item '+(c.id===activeId?'active':'')+'"><button class="sahajjo-chat-open" data-open="'+c.id+'"><strong>'+esc(c.title)+'</strong><small>'+esc(c.last_message||'No messages yet')+'</small></button><details class="sahajjo-chat-menu"><summary aria-label="Conversation options" title="Conversation options">⋯</summary><div class="sahajjo-chat-menu-pop"><button type="button" data-rename="'+c.id+'">✎ Rename</button><button type="button" data-delete="'+c.id+'">⌫ Delete</button></div></details></div>').join(''):'<p class="note">No saved conversations yet.</p>';
       el('sahajjo-list').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(+b.dataset.open));
