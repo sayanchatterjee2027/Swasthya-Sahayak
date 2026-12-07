@@ -750,7 +750,7 @@ const V = {
       try{await api('/reminders',{method:'POST',json:body});toast('Reminder saved');render();}
       catch(x){toast(x.message,1);}
     };
-    $('#read-reminders').onclick=()=>{if(!rows.length){toast('No reminders to read');return;} rows.forEach(r=>speakReminder(r.medicine_name+', '+(r.dosage||'dose not specified')+', at '+r.reminder_time));};
+    $('#read-reminders').onclick=()=>{if(!rows.length){toast('No reminders to read');return;} speakReminder(rows.map(r=>r.medicine_name+', '+(r.dosage||'dose not specified')+', at '+r.reminder_time).join('. '));};
     $('#voice-query').onclick=async()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
       const rec=new SR();rec.lang=me.preferred_language==='bn'?'bn-IN':me.preferred_language==='hi'?'hi-IN':'en-IN';rec.onresult=e=>{const q=e.results[0][0].transcript;$('#voice-result').textContent='You said: '+q;const matched=rows.filter(r=>q.toLowerCase().includes(r.medicine_name.toLowerCase()));if(matched.length)matched.forEach(r=>speakReminder(r.medicine_name+', '+(r.dosage||'dose not specified')+', scheduled at '+r.reminder_time));else speakReminder('I could not match that medicine to your saved reminders. Please check your reminder list.');};rec.onerror=()=>toast('Could not hear the voice query. Try again.',1);rec.start();toast('Listening…');};
   },
