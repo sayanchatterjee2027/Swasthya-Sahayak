@@ -820,6 +820,29 @@ table{display:block;overflow-x:auto}
 #app .top-speak.is-speaking,.rx-read-btn button.is-speaking{background:#fff0f0!important;color:#b42335!important;border-color:#efb2bb!important;font-weight:700}
 [data-theme=dark] #app .top-speak.is-speaking,[data-theme=dark] .rx-read-btn button.is-speaking{background:#46232a!important;color:#ffb8c0!important;border-color:#8b3945!important}
 
+
+/* ChatGPT-style compact conversation rows and three-dot action menu */
+#main:has(.sahajjo-layout) .sahajjo-layout{grid-template-columns:250px minmax(0,1fr)!important}
+#main:has(.sahajjo-layout) .sahajjo-history{width:250px;min-width:0;max-width:250px;overflow:hidden}
+#main:has(.sahajjo-layout) .sahajjo-chat-item{display:flex;align-items:center;gap:4px;width:100%;min-width:0;padding:3px 4px;border:1px solid transparent;border-radius:10px;position:relative}
+#main:has(.sahajjo-layout) .sahajjo-chat-open{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;min-width:0;width:0;max-width:100%;padding:8px 7px;border:0;background:transparent;text-align:left;overflow:hidden}
+#main:has(.sahajjo-layout) .sahajjo-chat-open strong,#main:has(.sahajjo-layout) .sahajjo-chat-open small{display:block;width:100%;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu{position:relative;flex:0 0 30px;width:30px}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu>summary{list-style:none;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;cursor:pointer;color:var(--mute);font-size:21px;font-weight:700;line-height:1}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu>summary::-webkit-details-marker{display:none}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu[open]>summary,#main:has(.sahajjo-layout) .sahajjo-chat-menu>summary:hover{background:var(--bg);color:var(--ink)}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu-pop{position:absolute;right:0;top:30px;z-index:20;display:flex;flex-direction:column;min-width:125px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button{width:100%;padding:8px 10px;text-align:left;border:0;border-radius:6px;background:transparent;color:var(--ink);white-space:nowrap}
+#main:has(.sahajjo-layout) .sahajjo-chat-menu-pop button:hover{background:var(--bg)}
+#main:has(.sahajjo-layout) .sahajjo-search{display:block!important;width:100%;min-width:0;margin:10px 0}
+#main:has(.sahajjo-layout) .sahajjo-compose{display:block!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important;position:relative!important;z-index:3}
+#main:has(.sahajjo-layout) .sahajjo-compose textarea{display:block!important;visibility:visible!important;width:100%!important}
+#main:has(.sahajjo-layout) .sahajjo-messages{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}
+#main:has(.sahajjo-layout) .sahajjo-workspace{display:flex!important;flex-direction:column!important;min-height:0!important}
+#main:has(.sahajjo-layout) .sahajjo-disclaimer{flex:0 0 auto!important}
+@media(max-width:900px){#main:has(.sahajjo-layout) .sahajjo-layout{grid-template-columns:210px minmax(0,1fr)!important}#main:has(.sahajjo-layout) .sahajjo-history{width:210px;max-width:210px}}
+@media(max-width:650px){#main:has(.sahajjo-layout) .sahajjo-layout{display:flex!important;flex-direction:column!important}#main:has(.sahajjo-layout) .sahajjo-history{width:100%;max-width:none}#main:has(.sahajjo-layout) .sahajjo-workspace{width:100%}}
+
 </style>
 </head>
 <body>
@@ -1193,7 +1216,7 @@ const V = {
     $('#main').innerHTML=`<h2>Sahajjo AI</h2><p class="note">Your private health education chat. Conversations are saved to your account. Sahajjo does not diagnose or prescribe medicines.</p><div class="sahajjo-layout"><aside class="sahajjo-history"><div class="sahajjo-history-head"><button class="pri" id="sahajjo-new">＋ New chat</button></div><input class="sahajjo-search" id="sahajjo-search" placeholder="Search conversations" aria-label="Search conversations"><div class="sahajjo-list" id="sahajjo-list">Loading…</div></aside><section class="sahajjo-workspace"><div class="sahajjo-top"><h3 id="sahajjo-title">New conversation</h3><select id="sahajjo-language" aria-label="Conversation language">${options}</select></div><div class="sahajjo-messages" id="sahajjo-messages"><div class="sahajjo-empty"><b>How can I help?</b><p>Ask a health question in your preferred language. You can type or use your microphone.</p></div></div><div class="sahajjo-compose"><textarea id="sahajjo-input" maxlength="2000" placeholder="Message Sahajjo AI…"></textarea><div class="sahajjo-compose-row"><button id="sahajjo-mic" type="button">🎙 Voice input</button><button id="sahajjo-stop" type="button">Stop audio</button><span class="spacer"></span><button class="pri" id="sahajjo-send" type="button">Send</button></div></div><div class="sahajjo-disclaimer">For urgent symptoms such as trouble breathing, chest pain, unconsciousness or severe bleeding, seek emergency medical care immediately.</div></section></div>`;
     const el=id=>document.getElementById(id),box=el('sahajjo-messages');
     const draw=rows=>{if(!rows.length){box.innerHTML='<div class="sahajjo-empty"><b>How can I help?</b><p>Ask a health question in your preferred language.</p></div>';return;}box.innerHTML=rows.map(m=>'<div class="sahajjo-msg '+(m.role==='user'?'user':'assistant')+'">'+esc(m.content)+'<small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('');box.scrollTop=box.scrollHeight;};
-    const list=async q=>{conversations=await api('/chat/conversations'+(q?'?q='+encodeURIComponent(q):''));el('sahajjo-list').innerHTML=conversations.length?conversations.map(c=>'<div class="sahajjo-chat-item '+(c.id===activeId?'active':'')+'"><button class="sahajjo-chat-open" data-open="'+c.id+'"><strong>'+esc(c.title)+'</strong><small>'+esc(c.last_message||'No messages yet')+'</small></button><div class="sahajjo-chat-actions"><button data-rename="'+c.id+'" aria-label="Rename">✎</button><button data-delete="'+c.id+'" aria-label="Delete">×</button></div></div>').join(''):'<p class="note">No saved conversations yet.</p>';
+    const list=async q=>{conversations=await api('/chat/conversations'+(q?'?q='+encodeURIComponent(q):''));el('sahajjo-list').innerHTML=conversations.length?conversations.map(c=>'<div class="sahajjo-chat-item '+(c.id===activeId?'active':'')+'"><button class="sahajjo-chat-open" data-open="'+c.id+'"><strong>'+esc(c.title)+'</strong><small>'+esc(c.last_message||'No messages yet')+'</small></button><details class="sahajjo-chat-menu"><summary aria-label="Conversation options" title="Conversation options">⋯</summary><div class="sahajjo-chat-menu-pop"><button type="button" data-rename="'+c.id+'">✎ Rename</button><button type="button" data-delete="'+c.id+'">⌫ Delete</button></div></details></div>').join(''):'<p class="note">No saved conversations yet.</p>';
       el('sahajjo-list').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(+b.dataset.open));
       el('sahajjo-list').querySelectorAll('[data-rename]').forEach(b=>b.onclick=async()=>{const c=conversations.find(x=>x.id===+b.dataset.rename),t=prompt('Rename conversation',c?.title||'');if(!t||!t.trim())return;try{await api('/chat/conversations/'+b.dataset.rename,{method:'PATCH',json:{title:t.trim()}});await list(el('sahajjo-search').value);}catch(e){toast(e.message,1);}});
       el('sahajjo-list').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this conversation and its messages?'))return;try{await api('/chat/conversations/'+b.dataset.delete,{method:'DELETE'});if(activeId===+b.dataset.delete){activeId=null;el('sahajjo-title').textContent='New conversation';draw([]);}await list(el('sahajjo-search').value);}catch(e){toast(e.message,1);}});};
@@ -1206,6 +1229,7 @@ const V = {
     el('sahajjo-stop').onclick=()=>{stopVoiceOutput();if(recognition){try{recognition.abort();}catch(e){}recognition=null;}};
     el('sahajjo-mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Speech recognition is not supported in this browser.',1);return;}if(recognition){try{recognition.abort();}catch(e){}}recognition=new SR();recognition.lang=VOICE_LOCALES[currentLanguage]||'en-IN';recognition.continuous=false;recognition.interimResults=true;recognition.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;if(t)el('sahajjo-input').value=t;};recognition.onerror=e=>toast('Microphone: '+e.error,1);recognition.onend=()=>{recognition=null;};try{recognition.start();toast('Listening…');}catch(e){toast('Could not start the microphone.',1);}};
     await list('');
+    await fresh();
   },
 
   async prescriptions() {
