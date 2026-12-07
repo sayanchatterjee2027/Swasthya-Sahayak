@@ -824,7 +824,7 @@ const V = {
         <small>Days: ${r.days_of_week.map(d=>days[d]).join(', ')} · ${r.start_date}${r.end_date?' to '+r.end_date:''} · ${r.timezone_name}</small>
         <div class="reminder-actions"><button onclick="doseLog(${r.id},'taken','${r.reminder_time}')">Mark taken</button><button onclick="doseLog(${r.id},'skipped','${r.reminder_time}')">Mark skipped</button><button onclick="doseLog(${r.id},'missed','${r.reminder_time}')">Mark missed</button><button onclick="speakReminder(${JSON.stringify(r.medicine_name+' '+(r.dosage||'')+' at '+r.reminder_time).replace(/"/g,'&quot;')})">Read aloud</button><button class="del" onclick="deleteReminder(${r.id})">Delete</button></div>
       </article>`).join('') : '<p class="empty">No reminders saved. Add one using your prescription details.</p>'}</div>
-      <div class="voice-tools"><b>Voice guidance</b><p>Use your browser's speech support to hear your saved reminders.</p><button id="read-reminders" class="pri">Read all reminders aloud</button><button id="voice-query">Ask by voice</button><button id="enable-notifications">Enable browser notifications</button><p id="voice-result" class="note" aria-live="polite"></p></div>`;
+      <div class="reminder-notification-settings"><button id="enable-notifications">Enable browser notifications</button><span>Keep this page open to receive in-app reminder alerts.</span></div>`;
     $('#reminder-form').onsubmit = async e => {
       e.preventDefault(); const form = new FormData(e.target);
       const repeat=form.get('repeat');
@@ -839,11 +839,7 @@ const V = {
     $('#enable-notifications')?.addEventListener('click',async()=>{if(!('Notification'in window)){toast('Browser notifications are not supported',1);return;}const permission=await Notification.requestPermission();toast(permission==='granted'?'Browser notifications enabled':'Notification permission was not granted',permission!=='granted');});
     checkDueReminders();
     reminderPoller=setInterval(()=>{if(document.visibilityState==='visible'&&view==='reminders')checkDueReminders();},30000);
-    $('#read-reminders').onclick=()=>{if(!rows.length){toast('No reminders to read');return;} speakReminder(rows.map(r=>r.medicine_name+', '+(r.dosage||'dose not specified')+', at '+r.reminder_time).join('. '));};
-    $('#voice-query').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Speech recognition is not supported in this browser',1);return;}if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}}
-      stopVoiceOutput();const rec=new SR();window.activeVoiceRecognition=rec;let handled=false;rec.lang=voiceLocale();rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
-      rec.onresult=e=>{if(handled)return;const result=Array.from(e.results||[]).find(x=>x.isFinal);if(!result)return;handled=true;try{rec.stop();}catch(err){}const q=(result[0]?.transcript||'').trim();const output=$('#voice-result');if(!output)return;output.textContent='You said: '+q;speakVoiceAnswer(q,rows);};
-      rec.onerror=()=>{if(!handled)toast('Could not hear the voice query. Try again.',1);};rec.onend=()=>{if(window.activeVoiceRecognition===rec)window.activeVoiceRecognition=null;};try{rec.start();toast('Listening…');}catch(e){window.activeVoiceRecognition=null;toast('Voice recognition could not start. Try again.',1);}};
+
   },
   async emergency() {
     const e=await api('/reminders/emergency?patient_id='+pid);
