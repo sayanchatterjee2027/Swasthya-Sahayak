@@ -95,10 +95,12 @@ def read_document(document_id: int, db: Session = Depends(get_db), user: User = 
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File content is unavailable; please upload this document again")
     suffix = Path(doc.original_filename).suffix or ".bin"
     try:
-        with tempfile.NamedTemporaryFile(suffix=suffix) as temp_file:
-            temp_file.write(doc.file_data)
-            temp_file.flush()
-            text, method = _ai_call(ocr.read_text, Path(temp_file.name), doc.content_type)
+        # Windows does not allow reopening a NamedTemporaryFile while its handle is open.
+        # Write into a temporary directory so the file is closed before OCR reads it.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir) / f"document{suffix}"
+            temp_path.write_bytes(doc.file_data)
+            text, method = _ai_call(ocr.read_text, temp_path, doc.content_type)
     except ocr.OCRError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
     entities, used = _ai_call(nlp_engine.extract, text)
