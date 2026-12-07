@@ -1862,7 +1862,8 @@ const V = {
     
     el('sahajjo-mic').onclick=()=>{const button=el('sahajjo-mic'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(recognition){try{recognition.stop();}catch(e){}recognition=null;button.classList.remove('is-listening');button.setAttribute('aria-label','Start voice input');button.title='Voice input';return;}if(!SR){toast('Speech recognition is not supported in this browser.',1);return;}recognition=new SR();recognition.lang=VOICE_LOCALES[currentLanguage]||'en-IN';recognition.continuous=false;recognition.interimResults=true;recognition.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;if(t)el('sahajjo-input').value=t;};recognition.onerror=e=>{toast('Microphone: '+e.error,1);};recognition.onend=()=>{recognition=null;button.classList.remove('is-listening');button.setAttribute('aria-label','Start voice input');button.title='Voice input';};try{recognition.start();button.classList.add('is-listening');button.setAttribute('aria-label','Stop voice input');button.title='Stop voice input';toast('Listening…');}catch(e){recognition=null;toast('Could not start the microphone.',1);}};
     await list('');
-    await fresh();
+    if(conversations.length) await open(conversations[0].id);
+    else await fresh();
   },
 
   async prescriptions() {
