@@ -598,6 +598,40 @@ function voiceLocale(){return VOICE_LOCALES[me?.preferred_language]||'en-IN';}
 let activeSpeech=null;
 function stopVoiceOutput(){if('speechSynthesis' in window)window.speechSynthesis.cancel();activeSpeech=null;}
 function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}stopVoiceOutput();const u=new SpeechSynthesisUtterance(text);activeSpeech=u;u.lang=voiceLocale();u.rate=0.95;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;};u.onerror=()=>{if(activeSpeech===u)activeSpeech=null;};window.speechSynthesis.speak(u);}
+function answerMedicationQuestion(question,reminders){
+  const q=question.toLocaleLowerCase();
+  const named=reminders.filter(r=>q.includes(String(r.medicine_name||'').toLocaleLowerCase()));
+  const selected=named.length?named:reminders;
+  if(!selected.length)return "You do not have any saved medication reminders yet. Please add the schedule from your prescription.";
+  const asksList=/(what medicines|which medicines|list medicines|my medicines|all medicines)/i.test(q);
+  const asksTime=/(when|what time|timing|schedule|how often|which time)/i.test(q);
+  const asksDose=/(how much|what dose|dosage|dose|quantity)/i.test(q);
+  const asksInstruction=/(how should|how do i take|instruction|before food|after food|with food)/i.test(q);
+  const describe=r=>{
+    const parts=[r.medicine_name];
+    if(asksDose){parts.push(r.dosage?'prescribed dose '+r.dosage:'no dose is saved');}
+    else if(asksInstruction){parts.push(r.instructions||'no extra instructions are saved');}
+    else if(asksTime){parts.push('scheduled at '+r.reminder_time);}
+    else {parts.push(r.dosage||'dose not specified','scheduled at '+r.reminder_time);if(r.instructions)parts.push(r.instructions);}
+    return parts.join(', ');
+  };
+  if(asksList)return "Your saved reminders are: "+selected.map(describe).join('. ')+".";
+  if(named.length)return describe(named[0])+". Please follow the prescription from your healthcare professional.";
+  if(selected.length===1)return describe(selected[0])+". Please follow the prescription from your healthcare professional.";
+  if(asksTime||asksDose||asksInstruction)return "I found more than one saved medicine. Please say the medicine name so I can give you the correct saved details.";
+  return "I can answer questions about your saved medicine names, prescribed doses and reminder times. Please ask, for example, when to take a medicine, and say its name.";
+}
+async function speakVoiceAnswer(question,reminders){
+  const output=$('#voice-result');
+  let answer=answerMedicationQuestion(question,reminders);
+  const lang=me?.preferred_language||'en';
+  if(lang!=='en'){
+    try{const translated=await api('/ai/translate',{method:'POST',json:{text:answer,target_language:lang}});if(translated?.translation)answer=translated.translation;}
+    catch(e){/* keep the grounded English answer if translation is unavailable */}
+  }
+  if(output)output.textContent='You said: '+question+' — '+answer;
+  speakReminder(answer);
+}
 let reminderPoller=null;
 async function checkDueReminders(){
  try{const due=await api('/reminders/due?patient_id='+pid);for(const item of due){const label=item.medicine_name+(item.dosage?' · '+item.dosage:'');if(item.status==='due'){toast('Medication reminder: '+label);if('Notification'in window&&Notification.permission==='granted')new Notification('Medication reminder',{body:label+' — follow your prescribed schedule.'});}else if(item.status==='missed'){toast('Dose marked missed: '+label,1);if('Notification'in window&&Notification.permission==='granted')new Notification('Missed dose recorded',{body:label+'. Please check your medication log.'});if(item.caregiver_alert_enabled)toast(item.caregiver_alert_sent?'Caregiver SMS sent.':'Caregiver SMS not sent — check Twilio setup.',!item.caregiver_alert_sent);}}}catch(e){/* polling is best-effort; never block the dashboard */}
@@ -765,7 +799,7 @@ const V = {
     $('#read-reminders').onclick=()=>{if(!rows.length){toast('No reminders to read');return;} speakReminder(rows.map(r=>r.medicine_name+', '+(r.dosage||'dose not specified')+', at '+r.reminder_time).join('. '));};
     $('#voice-query').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Speech recognition is not supported in this browser',1);return;}if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}}
       stopVoiceOutput();const rec=new SR();window.activeVoiceRecognition=rec;let handled=false;rec.lang=voiceLocale();rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
-      rec.onresult=e=>{if(handled)return;const result=Array.from(e.results||[]).find(x=>x.isFinal);if(!result)return;handled=true;try{rec.stop();}catch(err){}const q=(result[0]?.transcript||'').trim();const output=$('#voice-result');if(!output)return;output.textContent='You said: '+q;const normalized=q.toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').trim();const matched=rows.filter(r=>normalized.includes(String(r.medicine_name||'').toLocaleLowerCase()));if(matched.length){speakReminder(matched.map(r=>r.medicine_name+', '+(r.dosage||'dose not specified')+', scheduled at '+r.reminder_time).join('. '));}else{const reply='I could not match that to a saved medicine. Please try saying the medicine name.';output.textContent+=' — '+reply;speakReminder(reply);}};
+      rec.onresult=e=>{if(handled)return;const result=Array.from(e.results||[]).find(x=>x.isFinal);if(!result)return;handled=true;try{rec.stop();}catch(err){}const q=(result[0]?.transcript||'').trim();const output=$('#voice-result');if(!output)return;output.textContent='You said: '+q;speakVoiceAnswer(q,rows);};
       rec.onerror=()=>{if(!handled)toast('Could not hear the voice query. Try again.',1);};rec.onend=()=>{if(window.activeVoiceRecognition===rec)window.activeVoiceRecognition=null;};try{rec.start();toast('Listening…');}catch(e){window.activeVoiceRecognition=null;toast('Voice recognition could not start. Try again.',1);}};
   },
   async emergency() {
