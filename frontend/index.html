@@ -263,6 +263,15 @@ table{display:block;overflow-x:auto}
  #nav button[data-v="timeline"]{margin:2px 0 2px 5px;padding:9px 13px;border-top:0;border-left:1px solid var(--line);border-radius:999px}
 }
 
+/* Keep the My profile person icon visible in the sidebar and mobile menu. */
+#app .app-sidebar #nav button[data-v="profile"]{display:flex;align-items:center;gap:11px}
+#app .app-sidebar #nav button[data-v="profile"] svg{display:block!important;visibility:visible!important;opacity:1!important;flex:0 0 18px;width:18px;height:18px;stroke:currentColor;color:inherit}
+#app .app-sidebar #nav button[data-v="profile"] span{display:inline-flex;align-items:center}
+@media(max-width:800px){
+ #app .app-sidebar #nav button[data-v="profile"]{gap:9px}
+ #app .app-sidebar #nav button[data-v="profile"] svg{flex-basis:18px;width:18px;height:18px}
+}
+
 /* Patient profile: grouped information cards with per-field inline editing */
 .profile-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:20px}
 .profile-heading h2{margin:3px 0 4px!important;font-size:1.8rem!important}
