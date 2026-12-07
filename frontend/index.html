@@ -1332,6 +1332,30 @@ body.sahajjo-popup-open #main:has(.sahajjo-layout){visibility:hidden!important}
   #sahajjo-widget #sahajjo-panel .sahajjo-panel-actions>button{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important}
 }
 
+
+/* Compact minimize and close controls. */
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-head{padding-right:82px!important}
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-actions{
+  grid-template-columns:28px 28px!important;
+  grid-template-rows:28px!important;
+  gap:6px!important;
+  width:62px!important;
+  height:28px!important;
+  right:12px!important;
+}
+#sahajjo-widget #sahajjo-panel .sahajjo-panel-actions>button{
+  width:28px!important;min-width:28px!important;max-width:28px!important;
+  height:28px!important;min-height:28px!important;max-height:28px!important;
+}
+#sahajjo-widget #sahajjo-panel #sahajjo-panel-min:before{width:12px!important;height:2px!important}
+#sahajjo-widget #sahajjo-panel #sahajjo-panel-close:before,
+#sahajjo-widget #sahajjo-panel #sahajjo-panel-close:after{width:13px!important;height:2px!important}
+@media(max-width:520px){
+ #sahajjo-widget #sahajjo-panel .sahajjo-panel-head{padding-right:78px!important}
+ #sahajjo-widget #sahajjo-panel .sahajjo-panel-actions{right:10px!important;grid-template-columns:26px 26px!important;grid-template-rows:26px!important;width:58px!important;height:26px!important}
+ #sahajjo-widget #sahajjo-panel .sahajjo-panel-actions>button{width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;max-height:26px!important}
+}
+
 </style>
 </head>
 <body>
