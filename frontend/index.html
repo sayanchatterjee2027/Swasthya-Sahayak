@@ -940,15 +940,11 @@ table{display:block;overflow-x:auto}
 #sahajjo-panel-min:before{content:'—';font-size:22px;line-height:1}
 #sahajjo-panel-close:before{content:'×';font-size:24px;line-height:1}
 .sahajjo-bot-avatar,.sahajjo-launcher{position:relative}
-.sahajjo-bot-avatar svg{width:25px;height:25px;display:block}
+.sahayak-bot-image{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.sahajjo-bot-avatar{overflow:hidden;background:#fff}.sahajjo-launcher{overflow:hidden;background:#fff!important;padding:0}.sahajjo-launcher .launcher-image{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .sahajjo-launcher{font-size:0;display:grid;place-items:center;transition:transform .18s,box-shadow .18s}
 .sahajjo-launcher:hover{transform:scale(1.06);box-shadow:0 10px 30px #123b465e}
-.sahajjo-launcher:before{content:'';width:29px;height:24px;border:2px solid currentColor;border-radius:9px;position:absolute;top:17px;left:15px;background:transparent}
-.sahajjo-launcher:after{content:'';position:absolute;left:21px;top:38px;width:7px;height:7px;border-left:2px solid currentColor;transform:skew(-25deg)}
-.sahajjo-launcher{color:#fff}
+.sahajjo-launcher{color:transparent}
 .sahajjo-bot-avatar{font-size:0!important}
-.sahajjo-bot-avatar:before{content:'';width:21px;height:17px;border:2px solid var(--teal);border-radius:6px;position:absolute;top:8px;left:7px}
-.sahajjo-bot-avatar:after{content:'••';white-space:pre;letter-spacing:2px;font-size:10px;font-weight:900;color:var(--teal);position:absolute;top:11px;left:11px}
 #main:has(.sahajjo-layout) .sahajjo-history{display:flex!important}
 @media(prefers-reduced-motion:reduce){.sahajjo-panel,.sahajjo-launcher,.sahajjo-panel-actions button{transition:none!important}}
 </style>
@@ -983,9 +979,9 @@ table{display:block;overflow-x:auto}
   </div>
 </div>
 <div id="sahajjo-widget" class="sahajjo-widget" hidden>
-  <button id="sahajjo-launcher" class="sahajjo-launcher" type="button" aria-label="Open Sahayak AI" title="Chat with Sahayak">✦</button>
+  <button id="sahajjo-launcher" class="sahajjo-launcher" type="button" aria-label="Open Sahayak AI" title="Chat with Sahayak"><img class="sahayak-bot-image launcher-image" src="data:image/webp;base64,UklGRjACAABXRUJQVlA4ICQCAADwGACdASoAAQABPqlQo08mJCKiIRIIWMAVCWlu4XNBD7YbOZ1Eu8p1lWRAALKqrGI9N7e4m2/vu76Yc9uiAWCPMvF6UJpEni3+MTDJEt1qNot1XpVzEQzMvIlqmDlC4Wx0lkL3VLqeaFFubEvF6aXWOGZPTzLxeVp0lnaKvQhhLSSehNNLqeZhu9nb6nmXi9NLqeZeL00up5l4vTS6nmXi9NLqeZeL00up5l4vTS6nmXi9NLqeZeL00up5l4vTS6nmXi9NLqeZeL00up5l4toAAP7sW/oZLaSkZeO50Kimm07F7+UYRauP1v3vOXwscut4ZsSu0aaDhb8dlWNI5lqU6B1oz/xgRbJV+xbg8nJ/xqBd7SO1GuOW5eXTWSNLATf3RekWw3/jdlyN1F8Hhz5VaPzMqfPUn+smEH4raYetcvzu2diXckyIclnpz/Fd42HrE5yinXFhKPYG+TNzAl5UM2bIbjVEsu1D9wJ6MoXPPNmEggdIvP+MvQ9OlL46f4V35tGX5S7hSmGfo1wQ7rauuKykKKj6hp+h7Nbj+TeqnL9VYqvMTSVn6XDWxCAYxKdmdcgVJ60dkzBkhQsmfmTnIHqu+qo+KZyJ7GJSw9mFBDuWwl4F4hTJ8rX7iCmezjCGKLm3xkX5xcNS3gcd+xXt2eBPoHghXXPj0clbD99P0M8BAMRlm4QHICh027+RPqlry25dcY1/ocQkIAAAAAAAAAAAAA==" alt=""></button>
   <section id="sahajjo-panel" class="sahajjo-panel" aria-label="Sahayak AI chat" hidden>
-    <header class="sahajjo-panel-head"><span class="sahajjo-bot-avatar">✦</span><span><b>Sahayak AI</b><small>Health support assistant</small></span><div class="sahajjo-panel-actions"><button id="sahajjo-panel-min" type="button" aria-label="Minimize chat" title="Minimize">−</button><button id="sahajjo-panel-close" type="button" aria-label="Close chat" title="Close">×</button></div></header>
+    <header class="sahajjo-panel-head"><span class="sahajjo-bot-avatar"><img class="sahayak-bot-image" src="data:image/webp;base64,UklGRjACAABXRUJQVlA4ICQCAADwGACdASoAAQABPqlQo08mJCKiIRIIWMAVCWlu4XNBD7YbOZ1Eu8p1lWRAALKqrGI9N7e4m2/vu76Yc9uiAWCPMvF6UJpEni3+MTDJEt1qNot1XpVzEQzMvIlqmDlC4Wx0lkL3VLqeaFFubEvF6aXWOGZPTzLxeVp0lnaKvQhhLSSehNNLqeZhu9nb6nmXi9NLqeZeL00up5l4vTS6nmXi9NLqeZeL00up5l4vTS6nmXi9NLqeZeL00up5l4vTS6nmXi9NLqeZeL00up5l4toAAP7sW/oZLaSkZeO50Kimm07F7+UYRauP1v3vOXwscut4ZsSu0aaDhb8dlWNI5lqU6B1oz/xgRbJV+xbg8nJ/xqBd7SO1GuOW5eXTWSNLATf3RekWw3/jdlyN1F8Hhz5VaPzMqfPUn+smEH4raYetcvzu2diXckyIclnpz/Fd42HrE5yinXFhKPYG+TNzAl5UM2bIbjVEsu1D9wJ6MoXPPNmEggdIvP+MvQ9OlL46f4V35tGX5S7hSmGfo1wQ7rauuKykKKj6hp+h7Nbj+TeqnL9VYqvMTSVn6XDWxCAYxKdmdcgVJ60dkzBkhQsmfmTnIHqu+qo+KZyJ7GJSw9mFBDuWwl4F4hTJ8rX7iCmezjCGKLm3xkX5xcNS3gcd+xXt2eBPoHghXXPj0clbD99P0M8BAMRlm4QHICh027+RPqlry25dcY1/ocQkIAAAAAAAAAAAAA==" alt=""></span><span><b>Sahayak AI</b><small>Health support assistant</small></span><div class="sahajjo-panel-actions"><button id="sahajjo-panel-min" type="button" aria-label="Minimize chat" title="Minimize">−</button><button id="sahajjo-panel-close" type="button" aria-label="Close chat" title="Close">×</button></div></header>
     <div id="sahajjo-panel-body"></div>
   </section>
 </div>
