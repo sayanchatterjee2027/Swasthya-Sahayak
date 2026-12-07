@@ -96,6 +96,65 @@ def test_extract_finds_doctor_date_and_diagnosis(client):
     assert any(l.startswith("Ambulox") and "twice a day" in l for l in f["items"].split("\n"))
 
 
+
+def test_full_prescription_recognition_keeps_every_section(client):
+    h = _patient(client, phone="9876543220")
+    prescription = (
+        "CITY CARE HOSPITAL\\nDr. Rina Sen, MBBS\\nPatient Name: Asha Das  Age: 38  Sex: Female\\n"
+        "Date: 17/07/2026\\nDiagnosis: Viral fever\\n"
+        "Rx\\nTab Paracetamol 500 mg TDS after food for 3 days\\n"
+        "CBC and CRP\\nHb 10.5 g/dL\\nBP 120/80 mmHg\\n"
+        "Allergy: Penicillin\\nAdvice: Drink plenty of water\\n"
+        "Precaution: Avoid oily food\\nReview after 5 days\\nRefer to Medicine OPD"
+    )
+    extracted = client.post(f"{API}/ai/extract", json={"text": prescription}, headers=h)
+    assert extracted.status_code == 200, extracted.text
+    form = extracted.json()["form"]
+    assert form["doctor_name"] == "Rina Sen"
+    assert form["hospital_name"] == "CITY CARE HOSPITAL"
+    assert form["prescribed_date"] == "2026-07-17"
+    assert "Paracetamol" in form["items"]
+    assert "CBC and CRP" in form["notes"] and "Hb 10.5 g/dL" in form["notes"]
+    assert "Penicillin" in form["notes"] and "Refer to Medicine OPD" in form["notes"]
+    entities = extracted.json()["entities"]
+    assert entities["tests"] and entities["test_results"] and entities["vitals"]
+    assert entities["allergies"] and entities["precautions"] and entities["referrals"]
+
+    saved = client.post(f"{API}/prescriptions", headers=h, json={
+        "doctor_name": form["doctor_name"], "hospital_name": form["hospital_name"],
+        "diagnosis": form["diagnosis"], "prescribed_date": form["prescribed_date"],
+        "notes": form["notes"], "items": [{
+            "medicine_name": "Paracetamol", "dosage": "500 mg",
+            "frequency": "three times a day", "duration_days": 3, "timing": "after food"
+        }]
+    })
+    assert saved.status_code == 201, saved.text
+    explained = client.post(f"{API}/ai/prescriptions/{saved.json()['id']}/explain", headers=h)
+    assert explained.status_code == 200, explained.text
+    result = explained.json()
+    assert result["tests"] and result["test_results"] and result["vitals"]
+    assert result["allergies"] and result["precautions"] and result["referrals"]
+
+
+def test_document_read_returns_full_prescription_fields(client, monkeypatch):
+    h = _patient(client, phone="9876543221")
+    prescription = (
+        "Dr. Rina Sen\\nPatient Name: Asha Das\\nDate: 17/07/2026\\n"
+        "Tab Paracetamol 500 mg BD\\nCBC\\nHb 10.5 g/dL\\n"
+        "Advice: Drink water\\nReview after 1 week"
+    )
+    monkeypatch.setattr("app.routers.ai.ocr.read_text", lambda *args: (prescription, "test-ocr"))
+    doc = client.post(f"{API}/documents", headers=h,
+                      files={"file": ("rx.png", PNG, "image/png")}).json()
+    response = client.post(f"{API}/ai/documents/{doc['id']}/read", headers=h)
+    assert response.status_code == 200, response.text
+    form = response.json()["form"]
+    assert form["doctor_name"] == "Rina Sen"
+    assert "Paracetamol" in form["items"]
+    assert form["notes"] == prescription
+    assert "CBC" in form["tests"] or "CBC" in form["notes"]
+    assert "Hb 10.5 g/dL" in form["notes"]
+
 def test_read_photo_without_ai_gives_a_clear_answer(client):
     h = _patient(client)
     doc = client.post(f"{API}/documents", headers=h, files={"file": ("rx.png", PNG, "image/png")}).json()
