@@ -1526,6 +1526,29 @@ details[open]>summary{color:var(--accent)}
  #app .sidebar-actions{width:100%;min-width:0;box-sizing:border-box}
  #app .sidebar-actions a,#app .sidebar-actions button{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
 }
+
+/* Consistent animation for every Add New / upload / publish accordion */
+@keyframes ss-add-panel-open{from{opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:translateY(0);clip-path:inset(0 0 0 0)}}
+@keyframes ss-add-field-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+#main details.add{overflow:hidden;transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease}
+#main details.add>summary{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;list-style:none;transition:color .2s ease,background-color .2s ease,padding .2s ease}
+#main details.add>summary::-webkit-details-marker{display:none}
+#main details.add>summary::after{content:"+";display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:var(--tint);color:var(--accent);font-size:1.25rem;font-weight:500;transition:transform .24s ease,background-color .2s ease,color .2s ease}
+#main details.add[open]>summary::after{content:"−";transform:rotate(180deg);background:var(--accent);color:#fff}
+#main details.add[open]{border-color:color-mix(in srgb,var(--teal2) 42%,var(--line));box-shadow:0 8px 24px rgba(15,43,46,.07)}
+#main details.add>form{animation:ss-add-panel-open .34s cubic-bezier(.2,.7,.25,1) both;transform-origin:top center}
+#main details.add>form>*{animation:ss-add-field-enter .28s ease both}
+#main details.add>form>*:nth-child(1){animation-delay:.025s}
+#main details.add>form>*:nth-child(2){animation-delay:.05s}
+#main details.add>form>*:nth-child(3){animation-delay:.075s}
+#main details.add>form>*:nth-child(4){animation-delay:.1s}
+#main details.add>form>*:nth-child(5){animation-delay:.125s}
+#main details.add>form>*:nth-child(n+6){animation-delay:.15s}
+#main details.add>summary:focus-visible{outline:2px solid var(--teal2);outline-offset:-3px;border-radius:10px}
+@media(prefers-reduced-motion:reduce){
+ #main details.add,#main details.add>summary,#main details.add>summary::after,
+ #main details.add>form,#main details.add>form>*{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
