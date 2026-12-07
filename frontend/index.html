@@ -2294,16 +2294,18 @@ const V = {
         const meds=(data.medicines||[]).map(m=>'<p>'+esc(m.how_to_take||m.instructions||m.medicine_name||'Medicine details are unclear. Please confirm them with your doctor or pharmacist.')+'</p>').join('');
         const patient=[data.patient_name,data.patient_age,data.patient_gender].filter(Boolean).join(' · ');
         const clinician=[data.doctor_name,data.doctor_qualification,data.hospital_name].filter(Boolean).join(' · ');
-        const meta=(label,value)=>value?'<p class="rx-simple-meta"><strong>'+label+':</strong> '+esc(value)+'</p>':'';
+        const labels=data.section_labels||{};
+        const label=(key,fallback)=>labels[key]||fallback;
+        const meta=(key,value,fallback)=>value?'<p class="rx-simple-meta"><strong>'+label(key,fallback)+':</strong> '+esc(value)+'</p>':'';
         const allSections=['medicine_lines','tests','test_results','vitals','allergies','advice','precautions','follow_up_details','referrals','other_details','details'].map(key=>section(key,data[key])).join('');
-        $('#rx-translated').innerHTML='<article class="rx-simple-explanation"><h3>Complete prescription in simple words</h3>'+
-          meta('Patient',patient)+meta('Doctor / hospital',clinician)+meta('Date',data.prescribed_date)+
+        $('#rx-translated').innerHTML='<article class="rx-simple-explanation"><h3>'+esc(label('explanation_heading','Complete prescription in simple words'))+'</h3>'+
+          meta('patient_label',patient,'Patient')+meta('doctor_label',clinician,'Doctor / hospital')+meta('date_label',data.prescribed_date,'Date')+
           (data.overview?'<p class="rx-simple-summary">'+esc(data.overview)+'</p>':'')+
           (data.summary?'<p class="rx-simple-summary">'+esc(data.summary)+'</p>':'')+
-          (data.diagnosis?.length?'<p><strong>What the doctor has written:</strong> '+esc(data.diagnosis.join(', '))+'</p>':'')+
-          (meds?'<section class="rx-simple-section"><h4>Medicines and how to take them</h4>'+meds+'</section>':'')+
-          (data.instructions?.length?'<section class="rx-simple-section"><h4>Care instructions</h4>'+data.instructions.map(x=>'<p>'+esc(x.text||x)+'</p>').join('')+'</section>':'')+
-          allSections+(data.follow_up?'<section class="rx-simple-section"><h4>Follow-up</h4><p>'+esc(data.follow_up)+'</p></section>':'')+
+          (data.diagnosis?.length?'<p><strong>'+esc(label('diagnosis_label','What the doctor has written'))+':</strong> '+esc(data.diagnosis.join(', '))+'</p>':'')+
+          (meds?'<section class="rx-simple-section"><h4>'+esc(label('medicines_heading','Medicines and how to take them'))+'</h4>'+meds+'</section>':'')+
+          (data.instructions?.length?'<section class="rx-simple-section"><h4>'+esc(label('instructions_heading','Care instructions'))+'</h4>'+data.instructions.map(x=>'<p>'+esc(x.text||x)+'</p>').join('')+'</section>':'')+
+          allSections+(data.follow_up?'<section class="rx-simple-section"><h4>'+esc(label('follow_up_heading','Follow-up'))+'</h4><p>'+esc(data.follow_up)+'</p></section>':'')+
           (data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'')+
           '<p class="rx-simple-disclaimer">'+esc(data.disclaimer||'This is a simple explanation of the prescription, not a replacement for the original. Confirm unclear writing or instructions with your doctor or pharmacist.')+'</p></article>';
       }catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the complete simple explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
