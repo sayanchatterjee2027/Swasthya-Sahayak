@@ -2285,7 +2285,7 @@ const V = {
         const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});
         currentExplanation=data;
         const sectionLabels=data.section_labels||{};
-        const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').replace(/^\\s*\\d+\\s*[.)]\\s*/, '').trim()).filter(Boolean):[];
+        const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').replace(/^\\s*\\d+\\s*\\\\?[.)]\\s*/, '').trim()).filter(Boolean):[];
         const section=(key,values)=>{
           const entries=lines(values);if(!entries.length)return '';
           const heading=sectionLabels[key]||({medicine_lines:'Original medicine directions',tests:'Tests and investigations',test_results:'Test results',vitals:'Vital signs',allergies:'Allergies',advice:"Doctor's advice",precautions:'Precautions and warnings',follow_up_details:'Follow-up instructions',referrals:'Referrals',other_details:'Other prescription details',details:'Other prescription details'}[key]||key);
