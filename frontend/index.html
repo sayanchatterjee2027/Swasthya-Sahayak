@@ -492,6 +492,11 @@ table{display:block;overflow-x:auto}
 }
 
 
+/* Sahayak AI appears at the bottom of the navigation with its bot logo. */
+#app .app-sidebar #nav .nav-sahayak-logo{display:block;flex:0 0 22px;width:22px;height:22px;object-fit:contain}
+#app .app-sidebar #nav button[data-v="sahajjo"]{margin-top:8px}
+#app .app-sidebar #nav button[data-v="sahajjo"] span{font-weight:650}
+
 /* Sidebar layout and action placement inspired by the supplied reference */
 #app{grid-template-columns:258px minmax(0,1fr);background:var(--bg)}
 #app .app-sidebar{position:sticky;top:0;height:100vh;min-height:560px;display:flex;flex-direction:column;overflow:hidden;padding:18px 10px 14px;background:linear-gradient(165deg,#075b60 0%,#073c60 56%,#25245f 100%);border:0;color:#fff}
@@ -1130,9 +1135,9 @@ async function boot() {
   const rec = [['prescriptions','Prescriptions'],['reminders','Medication reminders'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information']];
   const voice = ['voice','Voice assistant'];
   const timeline = ['timeline','Timeline'];
-  const N = me.role === 'patient' ? [['sahajjo','Sahayak AI'], ['profile','My profile'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
-    : me.role === 'healthcare_worker' ? [['sahajjo','Sahayak AI'], ['patients','My patients'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
-    : [['sahajjo','Sahayak AI'], ['stats','Overview'], ['users','Users'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline];
+  const N = me.role === 'patient' ? [['profile','My profile'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['patients','My patients'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
+    : [['stats','Overview'], ['users','Users'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   widget.hidden=false;
   let sahajjoInitialized=false;
@@ -1141,7 +1146,7 @@ async function boot() {
   launcher.onclick=()=>panel.hidden?openSahayak():hideSahayak();
   document.getElementById('sahajjo-panel-min').onclick=hideSahayak;
   document.getElementById('sahajjo-panel-close').onclick=hideSahayak;
-  $('#nav').innerHTML = N.map(n => `<button data-v="${n[0]}" title="${n[1]}">${ico(NAVI[n[0]])}<span>${n[1]}</span></button>`).join('');
+  $('#nav').innerHTML = N.map(n => `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`).join('');
   document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
   pid = me.role === 'patient' ? me.id : null;
   await loadPats(); go(N[0][0]);
