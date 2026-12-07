@@ -1746,6 +1746,24 @@ details[open]>summary{color:var(--accent)}
 /* Keep complete prescription notes readable in the explanation and included in Listen */
 .rx-prescription-detail p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 
+
+/* Keep the Sahayak AI composer to one visible input box. */
+#main:has(.sahajjo-layout) .sahajjo-input-bar{
+  border:1px solid #55c4b4;
+  border-radius:18px;
+  padding:5px 8px;
+  background:#fff;
+  box-shadow:0 0 0 3px rgba(85,196,180,.12);
+}
+#main:has(.sahajjo-layout) .sahajjo-input-bar textarea,
+#main:has(.sahajjo-layout) .sahajjo-input-bar textarea:focus{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  outline:none!important;
+  padding:9px 7px;
+}
 </style>
 </head>
 <body>
