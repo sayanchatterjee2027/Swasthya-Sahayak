@@ -140,6 +140,9 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
         scheduled_utc = scheduled_local.astimezone(now_utc.tzinfo)
         if local_now < scheduled_local:
             continue
+        last_notified = row.last_notified_for
+        if last_notified is not None and last_notified.tzinfo is None:
+            last_notified = last_notified.replace(tzinfo=now_utc.tzinfo)
         existing = db.query(MedicationReminderLog).filter(
             MedicationReminderLog.reminder_id == row.id,
             MedicationReminderLog.scheduled_for == scheduled_utc
@@ -154,7 +157,7 @@ def due_reminders(patient_id: Optional[int] = None, db: Session = Depends(get_db
                 note="Automatically marked missed after a 60-minute grace period. Review and correct this record if needed.",
                 recorded_by_id=None
             ))
-            if row.last_notified_for != scheduled_utc:
+            if last_notified != scheduled_utc:
                 row.last_notified_for = scheduled_utc
                 results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
                                 "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
