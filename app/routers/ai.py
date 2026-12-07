@@ -137,9 +137,17 @@ def _rx_entities(rx: Prescription, document_text: Optional[str] = None) -> dict:
     full_text = "\\n".join(x for x in (document_text, rx.notes) if x)
     # Keep the original prescription wording available so tests, advice, precautions,
     # review instructions and other legible notes are not reduced to medicine fields.
+    metadata = nlp_engine.rule_entities(full_text)
     sections = nlp_engine._split_other_sections(full_text, meds)
     return {
-        "diagnosis": rx.diagnosis, "diseases": nlp_engine.find_diseases(rx.diagnosis or ""),
+        "diagnosis": rx.diagnosis or metadata.get("diagnosis"),
+        "diseases": nlp_engine.find_diseases(rx.diagnosis or metadata.get("diagnosis") or ""),
+        "doctor_name": rx.doctor_name or metadata.get("doctor_name"),
+        "doctor_qualification": metadata.get("doctor_qualification"),
+        "hospital_name": rx.hospital_name or metadata.get("hospital_name"),
+        "patient_name": metadata.get("patient_name"), "patient_age": metadata.get("patient_age"),
+        "patient_gender": metadata.get("patient_gender"),
+        "prescribed_date": rx.prescribed_date or metadata.get("prescribed_date"),
         "medicines": meds, "instructions": nlp_engine.extract_instructions(full_text),
         **sections, "details": [],
     }
