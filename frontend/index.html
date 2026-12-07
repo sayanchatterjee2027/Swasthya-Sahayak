@@ -380,6 +380,24 @@ table{display:block;overflow-x:auto}
 .users-table-wrap .users td:nth-child(7) code{display:inline-block;max-width:105px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 @media(max-width:1100px){.users-table-wrap .users{min-width:1050px}.users-table-wrap .users th,.users-table-wrap .users td{padding:7px 8px}}
 
+
+.reminder-list{display:grid;gap:12px;margin-top:18px}
+.reminder-card{border-left:4px solid #2563eb!important}
+.reminder-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.reminder-card-head small{display:block;color:var(--mute);margin-top:5px}
+.reminder-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.reminder-actions button,.emergency-call{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:.82rem;text-decoration:none;color:var(--ink)}
+.voice-tools,.emergency-panel{margin-top:18px;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.voice-tools p{color:var(--mute)}
+.voice-tools button{margin:4px 7px 4px 0}
+.emergency-panel{border-top:4px solid #dc2626}
+.emergency-title{font-size:1.1rem;font-weight:700;color:#b91c1c;margin-bottom:14px}
+.emergency-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.emergency-item{padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:0}
+.emergency-item small,.emergency-item b{display:block}.emergency-item small{color:var(--mute);margin-bottom:5px}.emergency-item b{overflow-wrap:anywhere}
+.emergency-call{display:inline-flex;margin:12px 8px 0 0;background:var(--tint);color:var(--teal);font-weight:700}
+@media(max-width:620px){.emergency-grid{grid-template-columns:1fr}.reminder-actions button{flex:1 1 40%}}
+
 </style>
 </head>
 <body>
@@ -419,7 +437,7 @@ const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/a
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tok = sessionStorage.getItem('t'), me = null, pid = null, view = null, pats = [], langs = [], mode = 'login', cf = {};
-const REC = ['timeline','prescriptions','discharge','reports','documents','history'];
+const REC = ['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency'];
 const CATS = ['preventive','maternal','child','elderly','disease','first_aid','nutrition','faq','general'];
 const WT = ['asha','anm','nurse','doctor','pharmacist','other'];
 const opt = (a, sel) => a.map(x => `<option ${x === sel ? 'selected' : ''}>${x}</option>`).join('');
@@ -477,7 +495,7 @@ const IC = {
   book: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'
 };
-const NAVI = { symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users' };
+const NAVI = { symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
@@ -542,7 +560,7 @@ async function boot() {
   $('#auth').hidden = true; $('#app').hidden = false;
   $('#who').innerHTML = `<b>${esc(me.full_name)}</b><span class="role">${me.role.replace('_', ' ')}</span>` + (me.role === 'patient' ? `<span class="role">Patient ID ${me.id}</span>` : '');
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
-  const rec = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history']];
+  const rec = [['prescriptions','Prescriptions'],['reminders','Medication reminders'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information']];
   const timeline = ['timeline','Timeline'];
   const N = me.role === 'patient' ? [['profile','My profile'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
     : me.role === 'healthcare_worker' ? [['patients','My patients'], ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline]
@@ -574,6 +592,10 @@ async function render() {
   m.innerHTML = '<p class="empty">Loading…</p>';
   try { await V[view](); } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
+
+function speakReminder(text){if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser',1);return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=me?.preferred_language==='bn'?'bn-IN':me?.preferred_language==='hi'?'hi-IN':'en-IN';window.speechSynthesis.speak(u);}
+async function doseLog(id,status){try{await api('/reminders/'+id+'/logs',{method:'POST',json:{scheduled_for:new Date().toISOString(),status}});toast('Dose status recorded');render();}catch(e){toast(e.message,1);}}
+async function deleteReminder(id){if(!confirm('Delete this reminder?'))return;try{await api('/reminders/'+id,{method:'DELETE'});toast('Reminder deleted');render();}catch(e){toast(e.message,1);}}
 
 /* ---------- generic record screens ---------- */
 const fld = (f, v = '') => {
@@ -694,6 +716,49 @@ async function dl(id) {
 /* ---------- screens ---------- */
 const V = {
   prescriptions: rec('prescriptions'), discharge: rec('discharge'), reports: rec('reports'), history: rec('history'),
+  async reminders() {
+    const rows = await api('/reminders?patient_id=' + pid);
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const weekdayChoices = '<option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option>';
+    $('#main').innerHTML = `<h2>Medication reminders</h2>
+      <p class="note">Create reminders from your clinician's written instructions. This page records your schedule and dose confirmations; it does not prescribe medicines or send SMS alerts.</p>
+      <details class="add"><summary>Add medication reminder</summary><form id="reminder-form">
+        <label>Medicine name*<input name="medicine_name" maxlength="200" required placeholder="As written on your prescription"></label>
+        <label>Prescribed dose<input name="dosage" maxlength="100" placeholder="Use the exact prescribed dose"></label>
+        <label>Reminder time*<input name="reminder_time" type="time" required></label>
+        <label>Repeat<select name="repeat">${weekdayChoices}</select></label>
+        <label>Start date<input name="start_date" type="date" value="${new Date().toISOString().slice(0,10)}" required></label>
+        <label>End date (optional)<input name="end_date" type="date"></label>
+        <label>Instructions<textarea name="instructions" rows="2" placeholder="Only instructions from your prescription"></textarea></label>
+        <label><input type="checkbox" name="caregiver_alert_enabled" style="width:auto;min-height:auto"> Enable caregiver alert preference (contact details must be saved)</label>
+        <button class="pri">Save reminder</button>
+      </form></details>
+      <div class="reminder-list">${rows.length ? rows.map(r => `<article class="reminder-card">
+        <div class="reminder-card-head"><div><b>${esc(r.medicine_name)}</b><small>${esc(r.dosage || 'Dose not specified')} · ${r.reminder_time}</small></div><span class="profile-count">${r.is_active?'Active':'Paused'}</span></div>
+        <p>${esc(r.instructions || 'Follow the instructions on your prescription.')}</p>
+        <small>Days: ${r.days_of_week.map(d=>days[d]).join(', ')} · ${r.start_date}${r.end_date?' to '+r.end_date:''} · ${r.timezone_name}</small>
+        <div class="reminder-actions"><button onclick="doseLog(${r.id},'taken')">Mark taken</button><button onclick="doseLog(${r.id},'skipped')">Mark skipped</button><button onclick="doseLog(${r.id},'missed')">Mark missed</button><button onclick="speakReminder(${JSON.stringify(r.medicine_name+' '+(r.dosage||'')+' at '+r.reminder_time).replace(/"/g,'&quot;')})">Read aloud</button><button class="del" onclick="deleteReminder(${r.id})">Delete</button></div>
+      </article>`).join('') : '<p class="empty">No reminders saved. Add one using your prescription details.</p>'}</div>
+      <div class="voice-tools"><b>Voice guidance</b><p>Use your browser's speech support to hear your saved reminders.</p><button id="read-reminders" class="pri">Read all reminders aloud</button><button id="voice-query">Ask by voice</button><p id="voice-result" class="note" aria-live="polite"></p></div>`;
+    $('#reminder-form').onsubmit = async e => {
+      e.preventDefault(); const form = new FormData(e.target);
+      const repeat=form.get('repeat');
+      const days_of_week=repeat==='weekdays'?[0,1,2,3,4]:repeat==='weekends'?[5,6]:[0,1,2,3,4,5,6];
+      const body={medicine_name:form.get('medicine_name'),dosage:form.get('dosage')||null,instructions:form.get('instructions')||null,
+        reminder_time:form.get('reminder_time'),days_of_week,start_date:form.get('start_date'),end_date:form.get('end_date')||null,
+        caregiver_alert_enabled:form.has('caregiver_alert_enabled'),timezone_name:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Kolkata'};
+      try{await api('/reminders',{method:'POST',json:body});toast('Reminder saved');render();}
+      catch(x){toast(x.message,1);}
+    };
+    $('#read-reminders').onclick=()=>{if(!rows.length){toast('No reminders to read');return;} rows.forEach(r=>speakReminder(r.medicine_name+', '+(r.dosage||'dose not specified')+', at '+r.reminder_time));};
+    $('#voice-query').onclick=async()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
+      const rec=new SR();rec.lang=me.preferred_language==='bn'?'bn-IN':me.preferred_language==='hi'?'hi-IN':'en-IN';rec.onresult=e=>{const q=e.results[0][0].transcript;$('#voice-result').textContent='You said: '+q;const matched=rows.filter(r=>q.toLowerCase().includes(r.medicine_name.toLowerCase()));if(matched.length)matched.forEach(r=>speakReminder(r.medicine_name+', '+(r.dosage||'dose not specified')+', scheduled at '+r.reminder_time));else speakReminder('I could not match that medicine to your saved reminders. Please check your reminder list.');};rec.onerror=()=>toast('Could not hear the voice query. Try again.',1);rec.start();toast('Listening…');};
+  },
+  async emergency() {
+    const e=await api('/reminders/emergency?patient_id='+pid);
+    const rows=[['Patient',e.full_name],['Patient ID',e.patient_id],['Phone',e.phone],['Blood group',e.blood_group],['Allergies',e.allergies],['Long-term conditions',e.chronic_conditions],['Address',[e.address,e.village,e.district,e.state].filter(Boolean).join(', ')],['Emergency contact',e.emergency_contact_name],['Emergency phone',e.emergency_contact_phone],['Caregiver',e.caregiver_name],['Caregiver phone',e.caregiver_phone]];
+    $('#main').innerHTML=`<h2>Emergency information</h2><p class="note">Quick reference to details already saved in this patient's profile. This is not an emergency dispatch service. If someone is in immediate danger, contact local emergency services or go to the nearest emergency department.</p><section class="emergency-panel"><div class="emergency-title">Patient emergency card</div><div class="emergency-grid">${rows.map(([k,v])=>`<div class="emergency-item"><small>${k}</small><b>${v?esc(String(v)):'Not provided'}</b></div>`).join('')}</div>${e.emergency_contact_phone?`<a class="pri emergency-call" href="tel:${esc(e.emergency_contact_phone)}">Call emergency contact</a>`:''}${e.caregiver_phone?`<a class="emergency-call" href="tel:${esc(e.caregiver_phone)}">Call caregiver</a>`:''}</section>`;
+  },
   async timeline() {
     const t = await api('/history/timeline?patient_id=' + pid);
     $('#main').innerHTML = '<h2>Timeline</h2>' + (t.length ? '<ol class="tl">' + t.map(i => `<li><time>${i.date || ''}</time><b>${esc(i.title)}</b>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}</li>`).join('') + '</ol>' : '<p class="empty">No records yet. Add a prescription, report or document to start the timeline.</p>');
