@@ -67,18 +67,32 @@ def ai_status(_: User = Depends(get_current_user)):
 
 # ---------- Module 6 + 3: OCR and NLP extraction ----------
 def _form_fields(entities: dict) -> dict:
-    """Extracted fields for the user to review before saving."""
+    """Map every recognised prescription field into the editable record form.
+
+    The complete OCR transcription is saved in Prescription.notes so information
+    that has no dedicated database column is not silently discarded.
+    """
     lines = []
     for m in entities.get("medicines") or []:
         freq = simplifier.FREQ_EN.get(m.get("frequency_key"), m.get("frequency_text") or "")
         timing = simplifier.TIMING_EN.get(m.get("timing_key"), "")
-        lines.append(" | ".join([m["name"], m.get("dose") or "", freq, str(m.get("duration_days") or ""), timing]).rstrip(" |"))
+        duration = str(m.get("duration_days") or "")
+        dose = m.get("dose") or ""
+        lines.append(" | ".join([m["name"], dose, freq, duration, timing]).rstrip(" |"))
     dx = entities.get("diagnosis") or ", ".join(simplifier.DISEASE_EN.get(k, k) for k in entities.get("diseases") or [])
     return {
         "diagnosis": dx or "", "doctor_name": entities.get("doctor_name") or "",
-        "prescribed_date": entities.get("prescribed_date") or "", "items": "\n".join(lines),
-        "tests": entities.get("tests") or [], "advice": entities.get("advice") or [],
+        "hospital_name": entities.get("hospital_name") or "",
+        "prescribed_date": entities.get("prescribed_date") or "",
+        "items": "\n".join(lines), "notes": entities.get("raw_text") or "",
+        "patient_name": entities.get("patient_name") or "",
+        "patient_age": entities.get("patient_age"),
+        "patient_gender": entities.get("patient_gender") or "",
+        "tests": entities.get("tests") or [], "test_results": entities.get("test_results") or [],
+        "vitals": entities.get("vitals") or [], "allergies": entities.get("allergies") or [],
+        "advice": entities.get("advice") or [], "precautions": entities.get("precautions") or [],
         "follow_up_details": entities.get("follow_up_details") or [],
+        "referrals": entities.get("referrals") or [],
         "other_details": entities.get("other_details") or [],
     }
 
