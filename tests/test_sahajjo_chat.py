@@ -1,6 +1,12 @@
 from app.routers import chats
 
 
+def _register_patient(client, phone, name):
+    return client.post("/api/v1/auth/register/patient", json={
+        "full_name": name, "phone": phone, "password": "Passw0rd!", "preferred_language": "en"
+    })
+
+
 def _login_headers(client, phone):
     response = client.post(
         "/api/v1/auth/login",
@@ -11,10 +17,8 @@ def _login_headers(client, phone):
 
 
 def test_sahajjo_conversations_are_private_and_support_crud(client):
-    from tests.conftest import register_patient
-
-    assert register_patient(client, phone="9876500001", name="Patient One").status_code == 201
-    assert register_patient(client, phone="9876500002", name="Patient Two").status_code == 201
+    assert _register_patient(client, "9876500001", "Patient One").status_code == 201
+    assert _register_patient(client, "9876500002", "Patient Two").status_code == 201
     one = _login_headers(client, "9876500001")
     two = _login_headers(client, "9876500002")
 
@@ -36,9 +40,7 @@ def test_sahajjo_conversations_are_private_and_support_crud(client):
 
 
 def test_sahajjo_message_saves_user_and_assistant_turns(client, monkeypatch):
-    from tests.conftest import register_patient
-
-    assert register_patient(client, phone="9876500003", name="Patient Three").status_code == 201
+    assert _register_patient(client, "9876500003", "Patient Three").status_code == 201
     headers = _login_headers(client, "9876500003")
     conversation = client.post("/api/v1/chat/conversations", json={"language": "en"}, headers=headers).json()
 
