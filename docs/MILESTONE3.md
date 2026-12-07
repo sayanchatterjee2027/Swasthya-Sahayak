@@ -2,12 +2,17 @@
 
 ## Implemented on development
 
+### Stage 1 — multilingual voice guidance
+- Text-to-speech and basic voice queries use the browser Web Speech APIs and select a locale from the patient's preferred language code.
+- Locale mappings are configured for the application's supported language codes. Actual recognition and voice availability still depend on the browser, operating system and installed language packs; some codes use a fallback locale and must not be described as fully validated regional speech support.
+- Voice queries only match words against saved medicine names. They do not diagnose symptoms, recommend treatment or modify prescriptions.
+
 ### Medication reminder records
 - Authenticated CRUD endpoints under `/api/v1/reminders`.
 - Patient self-access and existing health-worker/admin patient-access checks are reused.
 - Each reminder stores medicine name, optional prescribed dose/instructions, local reminder time, weekdays, start/end dates, IANA timezone name, active state and caregiver-alert preference.
 - Dose outcomes are explicitly recorded as `taken`, `skipped` or `missed` by an authenticated user.
-- A missed dose is not inferred automatically and the app does not recommend doubling or changing a dose.
+- The due-reminder endpoint returns each scheduled occurrence once while the reminder screen is being polled. An unconfirmed occurrence is recorded as `missed` after a 60-minute grace period. The user can review the log; the app never recommends doubling or changing a dose.
 
 ### Voice guidance
 - The reminder screen can read saved reminder details using browser speech synthesis.
@@ -33,18 +38,18 @@ All endpoints are under `/api/v1`.
 
 ## Important limitations — not production-complete
 
-- Reminder schedules are persisted, but no background scheduler currently triggers them.
-- No notification is guaranteed when the browser/PWA is closed or the device is offline.
-- Caregiver-alert preference is stored and validated against saved contact details, but SMS, WhatsApp, email or push delivery is not wired up. No caregiver message is sent by this version.
-- Missed-dose status is user-entered; automatic missed-dose detection is not implemented.
-- Voice query relies on browser Web Speech support and currently performs simple matching against saved medicine names; it is not a medical chatbot and does not change treatment instructions.
-- Voice availability and quality depend on browser/device language packs. Do not claim all 23 languages work for speech until tested.
+- Due reminders are polled by the browser only while the reminder screen is open and authenticated. This is not a background scheduler; alerts are not guaranteed when the app is closed, suspended, offline or the device blocks notifications.
+- Browser notifications require permission. In-page alerts are available while the reminder screen remains open.
+- Caregiver SMS is optional and uses Twilio only when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured. The user must enable the caregiver-alert preference and have a saved caregiver/emergency phone. Without credentials, no SMS is sent. WhatsApp/email/push are not implemented.
+- Missed-dose detection runs when the due endpoint is polled; it records an unconfirmed occurrence as missed after 60 minutes. It is not a clinical assessment and can be delayed if the app is not open.
+- Voice query relies on browser Web Speech support and performs simple matching against saved medicine names; it is not a medical chatbot and does not change treatment instructions.
+- Locale codes are configured for the app's 23 languages, but actual speech recognition/synthesis support is browser/device dependent. Some language codes map to fallback locales; test each target browser and language before claiming full regional-language support.
 - Emergency information is only as accurate as the patient's saved profile. Keep contact information current.
 - Use synthetic patient data for testing. Have clinicians review patient-facing health content before real-world use.
 
 ## Database note
 
-The two new SQLAlchemy models are created by the app's existing `Base.metadata.create_all` startup process:
+The two new SQLAlchemy models are created by the app's existing `Base.metadata.create_all` startup process. Existing PostgreSQL deployments also need `migrations/20261207_add_reminder_notification_dedup.sql` applied to add `last_notified_for`:
 - `medication_reminders`
 - `medication_reminder_logs`
 
