@@ -79,7 +79,7 @@ def _pdf_scan_text(path: Path) -> tuple:
                     raise OCRError("Scanned PDF recognition needs an AI key or Tesseract OCR installed.")
             pages.append(page_text)
         document.close()
-        result = "\\n\\n".join(pages).strip()
+        result = "\n\n".join(pages).strip()
         if len(result) < 10:
             raise OCRError("No readable text was found in this scanned PDF. Try a clearer scan.")
         return result, "ai-vision-pdf" if llm.provider() == "openai" else "tesseract-pdf"
