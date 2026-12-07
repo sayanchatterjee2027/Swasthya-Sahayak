@@ -1549,6 +1549,29 @@ details[open]>summary{color:var(--accent)}
  #main details.add,#main details.add>summary,#main details.add>summary::after,
  #main details.add>form,#main details.add>form>*{animation:none!important;transition:none!important}
 }
+
+/* Sahayak AI is a fixed-height workspace: do not animate the whole shell,
+   which can create a temporary second edge/scroll layer during entry. */
+#main.view-enter:has(.sahajjo-layout){animation:none!important;opacity:1!important;transform:none!important}
+#main:has(#sahajjo-search) #sahajjo-search{
+ display:block!important;position:relative!important;box-sizing:border-box!important;
+ width:100%!important;height:44px!important;min-height:44px!important;
+ margin:0 0 10px!important;padding:0 14px!important;
+ border:1px solid #dfe8ec!important;border-radius:12px!important;
+ background:#f7fafb!important;color:#263f46!important;
+ box-shadow:none!important;outline:0!important;appearance:none!important;
+}
+#main:has(#sahajjo-search) #sahajjo-search:focus{
+ border-color:#70bdb2!important;box-shadow:0 0 0 3px rgba(15,118,110,.10)!important;outline:0!important;
+}
+#main:has(#sahajjo-search) #sahajjo-search::before,
+#main:has(#sahajjo-search) #sahajjo-search::after{content:none!important;display:none!important}
+[data-theme=dark] #main:has(#sahajjo-search) #sahajjo-search{
+ background:#0e2023!important;color:var(--ink)!important;border-color:var(--line)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ #main.view-enter:has(.sahajjo-layout){animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -1790,7 +1813,7 @@ async function render() {
   if (REC.includes(view) && !pid) { m.innerHTML = '<p class="empty">Choose a patient above to see their records.</p>'; return; }
   m.innerHTML = '<p class="empty">Loading…</p>';
   try { await V[view](); } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
-  requestAnimationFrame(() => { m.classList.remove('view-enter'); void m.offsetWidth; m.classList.add('view-enter'); });
+  requestAnimationFrame(() => { m.classList.remove('view-enter'); if (!m.querySelector('.sahajjo-layout')) { void m.offsetWidth; m.classList.add('view-enter'); } });
 }
 
 const VOICE_LOCALES={en:'en-IN',hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'ta-IN',gu:'gu-IN',ur:'ur-IN',kn:'kn-IN',or:'or-IN',ml:'ml-IN',pa:'pa-IN',as:'as-IN',brx:'hi-IN',doi:'hi-IN',ks:'ks-IN',kok:'kok-IN',mai:'hi-IN',mni:'mni-IN',ne:'ne-NP',sa:'sa-IN',sat:'sat-IN',sd:'sd-IN'};
