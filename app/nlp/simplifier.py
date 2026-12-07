@@ -72,6 +72,7 @@ def simplify(entities: dict, title: str = "Prescription") -> dict:
             "doctor_qualification": entities.get("doctor_qualification"), "hospital_name": entities.get("hospital_name"),
             "prescribed_date": str(entities.get("prescribed_date")) if entities.get("prescribed_date") else None,
             "medicines": meds, "instructions": instructions,
+            "medicine_lines": clean_lines("medicine_lines"),
             "tests": clean_lines("tests"), "test_results": clean_lines("test_results"),
             "vitals": clean_lines("vitals"), "allergies": clean_lines("allergies"),
             "advice": clean_lines("advice"), "precautions": clean_lines("precautions"),
