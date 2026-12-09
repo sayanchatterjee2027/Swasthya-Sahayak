@@ -2013,6 +2013,55 @@ details[open]>summary{color:var(--accent)}
  #auth .panel{align-self:auto;margin:0 auto 28px}
 }
 
+
+/* Medication reminders compact redesign */
+#main .med-page{max-width:1180px;margin:0 auto}
+.med-page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.med-page-head h2{margin:0;font-size:1.55rem}
+.med-page-head p{margin:5px 0 0;color:var(--mute);font-size:.88rem}
+.med-head-count{display:flex;align-items:center;gap:8px;padding:8px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mute);font-size:.82rem}
+.med-head-count b{font-size:1.2rem;color:var(--teal)}
+.med-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.med-add{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden}
+.med-add>summary{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;list-style:none;color:var(--teal);font-weight:700}
+.med-add>summary::-webkit-details-marker{display:none}
+.med-add>summary span{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--tint);font-size:1.15rem}
+.med-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px 16px 16px;border-top:1px solid var(--line)}
+.med-form label{display:block;min-width:0;margin:0;font-size:.82rem;font-weight:650}
+.med-form input:not([type=checkbox]),.med-form select,.med-form textarea{width:100%;min-width:0;margin:5px 0 0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-weight:400}
+.med-form input,.med-form select{min-height:40px}
+.med-form-wide{grid-column:1/-1}
+.med-form .med-check{display:flex;align-items:center;gap:8px;font-weight:500}
+.med-form .med-check input{width:16px;min-height:16px;margin:0}
+.med-form-actions{display:flex;gap:8px}
+.med-form-actions button{min-width:120px;padding:9px 14px}
+.med-cancel{border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink)}
+.med-notify{flex:none;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--teal);font-weight:650}
+.med-reminder-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:13px}
+.med-reminder-card{min-width:0;margin:0!important;padding:15px 16px!important;border:1px solid var(--line)!important;border-left:4px solid var(--teal)!important;border-radius:14px!important;background:var(--card);box-shadow:var(--shadow)}
+.med-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.med-medicine{display:flex;align-items:center;gap:10px;min-width:0}
+.med-pill-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;background:var(--tint);color:var(--teal);font-weight:800}
+.med-medicine h3{margin:0;font-size:1rem;overflow-wrap:anywhere}
+.med-medicine p{margin:3px 0 0;color:var(--mute);font-size:.82rem}
+.med-status{flex:none;padding:5px 9px;border-radius:99px;font-size:.72rem;font-weight:700}
+.med-status.is-active{background:#e3f7ee;color:#087b55}
+.med-status.is-paused{background:var(--bg);color:var(--mute)}
+.med-card-meta{display:flex;flex-wrap:wrap;gap:7px 13px;margin:13px 0;color:var(--mute);font-size:.78rem}
+.med-card-meta b{color:var(--teal);margin-right:4px}
+.med-instructions{margin:0 0 10px!important;color:var(--ink);font-size:.84rem}
+.med-card-actions{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+.med-card-actions button{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:.77rem}
+.med-card-actions button.med-taken{border-color:#b7e4d0;background:#eaf8f1;color:#087b55;font-weight:700}
+.med-card-actions button.med-delete{margin-left:auto;color:#bd3434}
+.med-empty{grid-column:1/-1;display:grid;justify-items:center;gap:7px;padding:30px 16px;border:1px dashed var(--line);border-radius:14px;background:var(--card);color:var(--mute);text-align:center}
+.med-empty>span{font-size:1.8rem;color:var(--teal)}
+.med-empty b{color:var(--ink)}
+.med-empty p{margin:0;font-size:.84rem}
+.med-footnote{margin:13px 2px 0;color:var(--mute);font-size:.76rem}
+@media(max-width:760px){.med-form{grid-template-columns:repeat(2,minmax(0,1fr))}.med-toolbar{align-items:stretch;flex-direction:column}.med-notify{align-self:flex-start}}
+@media(max-width:480px){.med-page-head h2{font-size:1.3rem}.med-form{grid-template-columns:1fr}.med-form-wide{grid-column:auto}.med-form-actions{grid-column:auto}.med-card-actions button{flex:1}.med-card-actions button.med-delete{margin-left:0}}
+
 </style>
 </head>
 <body>
@@ -2757,41 +2806,71 @@ const V = {
     const rows = await api('/reminders?patient_id=' + pid);
     const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
     const weekdayChoices = '<option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option>';
-    $('#main').innerHTML = `<h2>Medication reminders</h2>
-      <p class="note">Create reminders from your clinician's written instructions. Keep this screen open for on-time browser alerts. Missed doses are detected after a 60-minute grace period. Caregiver SMS requires Twilio setup; no message is sent unless that is configured.</p>
-      <details class="add"><summary>Add medication reminder</summary><form id="reminder-form">
-        <label>Medicine name*<input name="medicine_name" maxlength="200" required placeholder="As written on your prescription"></label>
-        <label>Prescribed dose<input name="dosage" maxlength="100" placeholder="Use the exact prescribed dose"></label>
-        <label>Reminder time*<input name="reminder_time" type="time" required></label>
+    const today = new Date();
+    const localDate = new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    const activeCount = rows.filter(r=>r.is_active).length;
+    const cards = rows.length ? rows.map(r => {
+      const schedule = (r.days_of_week||[]).map(d=>days[d]).filter(Boolean).join(' · ');
+      const range = r.end_date ? (r.start_date+' – '+r.end_date) : ('From '+r.start_date);
+      return `<article class="med-reminder-card">
+        <div class="med-card-top">
+          <div class="med-medicine"><span class="med-pill-icon">✚</span><div><h3>${esc(r.medicine_name)}</h3><p>${esc(r.dosage||'Dose not specified')}</p></div></div>
+          <span class="med-status ${r.is_active?'is-active':'is-paused'}">${r.is_active?'Active':'Paused'}</span>
+        </div>
+        <div class="med-card-meta">
+          <span><b>◷</b> ${esc(r.reminder_time)}</span>
+          <span><b>↻</b> ${esc(schedule||'Schedule not set')}</span>
+          <span><b>▣</b> ${esc(range)}</span>
+        </div>
+        ${r.instructions?'<p class="med-instructions">'+esc(r.instructions)+'</p>':''}
+        <div class="med-card-actions">
+          <button class="med-taken" type="button" onclick="doseLog(${r.id},'taken','${esc(r.reminder_time)}')">✓ Taken</button>
+          <button type="button" onclick="doseLog(${r.id},'skipped','${esc(r.reminder_time)}')">Skipped</button>
+          <button type="button" onclick="doseLog(${r.id},'missed','${esc(r.reminder_time)}')">Missed</button>
+          <button type="button" aria-label="Read reminder aloud" title="Read aloud" onclick="speakReminder(${JSON.stringify(r.medicine_name+' '+(r.dosage||'')+' at '+r.reminder_time).replace(/</g,'\\u003c')})">🔊</button>
+          <button class="med-delete" type="button" aria-label="Delete reminder" title="Delete" onclick="deleteReminder(${r.id})">Delete</button>
+        </div>
+      </article>`;
+    }).join('') : '<div class="med-empty"><span>◷</span><b>No reminders yet</b><p>Add a medicine and its prescribed time to get started.</p></div>';
+    $('#main').innerHTML = `<section class="med-page">
+      <header class="med-page-head"><div><h2>Medication reminders</h2><p>Keep track of scheduled doses.</p></div><div class="med-head-count"><b>${activeCount}</b><span>Active</span></div></header>
+      <div class="med-toolbar"><details class="med-add" id="med-add"><summary><span>＋</span> Add reminder</summary><form id="reminder-form" class="med-form">
+        <label>Medicine name*<input name="medicine_name" maxlength="200" required placeholder="Medicine name"></label>
+        <label>Prescribed dose<input name="dosage" maxlength="100" placeholder="e.g. 1 tablet"></label>
+        <label>Time*<input name="reminder_time" type="time" required></label>
         <label>Repeat<select name="repeat">${weekdayChoices}</select></label>
-        <label>Start date<input name="start_date" type="date" value="${new Date().toISOString().slice(0,10)}" required></label>
-        <label>End date (optional)<input name="end_date" type="date"></label>
-        <label>Instructions<textarea name="instructions" rows="2" placeholder="Only instructions from your prescription"></textarea></label>
-        <label><input type="checkbox" name="caregiver_alert_enabled" style="width:auto;min-height:auto"> Enable caregiver alert preference (contact details must be saved)</label>
-        <button class="pri">Save reminder</button>
+        <label>Start date<input name="start_date" type="date" value="${localDate}" required></label>
+        <label>End date<input name="end_date" type="date"></label>
+        <label class="med-form-wide">Instructions (optional)<textarea name="instructions" rows="2" placeholder="Notes from the prescription"></textarea></label>
+        <label class="med-check med-form-wide"><input type="checkbox" name="caregiver_alert_enabled"> Caregiver alert preference</label>
+        <div class="med-form-actions med-form-wide"><button class="pri" type="submit">Save reminder</button><button type="button" class="med-cancel" onclick="document.getElementById('med-add').open=false">Cancel</button></div>
       </form></details>
-      <div class="reminder-list">${rows.length ? rows.map(r => `<article class="reminder-card">
-        <div class="reminder-card-head"><div><b>${esc(r.medicine_name)}</b><small>${esc(r.dosage || 'Dose not specified')} · ${r.reminder_time}</small></div><span class="profile-count">${r.is_active?'Active':'Paused'}</span></div>
-        <p>${esc(r.instructions || 'Follow the instructions on your prescription.')}</p>
-        <small>Days: ${r.days_of_week.map(d=>days[d]).join(', ')} · ${r.start_date}${r.end_date?' to '+r.end_date:''} · ${r.timezone_name}</small>
-        <div class="reminder-actions"><button onclick="doseLog(${r.id},'taken','${r.reminder_time}')">Mark taken</button><button onclick="doseLog(${r.id},'skipped','${r.reminder_time}')">Mark skipped</button><button onclick="doseLog(${r.id},'missed','${r.reminder_time}')">Mark missed</button><button onclick="speakReminder(${JSON.stringify(r.medicine_name+' '+(r.dosage||'')+' at '+r.reminder_time).replace(/"/g,'&quot;')})">Read aloud</button><button class="del" onclick="deleteReminder(${r.id})">Delete</button></div>
-      </article>`).join('') : '<p class="empty">No reminders saved. Add one using your prescription details.</p>'}</div>
-      <div class="reminder-notification-settings"><button id="enable-notifications">Enable browser notifications</button><span>Keep this page open to receive in-app reminder alerts.</span></div>`;
+      <button id="enable-notifications" class="med-notify" type="button">♧ Enable notifications</button></div>
+      <div class="med-reminder-list">${cards}</div>
+      <p class="med-footnote">Keep this page open for browser alerts. Missed doses are detected after a 60-minute grace period.</p>
+    </section>`;
     $('#reminder-form').onsubmit = async e => {
-      e.preventDefault(); const form = new FormData(e.target);
+      e.preventDefault();
+      const form = new FormData(e.target);
       const repeat=form.get('repeat');
       const days_of_week=repeat==='weekdays'?[0,1,2,3,4]:repeat==='weekends'?[5,6]:[0,1,2,3,4,5,6];
-      const body={medicine_name:form.get('medicine_name'),dosage:form.get('dosage')||null,instructions:form.get('instructions')||null,
+      const body={medicine_name:String(form.get('medicine_name')||'').trim(),dosage:String(form.get('dosage')||'').trim()||null,instructions:String(form.get('instructions')||'').trim()||null,
         reminder_time:form.get('reminder_time'),days_of_week,start_date:form.get('start_date'),end_date:form.get('end_date')||null,
         caregiver_alert_enabled:form.has('caregiver_alert_enabled'),timezone_name:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Kolkata'};
+      if(body.end_date&&body.end_date<body.start_date){toast('End date must be on or after the start date.',1);return;}
+      const save=e.submitter; if(save)save.disabled=true;
       try{await api('/reminders',{method:'POST',json:body});toast('Reminder saved');render();}
-      catch(x){toast(x.message,1);}
+      catch(x){toast(x.message,1);if(save)save.disabled=false;}
     };
     if(reminderPoller)clearInterval(reminderPoller);
-    $('#enable-notifications')?.addEventListener('click',async()=>{if(!('Notification'in window)){toast('Browser notifications are not supported',1);return;}const permission=await Notification.requestPermission();toast(permission==='granted'?'Browser notifications enabled':'Notification permission was not granted',permission!=='granted');});
+    $('#enable-notifications')?.addEventListener('click',async()=>{
+      if(!('Notification'in window)){toast('Browser notifications are not supported',1);return;}
+      try{const permission=await Notification.requestPermission();toast(permission==='granted'?'Browser notifications enabled':'Notification permission was not granted',permission!=='granted');if(permission==='granted')$('#enable-notifications').textContent='✓ Notifications enabled';}
+      catch(e){toast('Could not enable notifications',1);}
+    });
+    if('Notification'in window&&Notification.permission==='granted')$('#enable-notifications').textContent='✓ Notifications enabled';
     checkDueReminders();
     reminderPoller=setInterval(()=>{if(document.visibilityState==='visible'&&view==='reminders')checkDueReminders();},30000);
-
   },
   async emergency() {
     const e=await api('/reminders/emergency?patient_id='+pid);
