@@ -53,6 +53,32 @@ def test_explain_prescription_in_patient_language(client):
     assert again["cached"] is False and again["medicines"][0]["name"] == "Cetirizine"
 
 
+
+def test_voice_assistant_can_explain_only_signed_in_users_prescriptions(client):
+    owner = _patient(client, phone="9876543230")
+    other = _patient(client, phone="9876543231")
+    # No record in this account: do not silently substitute generic health content.
+    empty = client.post(f"{API}/ai/health-assistant", headers=other,
+                        json={"question": "Tell me about my uploaded prescription", "language": "en"})
+    assert empty.status_code == 200
+    assert "couldn't find a saved prescription" in empty.json()["answer"].lower()
+
+    rx = client.post(f"{API}/prescriptions", json=RX, headers=owner).json()
+    answer = client.post(f"{API}/ai/health-assistant", headers=owner,
+                         json={"question": "Please explain my uploaded prescription", "language": "en"})
+    assert answer.status_code == 200, answer.text
+    data = answer.json()
+    assert data["provider"] == "saved_prescription"
+    assert "Paracetamol" in data["answer"]
+    assert "500 mg" in data["answer"]
+    assert "Dr. Sen" in data["answer"]
+    assert data["references"][0]["record_id"] == rx["id"]
+
+    # A different patient's private prescription must never appear in this user's answer.
+    isolated = client.post(f"{API}/ai/health-assistant", headers=other,
+                           json={"question": "What medicine is in my prescription?", "language": "en"}).json()
+    assert "Paracetamol" not in isolated["answer"]
+
 def test_explain_respects_access_rules(client):
     ha = _patient(client, phone="9876543210")
     hb = _patient(client, phone="9876543211")
