@@ -359,6 +359,72 @@ def health_assistant(
     guides = (db.query(HealthContent)
               .filter(HealthContent.is_published.is_(True), HealthContent.language == "en")
               .order_by(HealthContent.title).limit(80).all())
+
+    # Attach personal prescription information only when the signed-in user asks
+    # about their own uploaded/saved prescription or medicines.
+    rx_terms = (
+        "my prescription", "uploaded prescription", "prescription i uploaded",
+        "my medicine", "my medicines", "my medication", "my dosage",
+        "what medicine", "which medicine", "what dose", "how should i take",
+        "প্রেসক্রিপশন", "আমার ওষুধ", "मेरी दवा", "मेरा प्रिस्क्रिप्शन",
+        "माझे औषध", "నా మందులు", "என் மருந்து", "ਮੇਰੀ ਦਵਾਈ",
+    )
+    wants_personal_rx = any(term in question.lower() for term in rx_terms)
+    personal_rx_context = ""
+    personal_rx_refs = []
+    if wants_personal_rx:
+        saved_prescriptions = (
+            db.query(Prescription)
+            .filter(Prescription.patient_id == user.id)
+            .order_by(Prescription.prescribed_date.desc(), Prescription.id.desc())
+            .limit(5).all()
+        )
+        if not saved_prescriptions:
+            return {
+                "answer": "I couldn't find a saved prescription in your account yet. Please upload your prescription and make sure it has been saved under My Records → Prescriptions. Then ask me again and I can explain the information recorded there.",
+                "language": language, "provider": "account_records",
+                "references": [], "translated": False,
+            }
+        explanations = []
+        for rx in saved_prescriptions:
+            explained = _explain(db, user, "prescriptions", rx.id, language, False)
+            personal_rx_refs.append({
+                "title": f"Prescription dated {rx.prescribed_date}" + (f" · {rx.doctor_name}" if rx.doctor_name else ""),
+                "category": "Your saved prescription", "record_id": rx.id,
+            })
+            explanations.append({
+                "prescribed_date": str(rx.prescribed_date), "doctor_name": rx.doctor_name,
+                "hospital_name": rx.hospital_name, "diagnosis": rx.diagnosis,
+                "explanation": explained,
+            })
+        personal_rx_context = json.dumps(explanations, ensure_ascii=False, default=str)
+
+    if wants_personal_rx and llm.provider() != "openai":
+        parts = ["I found your saved prescription information."]
+        for item in explanations:
+            exp = item["explanation"]
+            parts.append("Prescription date: " + item["prescribed_date"])
+            if item.get("doctor_name"): parts.append("Doctor: " + item["doctor_name"])
+            if item.get("hospital_name"): parts.append("Hospital: " + item["hospital_name"])
+            if item.get("diagnosis"): parts.append("Diagnosis recorded: " + item["diagnosis"])
+            for med in exp.get("medicines", []):
+                parts.append("Medicine: " + str(med.get("name") or "Not clear") +
+                             (", dose: " + str(med.get("dose")) if med.get("dose") else "") +
+                             (". Instructions: " + str(med.get("how_to_take")) if med.get("how_to_take") else ""))
+            for key, label in (("overview", "Summary"), ("summary", "Summary"),
+                               ("tests", "Tests"), ("test_results", "Test results"),
+                               ("vitals", "Recorded vital signs"), ("allergies", "Allergies"),
+                               ("advice", "Doctor's advice"), ("precautions", "Precautions"),
+                               ("follow_up", "Follow-up"), ("instructions", "Instructions")):
+                value = exp.get(key)
+                if value:
+                    values = value if isinstance(value, list) else [value]
+                    parts.extend(label + ": " + str(v.get("text", v) if isinstance(v, dict) else v) for v in values)
+        parts.append("I am explaining what is saved in your record, not changing your doctor's instructions. If any handwriting or dose is unclear, confirm it with your doctor or pharmacist.")
+        return {"answer": "\\n".join(parts), "language": language,
+                "provider": "saved_prescription", "references": personal_rx_refs,
+                "translated": language != "en"}
+
     if llm.provider() != "openai":
         # In demo mode, return a relevant curated guide rather than pretending to provide AI answers.
         terms = [word.lower() for word in question.split() if len(word) > 3]
@@ -388,17 +454,18 @@ def health_assistant(
         "For severe symptoms such as difficulty breathing, chest pain, unconsciousness, severe bleeding, "
         "seizures, or signs of stroke, advise urgent local emergency medical care immediately. "
         "For pregnancy, infants, children, and older adults, use extra caution and encourage professional care. "
-        "Do not invent emergency phone numbers or nearby facilities. Do not use personal patient records. "
+        "Do not invent emergency phone numbers or nearby facilities. You may use personal prescription details only when explicitly supplied below from the authenticated user's own saved records; never infer or expose another patient's records. If those details are absent, say you cannot see the prescription. "
         "Answer in the requested language when possible. Use very simple everyday words and short sentences. Do not use bullet points, bullet symbols, numbered lists, asterisks, Markdown, or hash headings. Write in short, simple sentences and brief paragraphs. Use plain text only. Use a short plain-language heading only when useful. Keep the answer concise and practical."
     )
-    prompt = f"Requested response language: {SUPPORTED_LANGUAGES[language]} ({language})\nQuestion: {question}\n\nPublished health guide context:\n{context or 'No published guides are currently available.'}"
+    personal_context = ("\\n\\nAuthenticated user's own saved prescription details (use only for this user's questions):\\n" + personal_rx_context) if personal_rx_context else ""
+    prompt = f"Requested response language: {SUPPORTED_LANGUAGES[language]} ({language})\\nQuestion: {question}\\n\\nPublished health guide context:\\n{context or 'No published guides are currently available.'}{personal_context}"
     try:
         answer = llm.chat_text(system, prompt)
     except llm.AIUnavailable as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc))
+    references = personal_rx_refs if wants_personal_rx else [{"title": item.title, "category": item.category} for item in guides[:12]]
     return {"answer": answer, "language": language, "provider": "openai",
-            "references": [{"title": item.title, "category": item.category} for item in guides[:12]],
-            "translated": language != "en"}
+            "references": references, "translated": language != "en"}
 
 
 @router.get("/symptoms")
