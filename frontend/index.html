@@ -2093,10 +2093,10 @@ details[open]>summary{color:var(--accent)}
 .dose-history-panel{margin-bottom:10px}
 .dose-history-actions{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.78rem}
 .dose-history-actions button{white-space:nowrap}
-.dose-filters{display:grid;grid-template-columns:190px minmax(165px,190px) minmax(165px,190px) auto;align-items:end;gap:10px;margin-bottom:12px}
+.dose-filters{display:grid;grid-template-columns:190px 190px 190px max-content;align-items:end;justify-content:start;gap:10px;margin-bottom:12px}
 .dose-filters label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;margin:0;font-size:.78rem;font-weight:650;color:var(--mute);line-height:1.2}
 .dose-filters select,.dose-filters input{box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:400}
-.dose-filters button{height:44px;min-height:44px;align-self:end;white-space:nowrap;padding:0 16px}
+.dose-filters button{width:auto!important;min-width:132px;height:44px;min-height:44px;align-self:end;justify-self:start;white-space:nowrap;padding:0 16px}
 
 .dose-table-wrap{width:100%;overflow-x:auto}
 .dose-table{min-width:620px;box-shadow:none;border:1px solid var(--line);border-radius:10px}
@@ -2109,7 +2109,7 @@ details[open]>summary{color:var(--accent)}
 .dose-empty-state>span{font-size:1.7rem;color:var(--teal)}.dose-empty-state b{color:var(--ink)}.dose-empty-state p{margin:0;font-size:.82rem}
 .dose-dashboard-note{margin:12px 2px;color:var(--mute);font-size:.75rem}
 @media(max-width:850px){.dose-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dose-overview-grid{grid-template-columns:1fr}}
-@media(max-width:760px){.dose-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.dose-filters button{width:100%}}\n@media(max-width:520px){.patient-dash-head h2{font-size:1.45rem}.dose-panel{padding:13px}.dose-panel-heading{align-items:flex-start;flex-direction:column}.dose-history-actions{width:100%;justify-content:space-between}.dose-filters{grid-template-columns:1fr}.dose-filters button{width:100%}}
+@media(max-width:760px){.dose-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.dose-filters button{width:auto!important}}\n@media(max-width:520px){.patient-dash-head h2{font-size:1.45rem}.dose-panel{padding:13px}.dose-panel-heading{align-items:flex-start;flex-direction:column}.dose-history-actions{width:100%;justify-content:space-between}.dose-filters{grid-template-columns:1fr}.dose-filters button{width:100%}}
 
 
 /* Sidebar final layout: single-line labels with a comfortable default width. */
@@ -3093,8 +3093,9 @@ const V = {
     const adherence=logs.length?Math.round(taken/logs.length*100):0;
     const active=reminders.filter(x=>x.is_active);
     const dateLabel=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});};
+    const recordedLabel=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'Not available':d.toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});};
     const statusLabel=x=>x==='taken'?'Taken':x==='skipped'?'Skipped':'Missed';
-    const renderHistory=rows=>rows.length?rows.map(x=>'<tr><td>'+esc(dateLabel(x.scheduled_for))+'</td><td><b>'+esc(x.medicine_name)+'</b><small>'+esc(x.dosage||'')+'</small></td><td><span class="dose-badge dose-'+esc(x.status)+'">'+statusLabel(x.status)+'</span></td><td>'+esc(x.note||'—')+'</td></tr>').join(''):'<tr><td colspan="4" class="dose-no-history">No dose records found for these filters.</td></tr>';
+    const renderHistory=rows=>rows.length?rows.map(x=>'<tr><td>'+esc(dateLabel(x.scheduled_for))+'</td><td><b>'+esc(x.medicine_name)+'</b><small>'+esc(x.dosage||'')+'</small></td><td><span class="dose-badge dose-'+esc(x.status)+'">'+statusLabel(x.status)+'</span></td><td>'+esc(recordedLabel(x.created_at))+'</td><td>'+esc(x.note||'—')+'</td></tr>').join(''):'<tr><td colspan="5" class="dose-no-history">No dose records found for these filters.</td></tr>';
     const render=()=>{
       const status=$('#dose-filter-status').value,from=$('#dose-filter-from').value,to=$('#dose-filter-to').value;
       const filtered=logs.filter(x=>(!status||x.status===status)&&(!from||new Date(x.scheduled_for)>=new Date(from+'T00:00:00'))&&(!to||new Date(x.scheduled_for)<=new Date(to+'T23:59:59')));
@@ -3120,7 +3121,7 @@ const V = {
       </div>
       <section class="dose-panel dose-history-panel"><div class="dose-panel-heading"><div><h3>Medication history</h3><p>Every dose you mark as taken, skipped or missed is saved here.</p></div><div class="dose-history-actions"><span id="dose-history-count">${logs.length} records</span><button type="button" class="pri" id="dose-export">↓ Export CSV</button></div></div>
         <div class="dose-filters"><label>Status<select id="dose-filter-status"><option value="">All statuses</option><option value="taken">Taken</option><option value="skipped">Skipped</option><option value="missed">Missed</option></select></label><label>From<input id="dose-filter-from" type="date"></label><label>To<input id="dose-filter-to" type="date"></label><button type="button" id="dose-clear-filters">Clear filters</button></div>
-        <div class="dose-table-wrap"><table class="dose-table"><thead><tr><th>Scheduled date</th><th>Medicine</th><th>Status</th><th>Note</th></tr></thead><tbody id="dose-history-body">${renderHistory(logs)}</tbody></table></div>
+        <div class="dose-table-wrap"><table class="dose-table"><thead><tr><th>Scheduled date</th><th>Medicine</th><th>Status</th><th>Marked at</th><th>Note</th></tr></thead><tbody id="dose-history-body">${renderHistory(logs)}</tbody></table></div>
         ${logs.length?'':'<div class="dose-empty-state"><span>◷</span><b>No dose history yet</b><p>When you mark a reminder as Taken, Skipped or Missed, it will appear here.</p><button type="button" id="dose-empty-add">＋ Add medication reminder</button></div>'}
       </section>
       <p class="dose-dashboard-note">Medication records reflect the actions saved in your account. Follow your clinician’s prescription for medicine and dosage decisions.</p>
@@ -3131,8 +3132,8 @@ const V = {
     $('#dose-empty-add')?.addEventListener('click',()=>go('reminders'));
     $('#dose-refresh').onclick=()=>go('dashboard');
     $('#dose-export').onclick=()=>{
-      const header=['Scheduled date','Medicine','Dosage','Status','Note'];
-      const csv=[header,...logs.map(x=>[x.scheduled_for,x.medicine_name,x.dosage||'',x.status,x.note||''])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+      const header=['Scheduled date','Medicine','Dosage','Status','Marked at','Note'];
+      const csv=[header,...logs.map(x=>[x.scheduled_for,x.medicine_name,x.dosage||'',x.status,x.created_at||'',x.note||''])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
       const url=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
       const a=document.createElement('a');a.href=url;a.download='medication-history-'+me.id+'.csv';a.click();URL.revokeObjectURL(url);
     };
