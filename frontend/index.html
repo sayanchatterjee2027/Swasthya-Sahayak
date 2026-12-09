@@ -2249,6 +2249,10 @@ body.voice-assistant-active #app > div > #pick{display:none!important}
 body.voice-assistant-active #main{padding-top:18px}
 
 .record-activity-panel{margin:18px 0}.record-activity-list{display:grid;gap:0}.record-activity-row{display:flex;align-items:flex-start;gap:14px;padding:16px 4px;border-top:1px solid var(--line,#e4ecea)}.record-activity-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:12px;background:rgba(13,148,136,.11);color:var(--teal,#0f766e);font-size:22px}.record-activity-copy{min-width:0;flex:1}.record-activity-copy>b{display:block;color:var(--ink);font-size:.94rem}.record-activity-copy>small{display:block;margin-top:4px;color:var(--mute);font-size:.78rem}.record-activity-copy>p{margin:8px 0;color:var(--ink);font-size:.85rem}.record-activity-type{display:inline-block;padding:4px 9px;border-radius:20px;background:rgba(13,148,136,.1);color:var(--teal,#0f766e);font-size:.72rem;text-transform:capitalize}.record-activity-row>button,.record-activity-footer button{border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);padding:8px 12px;color:var(--teal,#0f766e);font-weight:650;cursor:pointer}.record-activity-footer{display:flex;justify-content:flex-end;margin-top:12px}@media(max-width:600px){.record-activity-row{gap:9px}.record-activity-row>button{padding:7px 9px}}
+
+/* Modern staff dashboards */
+.staff-overview{max-width:1240px;margin:0 auto;color:var(--ink)}.staff-overview-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:4px 0 24px}.staff-overview-head h2{margin:5px 0 7px;font-size:clamp(1.55rem,2.8vw,2.1rem);letter-spacing:-.035em}.staff-overview-head p{margin:0;color:var(--mute);font-size:.9rem}.overview-eyebrow{display:block;color:var(--teal);font-size:.68rem;font-weight:800;letter-spacing:.12em}.overview-refresh,.overview-link{border:1px solid var(--line);background:var(--card);color:var(--teal);padding:10px 14px;border-radius:11px;font-weight:700;cursor:pointer;white-space:nowrap}.overview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.overview-metric{display:flex;align-items:center;gap:13px;min-width:0;padding:19px;border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:var(--shadow)}.overview-metric-icon{width:44px;height:44px;display:grid;place-items:center;flex:0 0 44px;border-radius:14px;font-size:1.3rem;background:var(--tint);color:var(--teal)}.overview-metric.blue .overview-metric-icon{background:#eaf2ff;color:#3868ad}.overview-metric.violet .overview-metric-icon{background:#f1edff;color:#7556b5}.overview-metric.amber .overview-metric-icon{background:#fff4df;color:#a86b18}.overview-metric>div{min-width:0;display:grid;gap:3px}.overview-metric strong{font-size:1.65rem;line-height:1.15;letter-spacing:-.04em}.overview-metric b{font-size:.83rem}.overview-metric small{font-size:.72rem;color:var(--mute)}.overview-panels{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;margin-bottom:16px}.overview-panel{min-width:0;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow)}.overview-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}.overview-panel-head h3{margin:5px 0;font-size:1.08rem;letter-spacing:-.02em}.overview-panel-head p{margin:0;color:var(--mute);font-size:.78rem}.overview-panel-total{border-radius:20px;padding:6px 10px;background:var(--tint);color:var(--teal);font-size:.75rem;font-weight:750;white-space:nowrap}.overview-bars{display:grid;gap:15px}.overview-bar-label{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:.82rem}.overview-bar-label span{overflow-wrap:anywhere}.overview-bar-track,.overview-completion-track{height:9px;border-radius:99px;background:var(--bg);overflow:hidden}.overview-bar-track i,.overview-completion-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#48b6a4)}.overview-panel-foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:.72rem;color:var(--mute)}.overview-completion{display:grid;gap:9px}.overview-completion>div:not(.overview-completion-track){display:flex;justify-content:space-between;gap:12px;font-size:.8rem}.overview-completion>div b{white-space:nowrap}.overview-completion-track{margin-bottom:8px}.overview-completion-track i{background:linear-gradient(90deg,#4b83c7,#83afe3)}.overview-language-list{margin-top:18px;padding-top:13px;border-top:1px solid var(--line)}.overview-language-list h4{margin:0 0 10px;font-size:.82rem}.overview-language-row{display:flex;justify-content:space-between;padding:5px 0;font-size:.78rem;color:var(--mute)}.overview-recent{margin-bottom:14px}.overview-patient-list{display:grid}.overview-patient-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.overview-avatar{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:13px;background:var(--tint);color:var(--teal);font-weight:800}.overview-patient-main{display:grid;gap:3px;min-width:0;flex:1}.overview-patient-main b{font-size:.84rem}.overview-patient-main small{font-size:.72rem;color:var(--mute);overflow-wrap:anywhere}.overview-patient-condition{max-width:34%;font-size:.73rem;color:var(--mute);text-align:right;overflow-wrap:anywhere}.overview-patient-arrow{font-size:1.3rem;color:var(--teal)}.overview-empty{padding:20px 8px;color:var(--mute);font-size:.82rem;text-align:center}.overview-footer-stats{display:flex;flex-wrap:wrap;gap:10px 22px;padding:15px 3px;color:var(--mute);font-size:.78rem}.overview-footer-stats b{color:var(--ink);margin-right:4px}[data-theme=dark] .overview-metric.blue .overview-metric-icon{background:#1b3553;color:#9dc3ff}[data-theme=dark] .overview-metric.violet .overview-metric-icon{background:#30274c;color:#c1aaff}[data-theme=dark] .overview-metric.amber .overview-metric-icon{background:#49391f;color:#ffd18a}
+@media(max-width:900px){.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-panels{grid-template-columns:1fr}}@media(max-width:560px){.staff-overview-head{align-items:flex-start;flex-direction:column}.overview-refresh{width:100%}.overview-metrics{gap:9px}.overview-metric{padding:13px;gap:9px}.overview-metric-icon{width:36px;height:36px;flex-basis:36px}.overview-metric strong{font-size:1.35rem}.overview-metric b{font-size:.75rem}.overview-metric small{font-size:.66rem}.overview-panel{padding:15px}.overview-panel-head{flex-direction:column}.overview-patient-condition{display:none}.overview-footer-stats{gap:8px 14px}}
 </style>
 </head>
 <body>
@@ -2519,7 +2523,7 @@ async function boot() {
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const voice = ['voice','Voice assistant'];
   const N = me.role === 'patient' ? [['dashboard','Dashboard'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : [['stats','Overview'], ['users','Users'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   widget.hidden=false;
@@ -2819,6 +2823,58 @@ async function dl(id) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = d.original_filename; a.click();
 }
 
+
+async function staffOverview(isAdmin=false) {
+  const [summary, patientRows, workerRows] = await Promise.all([
+    isAdmin ? api('/admin/stats') : Promise.resolve(null),
+    isAdmin ? api('/admin/users?role=patient&limit=200') : api('/workers/me/patients?limit=200'),
+    isAdmin ? api('/admin/users?role=healthcare_worker&limit=200') : Promise.resolve([])
+  ]);
+  const patients = await Promise.all(patientRows.map(async user => {
+    try { return await api('/patients/'+user.id); }
+    catch (_) { return user; }
+  }));
+  const profileOf = patient => patient.patient_profile || {};
+  const activePatients = patients.filter(patient => patient.is_active !== false);
+  const patientsWithConditions = patients.filter(patient => String(profileOf(patient).chronic_conditions || '').trim());
+  const patientsWithAllergies = patients.filter(patient => String(profileOf(patient).allergies || '').trim());
+  const incompleteProfiles = patients.filter(patient => {
+    const p=profileOf(patient);
+    return !p.blood_group || !p.allergies || !p.chronic_conditions || !p.emergency_contact_phone;
+  });
+  const conditionCounts = new Map();
+  patients.forEach(patient => {
+    const raw=String(profileOf(patient).chronic_conditions || '');
+    const unique=[...new Set(raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/\\s+/g,' ')))];
+    unique.forEach(condition=>conditionCounts.set(condition,(conditionCounts.get(condition)||0)+1));
+  });
+  const conditions=[...conditionCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const recent=[...patients].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,6);
+  const count=(n)=>Number(n||0).toLocaleString();
+  const metric=(icon,value,label,note,tone)=>'<article class="overview-metric '+tone+'"><span class="overview-metric-icon">'+icon+'</span><div><strong>'+count(value)+'</strong><b>'+label+'</b><small>'+note+'</small></div></article>';
+  const bars=conditions.length?conditions.map(([name,total])=>'<div class="overview-bar-row"><div class="overview-bar-label"><span>'+esc(name)+'</span><b>'+count(total)+'</b></div><div class="overview-bar-track"><i style="width:'+Math.max(4,Math.round(total/Math.max(1,conditions[0][1])*100))+'%"></i></div></div>').join(''):'<div class="overview-empty">No long-term conditions have been recorded in patient profiles yet.</div>';
+  const recentRows=recent.length?recent.map(patient=>{
+    const p=profileOf(patient),condition=String(p.chronic_conditions||'').trim();
+    return '<button class="overview-patient-row" type="button" onclick="openP('+patient.id+')"><span class="overview-avatar">'+esc((patient.full_name||'?').trim().charAt(0).toUpperCase())+'</span><span class="overview-patient-main"><b>'+esc(patient.full_name||'Patient')+'</b><small>Patient ID '+patient.id+' · '+esc([p.village,p.district].filter(Boolean).join(', ')||'Location not recorded')+'</small></span><span class="overview-patient-condition">'+(condition?esc(condition.length>34?condition.slice(0,34)+'…':condition):'No condition recorded')+'</span><span class="overview-patient-arrow">›</span></button>';
+  }).join(''):'<div class="overview-empty">No patients have been allocated yet.</div>';
+  const patientCount=isAdmin?(summary?.users?.patients??patients.length):patients.length;
+  const workerCount=isAdmin?(summary?.users?.healthcare_workers??workerRows.length):null;
+  const activeWorkers=workerRows.filter(worker=>worker.is_active!==false).length;
+  const heading=isAdmin?'Administration overview':'Healthcare worker dashboard';
+  const intro=isAdmin?'A clear view of patient records, care teams and service activity.':'Your allocated patient list, recorded health conditions and care workload at a glance.';
+  const metrics=isAdmin
+    ? metric('♙',patientCount,'Total patients',count(activePatients.length)+' active accounts','teal')+metric('✚',workerCount,'Healthcare workers',count(activeWorkers)+' active staff','blue')+metric('♥',patientsWithConditions.length,'Patients with conditions','Based on saved patient profiles','violet')+metric('▤',summary?.documents,'Medical documents','Uploaded across patient records','amber')
+    : metric('♙',patientCount,'Allocated patients','Patients assigned to your care','teal')+metric('♥',patientsWithConditions.length,'With recorded conditions','Based on saved patient profiles','violet')+metric('⚕',patientsWithAllergies.length,'With recorded allergies','Check individual patient records','amber')+metric('◷',incompleteProfiles.length,'Profiles to complete','Missing key health or emergency details','blue');
+  const languageRows=isAdmin&&summary?.patients_by_language?Object.entries(summary.patients_by_language).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([code,total])=>'<div class="overview-language-row"><span>'+esc((langs.find(l=>l.code===code)||{}).name||code)+'</span><b>'+count(total)+'</b></div>').join(''):'';
+  $('#main').innerHTML='<section class="staff-overview"><header class="staff-overview-head"><div><span class="overview-eyebrow">'+(isAdmin?'SYSTEM MANAGEMENT':'MY CARE WORKLOAD')+'</span><h2>'+heading+'</h2><p>'+intro+'</p></div><button class="overview-refresh" id="overview-refresh" type="button">↻ Refresh overview</button></header>'+
+    '<div class="overview-metrics">'+metrics+'</div>'+
+    '<div class="overview-panels"><section class="overview-panel"><div class="overview-panel-head"><div><span class="overview-eyebrow">PATIENT HEALTH SNAPSHOT</span><h3>Recorded health conditions</h3><p>Counts are based only on conditions entered in patient profiles.</p></div><span class="overview-panel-total">'+count(patientsWithConditions.length)+' patients</span></div><div class="overview-bars">'+bars+'</div><div class="overview-panel-foot">This is a record summary, not a clinical risk assessment.</div></section>'+
+    '<section class="overview-panel"><div class="overview-panel-head"><div><span class="overview-eyebrow">RECORD COMPLETENESS</span><h3>Patient profile snapshot</h3><p>Availability of key health information.</p></div></div><div class="overview-completion"><div><span>Active patient accounts</span><b>'+count(activePatients.length)+' / '+count(patientCount)+'</b></div><div class="overview-completion-track"><i style="width:'+(patientCount?Math.round(activePatients.length/patientCount*100):0)+'%"></i></div><div><span>Allergy information recorded</span><b>'+count(patientsWithAllergies.length)+' / '+count(patientCount)+'</b></div><div class="overview-completion-track"><i style="width:'+(patientCount?Math.round(patientsWithAllergies.length/patientCount*100):0)+'%"></i></div><div><span>Key details missing</span><b>'+count(incompleteProfiles.length)+'</b></div></div>'+(isAdmin?'<div class="overview-language-list"><h4>Patient language distribution</h4>'+(languageRows||'<p class="overview-empty">No language data available.</p>')+'</div>':'<div class="overview-panel-foot">Open a patient record to review or update missing information.</div>')+'</section></div>'+
+    '<section class="overview-panel overview-recent"><div class="overview-panel-head"><div><span class="overview-eyebrow">'+(isAdmin?'LATEST PATIENTS':'YOUR PATIENT LIST')+'</span><h3>'+(isAdmin?'Recently registered patients':'Recently added to your care list')+'</h3><p>Open a patient record for full details and document history.</p></div><button type="button" class="overview-link" id="overview-patients">'+(isAdmin?'Manage patients':'View all patients')+' →</button></div><div class="overview-patient-list">'+recentRows+'</div></section>'+
+    (isAdmin?'<div class="overview-footer-stats"><span><b>'+count(summary?.prescriptions)+'</b> Prescriptions</span><span><b>'+count(summary?.medical_reports)+'</b> Medical reports</span><span><b>'+count(summary?.discharge_summaries)+'</b> Discharge summaries</span><span><b>'+count(summary?.health_content)+'</b> Health content items</span></div>':'')+'</section>';
+  $('#overview-refresh').onclick=()=>render();
+  $('#overview-patients').onclick=()=>go(isAdmin?'users':'patients');
+}
 /* ---------- screens ---------- */
 const V = {
   async sahajjo(target='#main',compact=false) {
@@ -3278,11 +3334,8 @@ const V = {
       try { const patient=await api('/workers/me/patients',{method:'POST',json:body}); toast('Patient account created and assigned (ID '+patient.id+')'); await loadPats(); render(); } catch(x) { toast(x.message,1); }
     };
   },
-  async stats() {
-    const s = await api('/admin/stats'), u = s.users;
-    const box = (n, l) => `<div><strong>${n}</strong>${l}</div>`;
-    $('#main').innerHTML = `<h2>Overview</h2><div class="stats">${box(u.patients, 'Patients')}${box(u.healthcare_workers, 'Health workers')}${box(s.prescriptions, 'Prescriptions')}${box(s.discharge_summaries, 'Discharge summaries')}${box(s.medical_reports, 'Reports')}${box(s.documents, 'Documents')}${box(s.health_content, 'Content items')}</div><h3>Patients by language</h3>${Object.entries(s.patients_by_language).map(([k, v]) => `<p>${esc((langs.find(l => l.code === k) || {}).name || k)}: <b>${v}</b></p>`).join('') || '<p class="empty">No patients yet.</p>'}`;
-  },
+  async stats() { await staffOverview(true); },
+  async workerOverview() { await staffOverview(false); },
   async patient() {
     const [u, rx, ds, rp, dc, hs] = await Promise.all([api('/patients/' + pid), api('/prescriptions?patient_id=' + pid), api('/discharge-summaries?patient_id=' + pid), api('/medical-reports?patient_id=' + pid), api('/documents?patient_id=' + pid), api('/history/entries?patient_id=' + pid)]);
     const p = u.patient_profile || {};
