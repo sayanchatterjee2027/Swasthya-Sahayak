@@ -42,8 +42,11 @@ def register_patient(payload: PatientRegister, db: Session = Depends(get_db)):
 
 
 @router.post("/register/healthcare-worker", response_model=UserDetailOut, status_code=status.HTTP_201_CREATED)
-def register_worker(payload: WorkerRegister, db: Session = Depends(get_db)):
-    """Healthcare worker (ASHA, ANM, nurse, doctor...) registration. An admin must verify the account."""
+def register_worker(payload: WorkerRegister, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    """Create a healthcare worker account. Only authenticated admins may use this endpoint."""
+    admin = _
+    if admin.role != Role.admin.value:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can create health worker accounts.")
     _ensure_unique(db, payload.phone, payload.email)
     user = User(
         full_name=payload.full_name,
