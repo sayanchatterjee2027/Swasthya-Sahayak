@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, require_roles
+from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
     Document,
     DischargeSummary,
@@ -182,6 +182,8 @@ def worker_create_patient(
     worker: User = Depends(require_roles(Role.healthcare_worker)),
 ):
     """Create a patient account and automatically assign it to the logged-in worker."""
+    if not user_has_permission(db, worker, "create_patient_accounts"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to create patient accounts")
     if db.query(User).filter(User.phone == payload.phone).first():
         raise HTTPException(status.HTTP_409_CONFLICT, "Phone number already registered")
     email = payload.email.lower() if payload.email else None
@@ -273,6 +275,9 @@ DEFAULT_PERMISSIONS = {
 
 @router.post("/admin/accounts", response_model=UserOut, status_code=status.HTTP_201_CREATED, tags=["Admin"])
 def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    required_permission = {Role.patient.value: "create_patient_accounts", Role.healthcare_worker.value: "create_health_worker_accounts", Role.admin.value: "create_admin_accounts"}[payload.role] if payload.role in {r.value for r in Role} else "manage_users"
+    if not user_has_permission(db, admin, required_permission):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account does not have permission to create this account type")
     if payload.role not in {r.value for r in Role}:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose Patient, Health Worker or Admin")
     if db.query(User).filter(User.phone == payload.phone).first():
@@ -324,7 +329,7 @@ def admin_update_permissions(user_id: int, payload: PermissionUpdate, db: Sessio
 def create_password_reset_request(payload: PasswordResetRequestCreate, db: Session = Depends(get_db)):
     identifier = payload.phone_or_email.strip()
     target = db.query(User).filter(User.email == identifier.lower()).first() if "@" in identifier else db.query(User).filter(User.phone == identifier).first()
-    if target is None or target.role == Role.admin.value:
+    if target is None:
         return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
     reviewer_id = None
     if target.role == Role.patient.value:
