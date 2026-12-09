@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, resolve_patient_id
+from ..deps import get_accessible_patient, get_current_user, resolve_patient_id, user_has_permission
 from ..models import MedicationReminder, MedicationReminderLog, PatientProfile, User
 from ..schemas import (
     MedicationDoseLogCreate, MedicationDoseLogOut,
@@ -48,6 +48,9 @@ def _out(row: MedicationReminder) -> dict:
 def create_reminder(payload: MedicationReminderCreate, db: Session = Depends(get_db),
                     user: User = Depends(get_current_user)):
     patient_id = resolve_patient_id(user, payload.patient_id)
+    if user.role == "healthcare_worker" and not user_has_permission(db, user, "manage_reminders"):
+        from fastapi import HTTPException
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to manage medication reminders")
     get_accessible_patient(db, user, patient_id)
     if payload.caregiver_alert_enabled:
         profile = db.query(PatientProfile).filter(PatientProfile.user_id == patient_id).first()
