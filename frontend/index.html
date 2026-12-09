@@ -2000,6 +2000,18 @@ $('#reset-form').onsubmit = async e => {
     $('#reset-message').textContent = x.message || 'Could not send request. Please try again.';
   } finally { button.disabled = false; }
 }
+
+async function approvePatientRegistration(id) {
+  if (!confirm('Approve this patient account request?')) return;
+  try { const result=await api('/workers/me/patient-registration-requests/'+id+'/approve',{method:'POST'}); toast(result.detail || 'Patient account approved'); render(); }
+  catch(x){toast(x.message,1);}
+}
+async function rejectPatientRegistration(id) {
+  if (!confirm('Reject this patient account request?')) return;
+  try { const result=await api('/workers/me/patient-registration-requests/'+id+'/reject',{method:'POST'}); toast(result.detail || 'Request rejected'); render(); }
+  catch(x){toast(x.message,1);}
+}
+
 async function approveReset(id) {
   try { const result=await api('/password-reset-requests/'+id+'/approve',{method:'POST'}); alert('Temporary password (shown once):\\n\\n'+result.temporary_password+'\\n\\nShare it securely with the account owner.'); toast('Password reset approved'); render(); }
   catch(x){toast(x.message,1);}
@@ -2602,7 +2614,8 @@ const V = {
   async patients() {
     await loadPats();
     const resetRequests = await api('/workers/me/password-reset-requests').catch(()=>[]);
-    $('#main').innerHTML = `<h2>My patients</h2><details class="add"><summary>Patient password reset requests (${resetRequests.length})</summary><div class="reset-list">${resetRequests.length ? resetRequests.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending requests.</p>'}</div></details><details class="add" open><summary>Create a patient account</summary><form id="new-patient"><p class="note">The new patient will be automatically assigned to your care list. Share their phone number and temporary password securely.</p>${field('full_name','Full name','user',{req:1})}<div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>${field('email','Email (optional)','mail',{type:'email'})}<div class="g2">${field('village','Village','pin')}${field('district','District','pin')}</div>${pw('new-password',true)}<button class="pri">Create patient account</button></form></details><div style="height:16px"></div>`
+    const registrationRequests = await api('/workers/me/patient-registration-requests').catch(()=>[]);
+    $('#main').innerHTML = `<h2>My patients</h2><details class="add"><summary>New patient account requests (${registrationRequests.length})</summary><div class="reset-list">${registrationRequests.length ? registrationRequests.map(x=>`<article><b>${esc(x.full_name)}</b><small>${esc(x.phone)} · ${esc(x.email||'No email')} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approvePatientRegistration(${x.id})">Approve account</button><button class="del" onclick="rejectPatientRegistration(${x.id})">Reject</button></article>`).join('') : '<p class="empty">No pending patient account requests.</p>'}</div></details><details class="add"><summary>Patient password reset requests (${resetRequests.length})</summary><div class="reset-list">${resetRequests.length ? resetRequests.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending requests.</p>'}</div></details><details class="add" open><summary>Create a patient account</summary><form id="new-patient"><p class="note">The new patient will be automatically assigned to your care list. Share their phone number and temporary password securely.</p>${field('full_name','Full name','user',{req:1})}<div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>${field('email','Email (optional)','mail',{type:'email'})}<div class="g2">${field('village','Village','pin')}${field('district','District','pin')}</div>${pw('new-password',true)}<button class="pri">Create patient account</button></form></details><div style="height:16px"></div>`
       + (pats.length ? pats.map(p => `<article><b>${esc(p.full_name)}</b><small>ID ${p.id}, phone ${esc(p.phone)}, language ${esc(p.preferred_language)}</small><button onclick="openP(${p.id})">Open records</button><button class="del" onclick="rmP(${p.id})">Remove</button></article>`).join('') : '<p class="empty">No patients yet. Create the first patient account above.</p>');
     $('#new-patient').onsubmit = async e => {
       e.preventDefault(); const d=Object.fromEntries(new FormData(e.target));
