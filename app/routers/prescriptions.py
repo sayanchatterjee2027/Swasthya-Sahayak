@@ -11,6 +11,7 @@ from ..deps import (
     get_record_for_user,
     resolve_patient_id,
     validate_document_link,
+    user_has_permission,
 )
 from ..models import Document, DischargeSummary, MedicalReport, Prescription, PrescriptionItem, User
 from ..schemas import PrescriptionCreate, PrescriptionOut, PrescriptionUpdate
@@ -23,6 +24,9 @@ def create_prescription(
     payload: PrescriptionCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
     patient_id = resolve_patient_id(user, payload.patient_id)
+    if user.role == Role.healthcare_worker.value and not user_has_permission(db, user, "manage_prescriptions"):
+        from fastapi import HTTPException
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to manage prescriptions")
     get_accessible_patient(db, user, patient_id)
     validate_document_link(db, payload.document_id, patient_id)
 
