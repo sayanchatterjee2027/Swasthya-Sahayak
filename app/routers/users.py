@@ -23,6 +23,7 @@ from ..schemas import (
     AdminUserOut,
     LanguageUpdate,
     PasswordChange,
+    PatientRegister,
     PatientProfileIn,
     PatientProfileOut,
     UserDetailOut,
@@ -163,6 +164,36 @@ def update_my_worker_profile(
     db.commit()
     db.refresh(profile)
     return profile
+
+
+# ---------- worker-created patient accounts ----------
+@router.post("/workers/me/patients", response_model=UserDetailOut, status_code=status.HTTP_201_CREATED)
+def worker_create_patient(
+    payload: PatientRegister,
+    db: Session = Depends(get_db),
+    worker: User = Depends(require_roles(Role.healthcare_worker)),
+):
+    """Create a patient account and automatically assign it to the logged-in worker."""
+    if db.query(User).filter(User.phone == payload.phone).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Phone number already registered")
+    email = payload.email.lower() if payload.email else None
+    if email and db.query(User).filter(User.email == email).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+    patient = User(
+        full_name=payload.full_name,
+        phone=payload.phone,
+        email=email,
+        hashed_password=hash_password(payload.password),
+        role=Role.patient.value,
+        preferred_language=payload.preferred_language,
+    )
+    patient.patient_profile = PatientProfile(**(payload.profile.model_dump() if payload.profile else {}))
+    db.add(patient)
+    db.flush()
+    db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
+    db.commit()
+    db.refresh(patient)
+    return patient
 
 
 # ---------- worker <-> patient assignment ----------
