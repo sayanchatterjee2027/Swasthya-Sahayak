@@ -1,6 +1,6 @@
 fastapi>=0.110,<1.0
 uvicorn[standard]>=0.29
-"transformers>=5.0"
+transformers>=5.0
 torch
 snac
 soundfile
