@@ -1904,6 +1904,24 @@ details[open]>summary{color:var(--accent)}
 .users-table-wrap .users .user-status.active{background:#dcfce7;color:#166534}
 .users-table-wrap .users .user-status.inactive{background:#fee2e2;color:#991b1b}
 @media(max-width:900px){.users-table-wrap .users{min-width:1180px}}
+
+/* Group all health records under one expandable menu item */
+#nav .nav-group{display:block;width:100%;min-width:0}
+#nav .nav-group-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+#nav .nav-group-toggle:hover{background:var(--tint)}
+#nav .nav-group-leading{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px}
+#nav .nav-group-toggle>span:nth-child(2){flex:1;min-width:0}
+#nav .nav-group-chevron{font-size:.75rem;transition:transform .18s}
+#nav .nav-group-toggle[aria-expanded=true] .nav-group-chevron{transform:rotate(180deg)}
+#nav .nav-submenu{display:grid;gap:3px;margin:3px 0 8px 18px;padding-left:10px;border-left:2px solid var(--line)}
+#nav .nav-submenu[hidden]{display:none}
+#nav .nav-submenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;font:inherit;font-size:.9em;cursor:pointer}
+#nav .nav-submenu button:hover,#nav .nav-submenu button.on{background:var(--tint);color:var(--accent)}
+#app.mini #nav .nav-group-toggle{justify-content:center;padding:10px 5px}
+#app.mini #nav .nav-group-toggle>span:not(.nav-group-leading){display:none}
+#app.mini #nav .nav-submenu{margin-left:0;padding-left:0;border-left:0}
+#app.mini #nav .nav-submenu button{justify-content:center;padding:9px 4px}
+#app.mini #nav .nav-submenu button span{display:none}
 </style>
 </head>
 <body>
@@ -2129,12 +2147,13 @@ async function boot() {
   const initials = String(me.full_name || 'U').trim().split(/\\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
   $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
-  const rec = [['prescriptions','Prescriptions'],['reminders','Medication reminders'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information']];
+  const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information']];
+  const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const voice = ['voice','Voice assistant'];
   const timeline = ['timeline','Timeline'];
-  const N = me.role === 'patient' ? [['profile','My profile'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['patients','My patients'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
-    : [['stats','Overview'], ['users','Users'], voice, ...rec, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']];
+  const N = me.role === 'patient' ? [['profile','My profile'], recordGroup, ['reminders','Medication reminders'], voice, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['patients','My patients'], recordGroup, ['reminders','Medication reminders'], voice, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
+    : [['stats','Overview'], ['users','Users'], recordGroup, ['reminders','Medication reminders'], voice, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   widget.hidden=false;
   let sahajjoInitialized=false;
@@ -2143,10 +2162,14 @@ async function boot() {
   launcher.onclick=()=>panel.hidden?openSahayak():hideSahayak();
   document.getElementById('sahajjo-panel-min').onclick=hideSahayak;
   document.getElementById('sahajjo-panel-close').onclick=hideSahayak;
-  $('#nav').innerHTML = N.map(n => `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`).join('');
-  document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+  $('#nav').innerHTML = N.map(n => Array.isArray(n)
+    ? `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`
+    : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-records"><span class="nav-group-leading">${ico('folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-records" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
+  document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
+  const recordToggle=$('#nav .nav-group-toggle'), recordSubmenu=$('#nav .nav-submenu');
+  recordToggle.onclick=()=>{const expanded=recordToggle.getAttribute('aria-expanded')==='true';recordToggle.setAttribute('aria-expanded',String(!expanded));recordSubmenu.hidden=expanded;};
   pid = me.role === 'patient' ? me.id : null;
-  await loadPats(); go(N[0][0]);
+  await loadPats(); go(N.find(n=>Array.isArray(n))?.[0] || N[0][0]);
 }
 async function loadPats() {
   try { pats = me.role === 'healthcare_worker' ? await api('/workers/me/patients?limit=200') : me.role === 'admin' ? await api('/admin/users?role=patient&limit=200') : []; }
