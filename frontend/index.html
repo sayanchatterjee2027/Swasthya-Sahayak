@@ -2945,3 +2945,10 @@ async function delC(id) { if (!confirm('Delete this content?')) return; try { aw
 <script src="/app/i18n.js" defer></script>
 </body>
 </html>
+
+/* Patient Records navigation toggle: clearer and easier to tap. */
+#app .app-sidebar #nav .nav-group-toggle{min-height:56px;padding:15px 16px;margin:5px 0;border-radius:13px;font-size:1rem;font-weight:700;gap:13px}
+#app .app-sidebar #nav .nav-group-toggle .nav-group-leading svg{width:21px;height:21px}
+#app .app-sidebar #nav .nav-group-toggle .nav-group-chevron{font-size:1.2rem;font-weight:800;margin-left:auto}
+#app .app-sidebar #nav .nav-group-toggle:hover{background:rgba(255,255,255,.16)}
+@media(max-width:650px){#app .app-sidebar #nav .nav-group-toggle{min-height:48px;padding:10px 14px;font-size:.95rem}}
