@@ -2799,7 +2799,7 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 }
 
 
-/* Sahayak AI voice experience — compact, modern and focused. */
+/* Sahayak AI voice experience — compact, modern and focused. */\n#main:has(.sa-voice-page){max-width:none!important;padding:clamp(14px,2vw,28px)!important}\n
 .sa-voice-page{width:100%;max-width:1120px;margin:0 auto;padding:clamp(8px,1.5vw,18px) 0 12px}
 .sa-voice-card{overflow:hidden;min-height:clamp(470px,calc(100dvh - 205px),650px);border:1px solid var(--line);border-radius:26px;background:var(--card);box-shadow:0 18px 48px rgba(12,55,59,.10)}
 .sa-voice-header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--line);background:var(--card)}
@@ -3599,10 +3599,10 @@ const V = {
         </header>
         <div class="sa-voice-body">
           <section class="sa-voice-conversation">
-            <div class="sa-voice-welcome" id="sa-voice-welcome"><span class="sa-voice-eyebrow">YOUR HEALTH COMPANION</span><h2>How can I help?</h2><p>Speak naturally. I’m here to listen.</p></div>
-            <div class="sa-voice-messages" id="health-chat-messages" aria-live="polite"></div>
+            <div class="sa-voice-welcome health-chat-welcome" id="sa-voice-welcome"><span class="sa-voice-eyebrow">YOUR HEALTH COMPANION</span><h2>How can I help?</h2><p>Speak naturally. I’m here to listen.</p></div>
+            <div class="sa-voice-messages health-chat-messages" id="health-chat-messages" aria-live="polite"></div>
           </section>
-          <section class="sa-voice-console">
+          <section class="sa-voice-console health-chat-controls">
             <div class="sa-voice-orb-wrap health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div>
             <div class="sa-voice-wave health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <div class="sa-voice-status"><b id="health-voice-title">Ready to listen</b><span id="health-voice-status">Tap Start to begin</span></div>
