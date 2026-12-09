@@ -2147,13 +2147,12 @@ async function boot() {
   const initials = String(me.full_name || 'U').trim().split(/\\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
   $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
-  const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information']];
+  const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information'],['reminders','Medication reminders'],['timeline','Timeline']];
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const voice = ['voice','Voice assistant'];
-  const timeline = ['timeline','Timeline'];
-  const N = me.role === 'patient' ? [['profile','My profile'], recordGroup, ['reminders','Medication reminders'], voice, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['patients','My patients'], recordGroup, ['reminders','Medication reminders'], voice, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']]
-    : [['stats','Overview'], ['users','Users'], recordGroup, ['reminders','Medication reminders'], voice, ['content','Health content'], ['symptoms','Symptom guide'], timeline, ['sahajjo','Sahayak AI']];
+  const N = me.role === 'patient' ? [['profile','My profile'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']]
+    : [['stats','Overview'], ['users','Users'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   widget.hidden=false;
   let sahajjoInitialized=false;
