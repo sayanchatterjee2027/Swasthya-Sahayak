@@ -2186,8 +2186,11 @@ function theme(t) {
 }
 document.querySelectorAll('.theme').forEach(b => b.onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 theme(document.documentElement.dataset.theme || 'light');
-try { if (localStorage.getItem('mini')) $('#app').classList.add('mini'); } catch (e) {}
-$('#dots').onclick = () => { const a = $('#app'); a.classList.toggle('mini'); try { localStorage.setItem('mini', a.classList.contains('mini') ? '1' : ''); } catch (e) {} };
+// Always open the full, readable sidebar on a fresh website visit. The menu button
+// remains available for temporary collapsing during the current visit.
+try { localStorage.removeItem('mini'); } catch (e) {}
+$('#app').classList.remove('mini');
+$('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
 
 /* Reliable sidebar drag-resize behavior */
 (() => {
