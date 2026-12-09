@@ -1989,17 +1989,16 @@ details[open]>summary{color:var(--accent)}
 }
 
 
-/* Sidebar drag-resize handle: let users widen navigation until every label fits. */
+/* Reliable sidebar resize: visible grab rail and sidebar fills its grid track. */
 #app{--sidebar-width:240px;grid-template-columns:var(--sidebar-width) minmax(0,1fr)!important}
 #app.mini{grid-template-columns:76px minmax(0,1fr)!important}
-#app .app-sidebar{position:sticky}
-#app .sidebar-resize-handle{position:absolute;z-index:20;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;touch-action:none;background:transparent;border-radius:6px;transition:background .15s}
-#app .sidebar-resize-handle:hover,#app .sidebar-resize-handle.dragging{background:rgba(15,118,110,.24)}
-#app .sidebar-resize-handle:after{content:"";position:absolute;top:45%;left:3px;width:3px;height:42px;border-radius:4px;background:#b8d7d2;opacity:0;transition:opacity .15s}
-#app .sidebar-resize-handle:hover:after,#app .sidebar-resize-handle.dragging:after{opacity:1}
+#app .app-sidebar{position:sticky;width:100%!important;min-width:0;box-sizing:border-box}
+#app .sidebar-resize-handle{position:absolute;z-index:30;top:0;right:0;width:12px;height:100%;cursor:col-resize;touch-action:none;background:rgba(15,118,110,.035);border-radius:0 5px 5px 0}
+#app .sidebar-resize-handle:after{content:"";position:absolute;top:45%;right:4px;width:3px;height:48px;border-radius:4px;background:#8bbdb5;opacity:.8;transition:background .15s,opacity .15s}
+#app .sidebar-resize-handle:hover,#app .sidebar-resize-handle.dragging{background:rgba(15,118,110,.13)}
+#app .sidebar-resize-handle:hover:after,#app .sidebar-resize-handle.dragging:after{background:#0f766e;opacity:1}
 #app.sidebar-resizing,#app.sidebar-resizing *{cursor:col-resize!important;user-select:none!important}
 @media(max-width:700px){#app .sidebar-resize-handle{display:none}}
-
 </style>
 </head>
 <body>
@@ -2081,39 +2080,43 @@ theme(document.documentElement.dataset.theme || 'light');
 try { if (localStorage.getItem('mini')) $('#app').classList.add('mini'); } catch (e) {}
 $('#dots').onclick = () => { const a = $('#app'); a.classList.toggle('mini'); try { localStorage.setItem('mini', a.classList.contains('mini') ? '1' : ''); } catch (e) {} };
 
-/* Sidebar drag-resize handle */
+/* Reliable sidebar drag-resize behavior */
 (() => {
-  const app=$('#app'), sidebar=$('.app-sidebar'), handle=$('#sidebar-resize');
-  if(!app||!sidebar||!handle)return;
-  let saved=240;
-  try{const n=Number(localStorage.getItem('sidebarWidth'));if(n>=190&&n<=380)saved=n;}catch(e){}
+  const app=$('#app'), handle=$('#sidebar-resize');
+  if(!app||!handle)return;
+  let saved=240,dragging=false,startX=0,startWidth=240;
+  try{const n=Number(localStorage.getItem('sidebarWidth'));if(n>=190&&n<=420)saved=n;}catch(e){}
   app.style.setProperty('--sidebar-width',saved+'px');
-  let startX=0,startWidth=0,dragging=false;
-  const widthNow=()=>Math.max(190,Math.min(380,parseInt(getComputedStyle(app).getPropertyValue('--sidebar-width'))||saved));
+  const move=e=>{
+    if(!dragging)return;
+    const next=Math.max(190,Math.min(420,startWidth+e.clientX-startX));
+    app.classList.remove('mini');
+    app.style.setProperty('--sidebar-width',next+'px');
+    saved=next;
+  };
+  const stop=()=>{
+    if(!dragging)return;
+    dragging=false;handle.classList.remove('dragging');app.classList.remove('sidebar-resizing');
+    try{localStorage.setItem('sidebarWidth',String(saved));localStorage.setItem('mini','');}catch(e){}
+    window.removeEventListener('pointermove',move);
+    window.removeEventListener('pointerup',stop);
+    window.removeEventListener('pointercancel',stop);
+  };
   handle.addEventListener('pointerdown',e=>{
     if(window.innerWidth<=700)return;
-    e.preventDefault();startX=e.clientX;startWidth=app.classList.contains('mini')?76:widthNow();
-    dragging=true;handle.classList.add('dragging');app.classList.add('sidebar-resizing');
-    handle.setPointerCapture?.(e.pointerId);
+    e.preventDefault();dragging=true;startX=e.clientX;
+    startWidth=app.classList.contains('mini')?76:(parseInt(getComputedStyle(app).getPropertyValue('--sidebar-width'))||saved);
+    handle.classList.add('dragging');app.classList.add('sidebar-resizing');
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',stop);
+    window.addEventListener('pointercancel',stop);
   });
-  handle.addEventListener('pointermove',e=>{
-    if(!dragging)return;
-    const next=Math.max(76,Math.min(380,startWidth+e.clientX-startX));
-    if(next>120&&app.classList.contains('mini'))app.classList.remove('mini');
-    if(next<=120&&!app.classList.contains('mini'))app.classList.add('mini');
-    if(next>120){app.style.setProperty('--sidebar-width',next+'px');saved=next;}
-  });
-  const stop=e=>{
-    if(!dragging)return;dragging=false;handle.classList.remove('dragging');app.classList.remove('sidebar-resizing');
-    if(!app.classList.contains('mini')){saved=widthNow();try{localStorage.setItem('sidebarWidth',String(saved));localStorage.setItem('mini','');}catch(err){}}
-    else try{localStorage.setItem('mini','1');}catch(err){}
-  };
-  handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);
   $('#dots').addEventListener('click',()=>{
-    requestAnimationFrame(()=>{if(!app.classList.contains('mini')){app.style.setProperty('--sidebar-width',saved+'px');}});
+    requestAnimationFrame(()=>{
+      if(!app.classList.contains('mini'))app.style.setProperty('--sidebar-width',saved+'px');
+    });
   });
 })();
-
 /* ---------- auth ---------- */
 const IC = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
