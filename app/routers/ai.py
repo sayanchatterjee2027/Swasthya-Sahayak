@@ -452,36 +452,29 @@ class SpeechIn(BaseModel):
 
 @router.post("/speech")
 async def generate_speech(payload: SpeechIn, user: User = Depends(get_current_user)):
-    """Generate Bengali speech on the server, independent of device-installed voices."""
+    """Generate local Indic-Speak audio when its optional local service is running."""
     language = _lang(payload.language, user.preferred_language)
-    if language != "bn":
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Cloud speech is currently configured for Bengali only.")
-    if not settings.GOOGLE_TTS_API_KEY:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                            "Bengali cloud speech is not configured. Add GOOGLE_TTS_API_KEY to the Vercel environment.")
-    request_body = {
-        "input": {"text": payload.text.strip()},
-        "voice": {"languageCode": "bn-IN", "name": "bn-IN-Chirp3-HD-Aoede"},
-        "audioConfig": {"audioEncoding": "MP3", "speakingRate": 0.88},
-    }
+    if not settings.INDIC_SPEAK_URL:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Local Indic-Speak is not running. Browser speech will be used instead.")
     try:
-        async with httpx.AsyncClient(timeout=25.0) as client:
+        async with httpx.AsyncClient(timeout=180.0) as client:
             result = await client.post(
-                "https://texttospeech.googleapis.com/v1/text:synthesize",
-                params={"key": settings.GOOGLE_TTS_API_KEY},
-                json=request_body,
+                settings.INDIC_SPEAK_URL,
+                json={"text": payload.text.strip(), "language": language},
             )
         if result.status_code >= 400:
-            detail = "Google Cloud Text-to-Speech could not generate Bengali audio."
+            detail = "Local Indic-Speak could not generate audio."
             try:
-                detail = result.json().get("error", {}).get("message") or detail
+                detail = result.json().get("detail") or detail
             except ValueError:
                 pass
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail[:300])
-        audio = base64.b64decode(result.json()["audioContent"])
-        return Response(content=audio, media_type="audio/mpeg",
-                        headers={"Cache-Control": "no-store", "Content-Disposition": "inline; filename=bengali-speech.mp3"})
+        return Response(
+            content=result.content,
+            media_type=result.headers.get("content-type", "audio/wav"),
+            headers={"Cache-Control": "no-store", "Content-Disposition": "inline; filename=indic-speak.wav"},
+        )
     except httpx.TimeoutException:
-        raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, "Bengali speech generation timed out. Please try again.")
+        raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, "Indic-Speak took too long to generate audio.")
     except httpx.RequestError:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach the Bengali speech service.")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Local Indic-Speak is not available. Browser speech will be used instead.")
