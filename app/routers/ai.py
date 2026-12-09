@@ -457,7 +457,7 @@ async def generate_speech(payload: SpeechIn, user: User = Depends(get_current_us
     if not settings.INDIC_SPEAK_URL:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Local Indic-Speak is not running. Browser speech will be used instead.")
     try:
-        async with httpx.AsyncClient(timeout=180.0) as client:
+        async with httpx.AsyncClient(timeout=600.0) as client:
             result = await client.post(
                 settings.INDIC_SPEAK_URL,
                 json={"text": payload.text.strip(), "language": language},
