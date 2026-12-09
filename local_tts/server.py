@@ -80,6 +80,15 @@ def health():
     return {"status": "ok", "model": MODEL_ID, "loaded": load_tts.cache_info().currsize > 0}
 
 
+@app.post("/warmup")
+async def warmup():
+    try:
+        await run_in_threadpool(load_tts)
+    except Exception as exc:
+        raise HTTPException(503, str(exc)[:400]) from exc
+    return {"status": "ready", "model": MODEL_ID}
+
+
 @app.post("/synthesize")
 async def generate_speech(payload: SpeechRequest):
     language = payload.language.lower()
