@@ -1949,6 +1949,16 @@ details[open]>summary{color:var(--accent)}
 #app .app-sidebar #nav .nav-group-toggle .nav-group-chevron{font-size:1.2rem;font-weight:800;margin-left:auto}
 #app .app-sidebar #nav .nav-group-toggle:hover{background:rgba(255,255,255,.16)}
 @media(max-width:650px){#app .app-sidebar #nav .nav-group-toggle{min-height:48px;padding:10px 14px;font-size:.95rem}}
+
+/* Collapsed sidebar: hide every navigation label, including grouped Records labels.
+   This overrides the desktop scroll-label rule and the tablet mini-mode rule. */
+#app.mini .app-sidebar #nav button span:not(.action-icon){display:none!important}
+#app.mini .app-sidebar #nav button{display:flex;align-items:center;justify-content:center;gap:0;padding:11px 0;min-width:0}
+#app.mini .app-sidebar #nav .nav-group{width:100%;min-width:0}
+#app.mini .app-sidebar #nav .nav-group-toggle .nav-group-leading{display:flex!important;align-items:center;justify-content:center;width:100%;min-width:0}
+#app.mini .app-sidebar #nav .nav-group-toggle .nav-group-leading svg{display:block;flex:none;width:20px;height:20px}
+#app.mini .app-sidebar #nav .nav-group-toggle .nav-group-chevron{display:none!important}
+#app.mini .app-sidebar #nav .nav-submenu[hidden]{display:none!important}
 </style>
 </head>
 <body>
