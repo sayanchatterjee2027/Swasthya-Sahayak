@@ -56,7 +56,7 @@ textarea{min-height:88px}
 .points{list-style:none;margin:0;padding:0;color:var(--mute)}.points li{padding:3px 0 3px 26px;position:relative}
 .points li:before{content:"";position:absolute;left:4px;top:11px;width:10px;height:6px;border-left:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(-45deg)}
 .panel{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:34px;width:min(440px,calc(100% - 48px));margin:auto}
-.panel h2{font-size:1.35rem;margin-bottom:14px}
+.panel h2{font-size:1.35rem;margin-bottom:10px}.panel>#ps{margin:0 0 18px;padding:0;background:none;border:0;color:var(--mute);font-size:.9rem}.reset-inline{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}.reset-inline label{display:block;margin:0 0 7px;font-size:.85rem;font-weight:600}.reset-inline input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.reset-actions{display:flex;gap:9px;margin-top:10px}.reset-actions button{flex:1;padding:10px}.reset-cancel{border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}#reset-message{margin:9px 0 0;font-size:.82rem;color:var(--mute)}
 .tabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:6px}
 .tabs button{flex:1;border:0;background:none;padding:8px 4px;font-size:.88rem;color:var(--mute)}
 .tabs button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 4px rgba(15,43,46,.12)}
@@ -1786,6 +1786,7 @@ details[open]>summary{color:var(--accent)}
     <div class="seg" id="seg"></div>
     <form id="af"></form>
     <p class="switch" id="sw"></p>
+    <section id="reset-panel" class="reset-inline" hidden><form id="reset-form"><label for="reset-identity">Registered phone or email</label><input id="reset-identity" name="phone_or_email" type="text" placeholder="Phone number or email" autocomplete="username" required><div class="reset-actions"><button type="submit" class="pri">Send reset request</button><button type="button" id="reset-cancel" class="reset-cancel">Cancel</button></div><p id="reset-message" role="status" aria-live="polite"></p></form></section>
   </div>
 </div>
 
@@ -1887,10 +1888,10 @@ function authForm(m) {
   if (m === 'login') isNew = false;
   const langOpts = langs.map(l => `<option value="${l.code}">${lname(l)}</option>`).join('');
   $('#seg').hidden = true;
-  $('#ph').textContent = isNew ? 'Create your account' : 'Welcome back';
-  $('#ps').textContent = isNew
-    ? 'Create a patient account. Health Worker and Admin accounts are created by authorized administrators.'
-    : 'Sign in with your phone number or email. Your account type will be identified automatically.';
+  $('#ph').textContent = isNew ? 'Create patient account' : 'Sign in';
+  $('#ps').textContent = isNew ? 'Enter your details to get started.' : 'Enter your phone number or email and password.';
+  $('#reset-panel').hidden = true;
+  $('#reset-message').textContent = '';
   let h;
   if (!isNew) {
     h = field('username', 'Phone number or email', 'user', { req: 1, ph: 'Your phone number or email', attr: 'autocomplete="username"' }) + pw('current-password', false);
@@ -1907,7 +1908,7 @@ function authForm(m) {
   $('#af').innerHTML = h;
   $('#sw').innerHTML = isNew
     ? 'Already have an account? <a onclick="sw(false)">Sign in</a>'
-    : '<a onclick="requestPasswordReset()">Forgot password?</a> · Contact your allocated Health Worker if you need an account.';
+    : '<a onclick="requestPasswordReset()">Forgot password?</a><span class="switch-hint"> · Need an account? Contact your Health Worker.</span>';
 }
 $('#af').onsubmit = async e => {
   e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
@@ -1929,11 +1930,25 @@ $('#af').onsubmit = async e => {
   } catch (x) { toast(x.message, 1); }
 };
 
-async function requestPasswordReset() {
-  const value = prompt('Enter your registered phone number or email address:');
-  if (!value) return;
-  try { const result=await api('/auth/password-reset-requests',{method:'POST',json:{phone_or_email:value}}); toast(result.detail); }
-  catch(x){ toast(x.message,1); }
+function requestPasswordReset() {
+  const panel = $('#reset-panel');
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) $('#reset-identity').focus();
+}
+$('#reset-cancel').onclick = () => { $('#reset-panel').hidden = true; $('#reset-message').textContent = ''; };
+$('#reset-form').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.submitter;
+  button.disabled = true;
+  $('#reset-message').textContent = 'Sending request…';
+  try {
+    const phone_or_email = $('#reset-identity').value.trim();
+    const result = await api('/auth/password-reset-requests', {method:'POST',json:{phone_or_email}});
+    $('#reset-message').textContent = result.detail || 'Your request has been submitted.';
+    $('#reset-identity').value = '';
+  } catch(x) {
+    $('#reset-message').textContent = x.message || 'Could not send request. Please try again.';
+  } finally { button.disabled = false; }
 }
 async function approveReset(id) {
   try { const result=await api('/password-reset-requests/'+id+'/approve',{method:'POST'}); alert('Temporary password (shown once):\\n\\n'+result.temporary_password+'\\n\\nShare it securely with the account owner.'); toast('Password reset approved'); render(); }
