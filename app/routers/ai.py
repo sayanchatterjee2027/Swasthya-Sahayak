@@ -363,13 +363,22 @@ def health_assistant(
     # Attach personal prescription information only when the signed-in user asks
     # about their own uploaded/saved prescription or medicines.
     rx_terms = (
-        "my prescription", "uploaded prescription", "prescription i uploaded",
-        "my medicine", "my medicines", "my medication", "my dosage",
-        "what medicine", "which medicine", "what dose", "how should i take",
-        "প্রেসক্রিপশন", "আমার ওষুধ", "मेरी दवा", "मेरा प्रिस्क्रिप्शन",
-        "माझे औषध", "నా మందులు", "என் மருந்து", "ਮੇਰੀ ਦਵਾਈ",
+        # English: include natural voice-query variations, not only the exact
+        # phrase "my prescription". Voice recognition often transcribes
+        # questions such as "what does the prescription say?".
+        "prescription", "prescribed to me", "my prescribed", "medicine prescribed",
+        "medicines prescribed", "my medicine", "my medicines", "my medication",
+        "my medications", "my dosage", "my dose", "what medicine", "which medicine",
+        "what medicines", "which medicines", "what dose", "how should i take",
+        "what am i taking", "what medicines am i taking", "my medical record",
+        "my medical records", "my health record", "my health records",
+        # Common South Asian-language phrases.
+        "প্রেসক্রিপশন", "আমার ওষুধ", "আমার প্রেসক্রিপশন", "मेरी दवा",
+        "मेरा प्रिस्क्रिप्शन", "माझे औषध", "నా మందులు", "என் மருந்து",
+        "ਮੇਰੀ ਦਵਾਈ", "میری دوا", "എന്റെ മരുന്ന്", "ನನ್ನ ಔಷಧಿ",
     )
-    wants_personal_rx = any(term in question.lower() for term in rx_terms)
+    normalized_question = " ".join(question.casefold().split())
+    wants_personal_rx = any(term in normalized_question for term in rx_terms)
     personal_rx_context = ""
     personal_rx_refs = []
     if wants_personal_rx:
