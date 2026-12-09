@@ -1873,56 +1873,50 @@ const NAVI = { symptoms: 'search', timeline: 'clock', prescriptions: 'pill', dis
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
-let role = 'patient', isNew = false;
+let isNew = false;
 const field = (name, label, icon, o = {}) => `<label>${label}${o.req ? ' <i class="req">*</i>' : ''}<span class="fl">${ico(icon)}${o.sel ? `<select name="${name}">${o.sel}</select>` : `<input name="${name}" type="${o.type || 'text'}" placeholder="${o.ph || ''}" ${o.req ? 'required' : ''} ${o.attr || ''}>`}</span></label>`;
 const pw = (auto, min) => `<label>Password <i class="req">*</i><span class="fl">${ico('lock')}<input name="password" type="password" placeholder="${min ? 'Minimum 8 characters' : 'Your password'}" required ${min ? 'minlength="8"' : ''} autocomplete="${auto}" style="padding-right:46px"><button type="button" class="eye" aria-label="Show or hide password" onclick="eye(this)">${ico('eye')}</button></span></label>`;
 function eye(b) { const i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; }
 function sw(n) { isNew = n; authForm(); }
 function authForm(m) {
   if (m === 'login') isNew = false;
-  if (role !== 'patient') isNew = false;
   const langOpts = langs.map(l => `<option value="${l.code}">${lname(l)}</option>`).join('');
-  $('#seg').innerHTML = [['patient', 'Patient', 'user'], ['worker', 'Health Worker', 'plus'], ['admin', 'Admin', 'shield']]
-    .map(r => `<button type="button" data-r="${r[0]}" class="${role === r[0] ? 'on' : ''}">${ico(r[2])}${r[1]}</button>`).join('');
-  $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { role = b.dataset.r; authForm(); });
-  $('#ph').textContent = role === 'admin' ? 'Administrator sign in' : isNew ? 'Create your account' : 'Welcome back';
-  $('#ps').textContent = role === 'admin' ? 'Manage users, verify health workers and view platform statistics.'
-    : isNew ? 'Select your role below to tailor your healthcare experience.' : 'Sign in with your phone number or email.';
+  $('#seg').hidden = true;
+  $('#ph').textContent = isNew ? 'Create your account' : 'Welcome back';
+  $('#ps').textContent = isNew
+    ? 'Create a patient account. Health Worker and Admin accounts are created by authorized administrators.'
+    : 'Sign in with your phone number or email. Your account type will be identified automatically.';
   let h;
-  if (!isNew) h = field('username', 'Phone number or email', 'user', { req: 1, ph: 'Your phone number or email', attr: 'autocomplete="username"' }) + pw('current-password', false);
-  else {
+  if (!isNew) {
+    h = field('username', 'Phone number or email', 'user', { req: 1, ph: 'Your phone number or email', attr: 'autocomplete="username"' }) + pw('current-password', false);
+  } else {
     h = field('full_name', 'Full name', 'user', { req: 1, ph: 'e.g. Aarav Sharma' })
       + '<div class="g2">' + field('phone', 'Phone number', 'phone', { req: 1, ph: '10-digit mobile', attr: 'inputmode="tel"' }) + field('preferred_language', 'Preferred language', 'globe', { req: 1, sel: langOpts }) + '</div>'
-      + field('email', 'Email (optional)', 'mail', { type: 'email', ph: 'name@example.com' });
-    h += role === 'patient'
-      ? '<div class="sec"><h4>Patient details <span>Helps personalise your care</span></h4><div class="g2">' + field('age', 'Age (years)', 'cal', { req: 1, type: 'number', ph: 'e.g. 42', attr: 'min="0" max="120"' }) + field('place', 'Village / District', 'pin', { req: 1, ph: 'e.g. Rampur, Nadia' }) + '</div></div>'
-      : '<div class="sec"><h4>Worker details <span>Shown to your patients</span></h4><div class="g2">' + field('worker_type', 'Role', 'user', { sel: opt(WT) }) + field('facility_name', 'Health centre', 'building', { ph: 'e.g. Serampore PHC' }) + '</div></div>';
-    h += pw('new-password', true);
+      + field('email', 'Email (optional)', 'mail', { type: 'email', ph: 'name@example.com' })
+      + '<div class="sec"><h4>Patient details <span>Helps personalise your care</span></h4><div class="g2">'
+      + field('age', 'Age (years)', 'cal', { req: 1, type: 'number', ph: 'e.g. 42', attr: 'min="0" max="120"' })
+      + field('place', 'Village / District', 'pin', { req: 1, ph: 'e.g. Rampur, Nadia' }) + '</div></div>'
+      + pw('new-password', true);
   }
-  h += `<button class="pri">${role === 'admin' ? 'Sign in as admin' : isNew ? 'Create account' : 'Sign in'}</button>`;
+  h += `<button class="pri">${isNew ? 'Create patient account' : 'Sign in'}</button>`;
   $('#af').innerHTML = h;
-  $('#sw').innerHTML = role === 'admin' ? 'Admin accounts are created by an existing administrator.'
-    : role === 'worker' ? 'Health Worker accounts are created by an administrator.'
-    : isNew ? 'Already have an account? <a onclick="sw(false)">Sign in</a>' : 'New here? <a onclick="sw(true)">Create an account</a>';
+  $('#sw').innerHTML = isNew
+    ? 'Already have an account? <a onclick="sw(false)">Sign in</a>'
+    : 'New here? <a onclick="sw(true)">Create an account</a>';
 }
 $('#af').onsubmit = async e => {
   e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
   try {
     if (!isNew) {
       const loginResult = await api('/auth/login', { method: 'POST', body: new URLSearchParams(d) });
-      const expectedRole = role === 'worker' ? 'healthcare_worker' : role;
-      if (loginResult.user.role !== expectedRole) throw new Error('These credentials belong to a ' + loginResult.user.role.replace('_', ' ') + ' account. Choose the matching role to sign in.');
       tok = loginResult.access_token;
-    }
-    else {
+    } else {
       const b = { full_name: d.full_name, phone: d.phone, password: d.password, preferred_language: d.preferred_language };
       if (d.email) b.email = d.email;
-      if (role === 'patient') {
-        const parts = (d.place || '').split(/[,\/]/).map(x => x.trim()).filter(Boolean);
-        b.profile = { date_of_birth: (new Date().getFullYear() - Math.round(+d.age)) + '-01-01' };
-        if (parts[0]) b.profile.village = parts[0];
-        if (parts[1]) b.profile.district = parts[1];
-      }
+      const parts = (d.place || '').split(/[,\\/]/).map(x => x.trim()).filter(Boolean);
+      b.profile = { date_of_birth: (new Date().getFullYear() - Math.round(+d.age)) + '-01-01' };
+      if (parts[0]) b.profile.village = parts[0];
+      if (parts[1]) b.profile.district = parts[1];
       await api('/auth/register/patient', { method: 'POST', json: b });
       tok = (await api('/auth/login', { method: 'POST', body: new URLSearchParams({ username: d.phone, password: d.password }) })).access_token;
     }
