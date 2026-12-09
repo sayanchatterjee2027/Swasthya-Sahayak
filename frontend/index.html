@@ -2798,6 +2798,68 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
  .health-chat-controls .health-mic-button,.health-chat-controls .health-stop-button{width:100%;max-width:none;flex:none}
 }
 
+
+/* Sahayak AI voice experience — compact, modern and focused. */
+.sa-voice-page{width:100%;max-width:1120px;margin:0 auto;padding:clamp(8px,1.5vw,18px) 0 12px}
+.sa-voice-card{overflow:hidden;min-height:clamp(470px,calc(100dvh - 205px),650px);border:1px solid var(--line);border-radius:26px;background:var(--card);box-shadow:0 18px 48px rgba(12,55,59,.10)}
+.sa-voice-header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--line);background:var(--card)}
+.sa-voice-brand{display:flex;align-items:center;gap:12px}
+.sa-voice-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#38d4c1,#087d74);color:white;font-size:20px;box-shadow:0 7px 18px #079b8b30}
+.sa-voice-brand b,.sa-voice-brand small{display:block}
+.sa-voice-brand b{font-size:15px;letter-spacing:-.2px;color:var(--ink)}
+.sa-voice-brand small{font-size:11px;margin-top:3px;color:var(--mute)}
+.sa-voice-new{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:12px;font-weight:700}
+.sa-voice-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.78fr);gap:24px;min-height:390px;padding:24px}
+.sa-voice-conversation{position:relative;display:flex;flex-direction:column;min-width:0;min-height:340px;padding:12px 14px;border-radius:20px;background:var(--bg)}
+.sa-voice-welcome{margin:auto 0;padding:20px 16px}
+.sa-voice-eyebrow{display:inline-block;margin-bottom:14px;color:var(--teal);font-size:10px;font-weight:800;letter-spacing:1.5px}
+.sa-voice-welcome h2{margin:0 0 8px;color:var(--ink);font-size:clamp(27px,3vw,38px);line-height:1.1;letter-spacing:-1.2px}
+.sa-voice-welcome p{margin:0;color:var(--mute);font-size:14px}
+.sa-voice-messages{display:flex;flex:1;flex-direction:column;gap:12px;overflow:auto;min-height:0;max-height:440px;padding:4px}
+.sa-voice-messages:empty{display:none}
+.sa-voice-messages:not(:empty)+.sa-voice-welcome{display:none}
+.sa-voice-messages .health-chat-message{max-width:100%;margin:0!important}
+.sa-voice-messages .health-chat-bubble{max-width:min(94%,620px);border-radius:5px 15px 15px 15px}
+.sa-voice-console{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:24px 18px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(ellipse at 50% 34%,rgba(42,197,178,.12),transparent 52%),var(--card);text-align:center}
+.sa-voice-orb-wrap{width:168px;height:168px;margin:0 0 4px}
+.sa-voice-orb-wrap .health-orb{width:112px;height:112px;box-shadow:0 14px 34px rgba(0,145,128,.22)}
+.sa-voice-orb-wrap .health-orb-core{width:54px;height:54px;border-radius:18px;font-size:27px}
+.sa-voice-wave{height:22px;margin:0 0 16px}
+.sa-voice-status{display:flex;min-height:48px;flex-direction:column;justify-content:center;gap:5px}
+.sa-voice-status b{font-size:15px;color:var(--ink)}
+.sa-voice-status span{font-size:12px;color:var(--mute)}
+.sa-voice-actions{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;margin:20px 0 0}
+.sa-voice-actions .health-mic-button{display:flex;justify-content:center;align-items:center;gap:10px;min-width:150px;max-width:190px;min-height:52px;padding:9px 18px;border-radius:14px;box-shadow:0 8px 20px rgba(7,126,116,.18)}
+.sa-voice-actions .health-mic-button b{font-size:14px}
+.sa-voice-actions .health-mic-icon{width:34px;height:34px;font-size:17px}
+.sa-voice-actions .health-stop-button{height:52px;min-width:76px;padding:0 16px;border-radius:14px;font-size:13px}
+.sa-voice-console.is-listening{border-color:#25b9a8;box-shadow:0 0 0 4px #25b9a812}
+.sa-voice-console.is-thinking{border-color:#d6a343}
+.sa-voice-console.is-speaking{border-color:#368dc7}
+.sa-voice-note{margin:10px 4px 0;text-align:center;color:var(--mute);font-size:11px}
+@media(max-width:780px){
+ .sa-voice-page{padding:6px 0 12px}
+ .sa-voice-card{min-height:0;border-radius:20px}
+ .sa-voice-header{height:66px;padding:0 16px}
+ .sa-voice-body{grid-template-columns:1fr;gap:12px;padding:14px}
+ .sa-voice-conversation{min-height:145px;max-height:34dvh}
+ .sa-voice-welcome{padding:18px 12px}
+ .sa-voice-welcome h2{font-size:28px}
+ .sa-voice-console{padding:12px 14px}
+ .sa-voice-orb-wrap{width:120px;height:120px}
+ .sa-voice-orb-wrap .health-orb{width:82px;height:82px}
+ .sa-voice-orb-wrap .health-orb-core{width:42px;height:42px;font-size:21px}
+ .sa-voice-wave{margin-bottom:8px}
+ .sa-voice-actions{margin-top:12px}
+}
+@media(max-width:420px){
+ .sa-voice-header{height:60px;padding:0 12px}
+ .sa-voice-mark{width:36px;height:36px}
+ .sa-voice-new{padding:8px 10px;font-size:11px}
+ .sa-voice-body{padding:10px}
+ .sa-voice-actions .health-mic-button{flex:1;max-width:none}
+}
+
 </style>
 </head>
 <body>
@@ -3529,25 +3591,29 @@ const V = {
 
   async voice() {
     const conversation=[];
-    $('#main').innerHTML = `<section class="health-voice-page health-chat-page">
-      <section class="health-voice-card health-chat-card">
-        <header class="health-chat-top">
-          <div class="health-chat-brand"><span class="health-chat-brand-icon">✚</span><span><b>Sahayak AI</b><small id="health-chat-status" aria-live="polite">Voice assistant</small></span></div>
-          <button id="health-chat-clear" class="health-chat-new" type="button">＋ New chat</button>
+    $('#main').innerHTML = `<section class="health-voice-page sa-voice-page">
+      <section class="sa-voice-card">
+        <header class="sa-voice-header">
+          <div class="sa-voice-brand"><span class="sa-voice-mark">✚</span><span><b>Sahayak AI</b><small id="health-chat-status" aria-live="polite">Voice assistant</small></span></div>
+          <button id="health-chat-clear" class="sa-voice-new" type="button">＋ New chat</button>
         </header>
-        <div class="health-chat-layout">
-          <div class="health-chat-messages" id="health-chat-messages" aria-live="polite">
-            <div class="health-chat-welcome"><h3>Talk to Sahayak</h3><p>Ask a health question. I’ll listen and reply.</p></div>
-          </div>
-          <div class="health-chat-controls">
-            <div class="health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div>
-            <div class="health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="health-chat-state"><b id="health-voice-title">Ready to listen</b><span id="health-voice-status">Press the microphone to begin.</span></div>
-            <div class="health-voice-actions"><button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start talking</b><small>Continuous conversation</small></span></button><button class="health-stop-button" id="stop-health-voice" type="button">Stop</button></div>
-          </div>
+        <div class="sa-voice-body">
+          <section class="sa-voice-conversation">
+            <div class="sa-voice-welcome" id="sa-voice-welcome"><span class="sa-voice-eyebrow">YOUR HEALTH COMPANION</span><h2>How can I help?</h2><p>Speak naturally. I’m here to listen.</p></div>
+            <div class="sa-voice-messages" id="health-chat-messages" aria-live="polite"></div>
+          </section>
+          <section class="sa-voice-console">
+            <div class="sa-voice-orb-wrap health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div>
+            <div class="sa-voice-wave health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="sa-voice-status"><b id="health-voice-title">Ready to listen</b><span id="health-voice-status">Tap Start to begin</span></div>
+            <div class="sa-voice-actions health-voice-actions">
+              <button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start</b></span></button>
+              <button class="health-stop-button" id="stop-health-voice" type="button">Stop</button>
+            </div>
+          </section>
         </div>
       </section>
-      <p class="health-voice-disclaimer">For health information only · Not a substitute for professional care.</p>
+      <p class="sa-voice-note">For health information only · Not a substitute for professional care.</p>
     </section>`;
     const messages=$('#health-chat-messages'),status=$('#health-voice-status'),title=$('#health-voice-title'),stage=$('.health-chat-controls'),mic=$('#ask-health-voice');
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
