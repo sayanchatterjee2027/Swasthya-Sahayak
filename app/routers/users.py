@@ -436,8 +436,10 @@ def admin_verify_worker(
     user_id: int,
     verified: bool = True,
     db: Session = Depends(get_db),
-    _: User = Depends(require_roles(Role.admin)),
+    admin: User = Depends(require_roles(Role.admin)),
 ):
+    if not user_has_permission(db, admin, "verify_health_workers"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to verify Health Workers")
     target = db.get(User, user_id)
     if target is None or target.role != Role.healthcare_worker.value or target.worker_profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Healthcare worker not found")
