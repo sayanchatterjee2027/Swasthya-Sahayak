@@ -3295,6 +3295,7 @@ const V = {
     const N = (l, n, v) => `<button class="tile" onclick="go('${v}')"><b>${l}</b><span class="num">${n}</span></button>`;
     const back = me.role === 'admin' ? ['users', 'Back to users'] : ['patients', 'Back to my patients'];
     const pair = (a, b) => [a, b].filter(Boolean).join(', ');
+    const recordActivity = dc.length ? dc.slice(0, 6).map(doc => `<article class="record-activity-row"><div class="record-activity-icon">▤</div><div class="record-activity-copy"><b>${esc(doc.original_filename)}</b><small>Added by ${esc(doc.uploaded_by_name || 'Account holder')}${doc.uploaded_by_role ? ' · '+esc(doc.uploaded_by_role.replace('_',' ')) : ''} · ${esc(new Date(doc.created_at).toLocaleString())}</small><p><strong>Purpose:</strong> ${esc(doc.description || 'Purpose not recorded')}</p><span class="record-activity-type">${esc(doc.document_type.replace(/_/g,' '))}</span></div><button type="button" onclick="viewDoc(${doc.id})">View</button></article>`).join('') : '<p class="empty">No documents have been added for this patient yet.</p>';
     $('#main').innerHTML = `<button onclick="go('${back[0]}')">&larr; ${back[1]}</button>
 <div class="pi" style="margin-top:16px"><div class="pi-main">
 <div class="avatar">${esc((u.full_name.trim()[0] || '?').toUpperCase())}</div>
@@ -3304,7 +3305,10 @@ ${T('Age', age !== null ? age + ' years' : '')}${T('Gender', p.gender)}${T('Bloo
 ${T('Address', p.address, 'w2')}${T('Allergies', p.allergies, 'w2')}${T('Long-term Conditions', p.chronic_conditions, 'w2')}
 ${T('Emergency Contact', pair(p.emergency_contact_name, p.emergency_contact_phone))}${T('Caregiver', pair(p.caregiver_name, p.caregiver_phone))}</div>
 <h3 style="margin-bottom:12px">Health records</h3>
-<div class="tiles r3">${N('Prescriptions', rx.length, 'prescriptions')}${N('Discharge summaries', ds.length, 'discharge')}${N('Reports', rp.length, 'reports')}${N('Documents', dc.length, 'documents')}${N('Medical history', hs.length, 'history')}${N('Timeline', rx.length + ds.length + rp.length + dc.length + hs.length, 'timeline')}</div>\n<button class="pri" style="margin-top:14px" onclick="openPatientMedicationDashboard(${u.id},'${esc(u.full_name).replace(/'/g,"\\'")}')">Open medication dashboard</button></div>
+<div class="tiles r3">${N('Prescriptions', rx.length, 'prescriptions')}${N('Discharge summaries', ds.length, 'discharge')}${N('Reports', rp.length, 'reports')}${N('Documents', dc.length, 'documents')}${N('Medical history', hs.length, 'history')}${N('Timeline', rx.length + ds.length + rp.length + dc.length + hs.length, 'timeline')}</div>
+<section class="dose-panel record-activity-panel"><div class="dose-panel-heading"><div><h3>Recent record activity</h3><p>Who added a document, when it was added and why.</p></div><span>${dc.length} uploads</span></div><div class="record-activity-list">${recordActivity}</div><div class="record-activity-footer"><button type="button" onclick="go('documents')">Manage documents</button></div></section>
+<button class="pri" style="margin-top:14px" onclick="go('documents')">＋ Upload document</button>
+<button class="pri" style="margin-top:14px" onclick="openPatientMedicationDashboard(${u.id},'${esc(u.full_name).replace(/'/g,"\\'")}')">Open medication dashboard</button></div>
 <div class="pi-side"><h3>${esc(u.full_name)}</h3><p class="sub">${esc(u.email || u.phone)}</p>
 <span class="role">${u.is_active ? 'Active account' : 'Inactive account'}</span>
 <div class="side-box"><b>Profile</b><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% of profile details filled in</small></div>
