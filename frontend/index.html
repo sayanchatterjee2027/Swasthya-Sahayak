@@ -3188,7 +3188,8 @@ const V = {
     $('#dose-clear-filters').onclick=()=>{$('#dose-filter-status').value='';$('#dose-filter-from').value='';$('#dose-filter-to').value='';render();};
     if(!staffView) $('#dose-go-reminders').onclick=()=>go('reminders');
     if(!staffView) $('#dose-empty-add')?.addEventListener('click',()=>go('reminders'));
-    $('#dose-refresh').onclick=()=>staffView?openPatientMedicationDashboard(patientId,patientName):go('dashboard');\n    if(staffView) $('#dose-back-record').onclick=()=>go('patient');
+    $('#dose-refresh').onclick=()=>staffView?openPatientMedicationDashboard(patientId,patientName):go('dashboard');
+    if(staffView) $('#dose-back-record').onclick=()=>go('patient');
     $('#dose-export').onclick=()=>{
       const header=['Scheduled date','Medicine','Dosage','Status','Marked at','Note'];
       const csv=[header,...logs.map(x=>[x.scheduled_for,x.medicine_name,x.dosage||'',x.status,x.created_at||'',x.note||''])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
