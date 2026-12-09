@@ -541,3 +541,9 @@ class PermissionUpdate(BaseModel):
 
 class PasswordResetRequestCreate(BaseModel):
     phone_or_email: str
+
+
+class PatientRegistrationRequestCreate(UserBase):
+    password: Password
+    worker_id: int
+    profile: Optional[PatientProfileIn] = None
