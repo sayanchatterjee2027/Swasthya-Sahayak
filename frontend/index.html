@@ -3603,9 +3603,10 @@ ${T('Address', p.address, 'w2')}${T('Allergies', p.allergies, 'w2')}${T('Long-te
 ${T('Emergency Contact', pair(p.emergency_contact_name, p.emergency_contact_phone))}${T('Caregiver', pair(p.caregiver_name, p.caregiver_phone))}</div>
 <h3 style="margin-bottom:12px">Health records</h3>
 <div class="tiles r3">${N('Prescriptions', rx.length, 'prescriptions')}${N('Discharge summaries', ds.length, 'discharge')}${N('Reports', rp.length, 'reports')}${N('Documents', dc.length, 'documents')}${N('Medical history', hs.length, 'history')}${N('Timeline', rx.length + ds.length + rp.length + dc.length + hs.length, 'timeline')}</div>
+<section class="dose-panel" style="margin:14px 0"><div class="dose-panel-heading"><div><h3>Medication & progress dashboard</h3><p>Review medicines taken, skipped or missed, weekly adherence and dose history.</p></div><button class="pri" type="button" onclick="openPatientMedicationDashboard(${u.id},'${esc(u.full_name).replace(/'/g,"\\'")}')">View dashboard</button></div></section>
 ${careTeamDocs.length ? `<section class="dose-panel record-activity-panel"><div class="dose-panel-heading"><div><h3>Recent record activity</h3><p>New documents shared by your admin or healthcare team.</p></div><span>${careTeamDocs.length} team uploads</span></div><div class="record-activity-list">${recordActivity}</div><div class="record-activity-footer"><button type="button" onclick="go('documents')">Manage documents</button></div></section>` : ''}
 <button class="pri" style="margin-top:14px" onclick="go('documents')">＋ Upload document</button>
-<button class="pri" style="margin-top:14px" onclick="openPatientMedicationDashboard(${u.id},'${esc(u.full_name).replace(/'/g,"\\'")}')">Open medication dashboard</button></div>
+</div>
 <div class="pi-side"><h3>${esc(u.full_name)}</h3><p class="sub">${esc(u.email || u.phone)}</p>
 <span class="role">${u.is_active ? 'Active account' : 'Inactive account'}</span>
 <div class="side-box"><b>Profile</b><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% of profile details filled in</small></div>
