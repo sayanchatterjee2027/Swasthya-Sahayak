@@ -2690,6 +2690,61 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
   background:#234448;border-color:var(--teal2);
 }
 
+
+/* Voice assistant refresh: calm, compact layout with one clear action. */
+.health-chat-page{max-width:1180px!important;padding:12px 0 20px!important}
+.health-chat-card{padding:0!important;border-radius:24px!important;min-height:min(690px,calc(100dvh - 150px));display:flex;flex-direction:column;background:var(--card)!important}
+.health-chat-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 24px;border-bottom:1px solid var(--line)}
+.health-chat-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.health-chat-brand-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#2cc7b5,#087d74);color:white;font-size:1.25rem;font-weight:800}
+.health-chat-brand b,.health-chat-brand small{display:block}
+.health-chat-brand b{font-size:1rem;color:var(--ink)}
+.health-chat-brand small{margin-top:2px;color:var(--mute);font-size:.75rem}
+.health-chat-new{padding:9px 13px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font-size:.82rem;font-weight:650}
+.health-chat-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.82fr);gap:22px;flex:1;min-height:0;padding:22px}
+.health-chat-messages{min-width:0;max-height:570px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px}
+.health-chat-welcome{margin:auto 0;padding:22px 8px}
+.health-chat-welcome h3{margin:0 0 7px;font-size:clamp(1.35rem,2.5vw,1.8rem);color:var(--ink)}
+.health-chat-welcome p{margin:0;color:var(--mute);font-size:.92rem}
+.health-chat-message{display:flex;align-items:flex-start;gap:10px;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.health-chat-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--teal);font-size:.72rem;font-weight:750}
+.health-chat-bubble{max-width:min(92%,650px);padding:11px 14px;border:1px solid var(--line);border-radius:5px 15px 15px 15px;background:var(--bg);color:var(--ink)}
+.health-chat-bubble>b{font-size:.75rem;color:var(--teal)}
+.health-chat-bubble p{margin:4px 0 0;color:var(--ink);font-size:.88rem;line-height:1.55;white-space:normal}
+.health-chat-message.from-user{flex-direction:row-reverse}
+.health-chat-message.from-user .health-chat-bubble{background:var(--tint);border-radius:15px 5px 15px 15px}
+.health-chat-message.from-user .health-chat-avatar{background:#d7f4ee;color:#087d74}
+.health-chat-controls{align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%;padding:22px 14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,var(--bg),var(--card));text-align:center;transition:border-color .2s,box-shadow .2s}
+.health-chat-orb{width:176px;height:176px;margin:2px 0 0}
+.health-chat-orb .health-orb{width:112px;height:112px}
+.health-chat-orb .health-orb-core{width:52px;height:52px;font-size:1.8rem;border-radius:18px}
+.health-chat-controls .health-wave{margin:0 0 12px}
+.health-chat-state{min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.health-chat-state b{font-size:1rem;color:var(--ink)}
+.health-chat-state span{max-width:260px;color:var(--mute);font-size:.78rem;line-height:1.45}
+.health-chat-controls .health-voice-actions{width:100%;margin:18px 0 0;gap:9px}
+.health-chat-controls .health-mic-button{justify-content:center;min-width:0;flex:1;max-width:230px;padding:10px 13px;border-radius:13px}
+.health-chat-controls .health-mic-button b{font-size:.88rem}
+.health-chat-controls .health-mic-button small{font-size:.68rem}
+.health-chat-controls .health-mic-icon{width:38px;height:38px;font-size:1.1rem}
+.health-chat-controls .health-stop-button{height:54px;padding:0 16px;font-size:.82rem}
+.health-chat-controls.is-listening{border-color:#2bb9a8;box-shadow:0 0 0 4px #2bb9a814}
+.health-chat-controls.is-thinking{border-color:#d5a33c}
+.health-chat-controls.is-speaking{border-color:#3286c6}
+.health-chat-page .health-voice-disclaimer{margin:10px 4px 0;font-size:.7rem}
+@media(max-width:760px){
+ .health-chat-page{padding:4px 0 16px!important}
+ .health-chat-card{min-height:0;border-radius:18px!important}
+ .health-chat-top{padding:13px 15px}
+ .health-chat-layout{grid-template-columns:1fr;gap:14px;padding:14px}
+ .health-chat-messages{max-height:38dvh;min-height:110px}
+ .health-chat-welcome{padding:14px 5px}
+ .health-chat-controls{padding:12px 10px}
+ .health-chat-orb{width:138px;height:138px}
+ .health-chat-orb .health-orb{width:94px;height:94px}
+ .health-chat-controls .health-voice-actions{margin-top:12px}
+}
+
 </style>
 </head>
 <body>
@@ -3423,11 +3478,23 @@ const V = {
     const conversation=[];
     $('#main').innerHTML = `<section class="health-voice-page health-chat-page">
       <section class="health-voice-card health-chat-card">
-        <div class="health-chat-top"><div><b>Health conversation</b><small id="health-chat-status" aria-live="polite">Tap the microphone once to start a continuous conversation.</small></div><button id="health-chat-clear" type="button">New chat</button></div>
-        <div class="health-chat-messages" id="health-chat-messages" aria-live="polite"><div class="health-chat-welcome"><div class="health-chat-welcome-orb">✚</div><h3>How can I help you today?</h3><p>Ask a general health question. After each answer, I’ll listen for your next question.</p></div></div>
-        <div class="health-chat-controls"><div class="health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div><div class="health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="health-chat-state"><b id="health-voice-title">Ready when you are</b><span id="health-voice-status">Tap Start conversation once. You won't need to tap again after each answer.</span></div><div class="health-voice-actions"><button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start conversation</b><small>Continuous voice chat</small></span></button><button class="health-stop-button" id="stop-health-voice" type="button">Stop</button></div></div>
+        <header class="health-chat-top">
+          <div class="health-chat-brand"><span class="health-chat-brand-icon">✚</span><span><b>Sahayak AI</b><small id="health-chat-status" aria-live="polite">Voice assistant</small></span></div>
+          <button id="health-chat-clear" class="health-chat-new" type="button">＋ New chat</button>
+        </header>
+        <div class="health-chat-layout">
+          <div class="health-chat-messages" id="health-chat-messages" aria-live="polite">
+            <div class="health-chat-welcome"><h3>Talk to Sahayak</h3><p>Ask a health question. I’ll listen and reply.</p></div>
+          </div>
+          <div class="health-chat-controls">
+            <div class="health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div>
+            <div class="health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="health-chat-state"><b id="health-voice-title">Ready to listen</b><span id="health-voice-status">Press the microphone to begin.</span></div>
+            <div class="health-voice-actions"><button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start talking</b><small>Continuous conversation</small></span></button><button class="health-stop-button" id="stop-health-voice" type="button">Stop</button></div>
+          </div>
+        </div>
       </section>
-      <p class="health-voice-disclaimer">For general health education only. This assistant does not diagnose or replace a healthcare professional.</p>
+      <p class="health-voice-disclaimer">For health information only · Not a substitute for professional care.</p>
     </section>`;
     const messages=$('#health-chat-messages'),status=$('#health-voice-status'),title=$('#health-voice-title'),stage=$('.health-chat-controls'),mic=$('#ask-health-voice');
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
