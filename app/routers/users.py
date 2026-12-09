@@ -347,6 +347,44 @@ def create_password_reset_request(payload: PasswordResetRequestCreate, db: Sessi
         db.commit()
     return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
 
+
+@router.get("/workers/me/patient-registration-requests", tags=["Patient registration"])
+def worker_patient_registration_requests(db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    rows = db.query(PatientRegistrationRequest).filter(PatientRegistrationRequest.worker_id == worker.id, PatientRegistrationRequest.status == "pending").order_by(PatientRegistrationRequest.created_at).all()
+    return [{"id": x.id, "full_name": x.full_name, "phone": x.phone, "email": x.email, "created_at": x.created_at.isoformat()} for x in rows]
+
+
+@router.post("/workers/me/patient-registration-requests/{request_id}/approve", tags=["Patient registration"])
+def worker_approve_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    request = db.get(PatientRegistrationRequest, request_id)
+    if request is None or request.worker_id != worker.id or request.status != "pending":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    if db.query(User).filter(User.phone == request.phone).first():
+        request.status = "rejected"
+        db.commit()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number is already registered")
+    profile_data = json.loads(request.profile_json or "{}")
+    patient = User(full_name=request.full_name, phone=request.phone, email=request.email, hashed_password=request.hashed_password, role=Role.patient.value, preferred_language=request.preferred_language)
+    patient.patient_profile = PatientProfile(**profile_data)
+    db.add(patient)
+    db.flush()
+    db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
+    request.status = "approved"
+    db.commit()
+    db.refresh(patient)
+    return {"detail": "Patient account approved and created.", "user": UserOut.model_validate(patient)}
+
+
+@router.post("/workers/me/patient-registration-requests/{request_id}/reject", tags=["Patient registration"])
+def worker_reject_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    request = db.get(PatientRegistrationRequest, request_id)
+    if request is None or request.worker_id != worker.id or request.status != "pending":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    request.status = "rejected"
+    db.commit()
+    return {"detail": "Patient registration request rejected."}
+
+
 @router.get("/workers/me/password-reset-requests", tags=["Password reset"])
 def worker_password_reset_requests(db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
     rows = db.query(PasswordResetRequest).filter(PasswordResetRequest.assigned_reviewer_id == worker.id, PasswordResetRequest.status == "pending").order_by(PasswordResetRequest.created_at).all()
