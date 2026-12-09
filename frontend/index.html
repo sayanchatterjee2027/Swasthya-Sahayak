@@ -2425,6 +2425,193 @@ button,a{touch-action:manipulation}
   #app .sahajjo-widget{bottom:calc(8px + env(safe-area-inset-bottom))}
 }
 
+
+/* Final dark-mode surface pass.
+   Keep every app shell surface on the shared theme tokens; several later layout
+   rules previously reintroduced fixed light backgrounds after the base theme. */
+[data-theme="dark"] #app,
+[data-theme="dark"] #app>div,
+[data-theme="dark"] #app #main,
+[data-theme="dark"] #app #pick {
+  background:var(--bg)!important;
+  color:var(--ink)!important;
+}
+[data-theme="dark"] #app .app-sidebar {
+  background:linear-gradient(180deg,#10282d 0%,#10232d 55%,#171f39 100%)!important;
+  border-right:1px solid var(--line)!important;
+  color:var(--ink)!important;
+  box-shadow:4px 0 22px rgba(0,0,0,.2)!important;
+}
+[data-theme="dark"] #app .app-sidebar .brand,
+[data-theme="dark"] #app .app-sidebar .brand b {color:var(--ink)!important}
+[data-theme="dark"] #app .app-sidebar .brand .dots {color:#b5e8df!important}
+[data-theme="dark"] #app .app-sidebar .brand .logo {
+  background:linear-gradient(135deg,#35c7b2,#0d7775)!important;
+}
+[data-theme="dark"] #app .app-sidebar #nav button {
+  color:#c0d2d3!important;
+  background:transparent!important;
+  border-color:transparent!important;
+}
+[data-theme="dark"] #app .app-sidebar #nav button:hover {
+  color:#fff!important;
+  background:rgba(255,255,255,.1)!important;
+}
+[data-theme="dark"] #app .app-sidebar #nav button.on {
+  color:#8df0df!important;
+  background:#193d40!important;
+  border-color:#285a59!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.2)!important;
+}
+[data-theme="dark"] #app .app-sidebar #nav button.on svg {color:#8df0df!important}
+[data-theme="dark"] #app .sidebar-actions {border-color:var(--line)!important}
+[data-theme="dark"] #app .sidebar-actions .logout-action {
+  color:#fca5a5!important;
+  background:transparent!important;
+}
+[data-theme="dark"] #app .sidebar-actions .logout-action:hover {
+  color:#fecaca!important;
+  background:rgba(248,113,113,.12)!important;
+}
+[data-theme="dark"] #app .top {
+  background:var(--card)!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
+[data-theme="dark"] #app .top .user-greeting b {color:var(--ink)!important}
+[data-theme="dark"] #app .top .user-greeting small,
+[data-theme="dark"] #app #pwa-status {color:var(--mute)!important}
+[data-theme="dark"] #app .top-language select,
+[data-theme="dark"] #app .top .theme,
+[data-theme="dark"] #app .top-speak {
+  background:#193337!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
+[data-theme="dark"] #app #pick {border-color:var(--line)!important}
+[data-theme="dark"] #app #main>h1,
+[data-theme="dark"] #app #main>h2,
+[data-theme="dark"] #app #main>h3,
+[data-theme="dark"] #app #main h1,
+[data-theme="dark"] #app #main h2,
+[data-theme="dark"] #app #main h3,
+[data-theme="dark"] #app #main h4,
+[data-theme="dark"] #app #main b,
+[data-theme="dark"] #app #main strong {color:var(--ink)}
+[data-theme="dark"] #app #main p,
+[data-theme="dark"] #app #main small,
+[data-theme="dark"] #app #main label,
+[data-theme="dark"] #app #main .note {color:var(--mute)}
+[data-theme="dark"] #app #main article,
+[data-theme="dark"] #app #main .add,
+[data-theme="dark"] #app #main .empty,
+[data-theme="dark"] #app #main .tile,
+[data-theme="dark"] #app #main .pi-main,
+[data-theme="dark"] #app #main .pi-side,
+[data-theme="dark"] #app #main .dose-panel,
+[data-theme="dark"] #app #main .dose-stats article,
+[data-theme="dark"] #app #main .overview-panel,
+[data-theme="dark"] #app #main .overview-metric,
+[data-theme="dark"] #app #main .overview-card,
+[data-theme="dark"] #app #main .health-voice-card,
+[data-theme="dark"] #app #main .health-answer-card,
+[data-theme="dark"] #app #main .record-activity-row {
+  background:var(--card)!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+  box-shadow:var(--shadow);
+}
+[data-theme="dark"] #app #main .dose-panel-heading p,
+[data-theme="dark"] #app #main .patient-dash-head p,
+[data-theme="dark"] #app #main .dose-stats article span,
+[data-theme="dark"] #app #main .dose-stats article small,
+[data-theme="dark"] #app #main .dose-medicine-row small,
+[data-theme="dark"] #app #main .dose-legend,
+[data-theme="dark"] #app #main .record-activity-copy small,
+[data-theme="dark"] #app #main .record-activity-copy p {
+  color:var(--mute)!important;
+}
+[data-theme="dark"] #app #main .dose-stats article strong,
+[data-theme="dark"] #app #main .dose-medicine-row b,
+[data-theme="dark"] #app #main .dose-adherence .dose-panel-heading>b {
+  color:var(--ink)!important;
+}
+[data-theme="dark"] #app #main .dose-progress {background:#263e42!important}
+[data-theme="dark"] #app #main .dose-medicine-row {border-color:var(--line)!important}
+[data-theme="dark"] #app #main .dose-medicine-icon,
+[data-theme="dark"] #app #main .side-box,
+[data-theme="dark"] #app #main .emergency-item {
+  background:var(--tint)!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
+[data-theme="dark"] #app #main .dose-medicine-icon {color:var(--teal2)!important}
+[data-theme="dark"] #app #main .filters input,
+[data-theme="dark"] #app #main .filters select,
+[data-theme="dark"] #app #main input,
+[data-theme="dark"] #app #main select,
+[data-theme="dark"] #app #main textarea {
+  background:#0e2023!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
+[data-theme="dark"] #app #main input::placeholder,
+[data-theme="dark"] #app #main textarea::placeholder {color:#81999c!important}
+[data-theme="dark"] #app #main button:not(.pri):not(.del) {
+  background:#193337;
+  color:var(--ink);
+  border-color:var(--line);
+}
+[data-theme="dark"] #app #main button:not(.pri):not(.del):hover {
+  background:#234448;
+  border-color:var(--teal2);
+}
+[data-theme="dark"] #app #main table,
+[data-theme="dark"] #app #main table tr,
+[data-theme="dark"] #app #main table td,
+[data-theme="dark"] #app #main table th {
+  background:var(--card);
+  color:var(--ink);
+  border-color:var(--line);
+}
+[data-theme="dark"] #app #main .role,
+[data-theme="dark"] #app #main .badge,
+[data-theme="dark"] #app #main .record-activity-type {
+  background:var(--tint)!important;
+  color:var(--teal2)!important;
+  border-color:var(--line)!important;
+}
+[data-theme="dark"] #app #main .health-voice-stage p,
+[data-theme="dark"] #app #main .health-voice-disclaimer,
+[data-theme="dark"] #app #main .health-suggestions>span {color:var(--mute)!important}
+[data-theme="dark"] #app #main .health-suggestions button,
+[data-theme="dark"] #app #main .health-stop-button {
+  background:#193337!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
+[data-theme="dark"] #app #main .health-composer {
+  background:#0e2023!important;
+  border-color:var(--line)!important;
+}
+[data-theme="dark"] #app #main .health-composer input {background:transparent!important}
+[data-theme="dark"] #app #main .health-orb {box-shadow:0 0 0 9px rgba(45,212,191,.08),0 0 38px rgba(45,212,191,.2)}
+[data-theme="dark"] #app #main .sec {background:var(--tint)!important}
+[data-theme="dark"] #app #main .tabs,
+[data-theme="dark"] #app #main .seg {background:#0e2023!important;border-color:var(--line)!important}
+[data-theme="dark"] #app #main .tabs button.on,
+[data-theme="dark"] #app #main .seg button.on {background:#1a373b!important;color:var(--ink)!important}
+[data-theme="dark"] #app #main .tl {border-color:var(--line)!important}
+[data-theme="dark"] #app #main .tl time {color:var(--mute)!important}
+[data-theme="dark"] #app #main .pi .sub,
+[data-theme="dark"] #app #main .tile span,
+[data-theme="dark"] #app #main .tile small {color:var(--mute)!important}
+[data-theme="dark"] #app #main .avatar {background:var(--tint)!important;color:var(--teal2)!important}
+[data-theme="dark"] #app #main .emergency-title {color:#fca5a5!important}
+@media(max-width:700px) {
+  [data-theme="dark"] #app .app-sidebar {border-bottom:1px solid var(--line)!important}
+}
+
 </style>
 </head>
 <body>
