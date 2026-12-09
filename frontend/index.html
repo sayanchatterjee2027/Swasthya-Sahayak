@@ -2110,13 +2110,8 @@ function showHtml(title, html) {
 }
 const EKIND = { prescriptions: 'prescriptions', discharge: 'discharge-summaries', reports: 'medical-reports' };
 function speakPrescription(text) {
-  if (!('speechSynthesis' in window)) { toast('Speech playback is not supported in this browser.', 1); return; }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  const code = ($('#el') && $('#el').value) || 'en';
-  const languageTags = { en:'en-IN', bn:'bn-IN', hi:'hi-IN' };
-  utterance.lang = languageTags[code] || code;
-  window.speechSynthesis.speak(utterance);
+  voiceLanguage = ($('#el') && $('#el').value) || me?.preferred_language || 'en';
+  speakReminder(text);
 }
 async function explain(k, id, lang) {
   try {
