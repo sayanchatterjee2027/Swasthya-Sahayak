@@ -2143,6 +2143,57 @@ details[open]>summary{color:var(--accent)}
 
 .med-card-actions button.med-edit{border-color:#b9ddd7;background:#edf8f6;color:var(--teal);font-weight:650}
 .med-card-actions button.med-edit:hover{background:#dff2ee}
+
+/* Consistent interactive menu treatment; My profile sits immediately before Sahayak AI. */
+#app .app-sidebar #nav>button,
+#app .app-sidebar #nav .nav-group>.nav-group-toggle,
+#app .app-sidebar #nav .nav-submenu>button{
+  position:relative;
+  border:1px solid transparent;
+  border-radius:12px;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease,color .18s ease;
+}
+#app:not(.mini) .app-sidebar #nav>button:hover,
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle:hover,
+#app:not(.mini) .app-sidebar #nav .nav-submenu>button:hover{
+  background:var(--card)!important;
+  border-color:var(--line)!important;
+  box-shadow:0 5px 16px rgba(20,55,65,.09);
+  transform:translateY(-1px);
+}
+#app:not(.mini) .app-sidebar #nav>button.on,
+#app:not(.mini) .app-sidebar #nav .nav-submenu>button.on{
+  background:var(--tint)!important;
+  border-color:rgba(15,145,132,.12)!important;
+  color:var(--teal)!important;
+  box-shadow:0 4px 13px rgba(15,118,110,.09),inset 3px 0 0 var(--teal2);
+  font-weight:700;
+}
+#app:not(.mini) .app-sidebar #nav>button[data-v="profile"]{
+  margin:8px 0 8px!important;
+  min-height:48px!important;
+  padding:11px 14px!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+  color:var(--ink)!important;
+}
+#app:not(.mini) .app-sidebar #nav>button[data-v="profile"]:hover{
+  background:var(--card)!important;border-color:var(--line)!important;
+  box-shadow:0 5px 16px rgba(20,55,65,.09)!important;
+}
+#app:not(.mini) .app-sidebar #nav>button[data-v="profile"].on{
+  background:var(--tint)!important;border-color:rgba(15,145,132,.12)!important;
+  color:var(--teal)!important;box-shadow:0 4px 13px rgba(15,118,110,.09),inset 3px 0 0 var(--teal2)!important;
+}
+#app:not(.mini) .app-sidebar #nav>button[data-v="profile"] svg{color:currentColor!important}
+#app:not(.mini) .app-sidebar #nav>button[data-v="profile"] span:after{display:none}
+#app:not(.mini) .app-sidebar #nav>button[data-v="timeline"]{margin-top:0;padding-top:10px;border-top:1px solid transparent;border-radius:12px}
+@media(prefers-reduced-motion:reduce){
+ #app .app-sidebar #nav>button,#app .app-sidebar #nav .nav-group>.nav-group-toggle,#app .app-sidebar #nav .nav-submenu>button{transition:none}
+}
+
 </style>
 </head>
 <body>
@@ -2412,9 +2463,9 @@ async function boot() {
   const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['emergency','Emergency information'],['reminders','Medication reminders'],['timeline','Timeline']];
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const voice = ['voice','Voice assistant'];
-  const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['profile','My profile'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']]
-    : [['stats','Overview'], ['users','Users'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+  const N = me.role === 'patient' ? [['dashboard','Dashboard'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : [['stats','Overview'], ['users','Users'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   widget.hidden=false;
   let sahajjoInitialized=false;
