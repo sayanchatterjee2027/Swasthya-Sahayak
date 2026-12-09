@@ -2612,6 +2612,84 @@ button,a{touch-action:manipulation}
   [data-theme="dark"] #app .app-sidebar {border-bottom:1px solid var(--line)!important}
 }
 
+
+/* Dark mode: final application-shell and page-surface overrides.
+   Target the actual #app grid children (aside + content column), not an
+   assumed wrapper class, and override legacy fixed-light surfaces. */
+html[data-theme="dark"] body,
+html[data-theme="dark"] #app,
+html[data-theme="dark"] #app > div,
+html[data-theme="dark"] #app > div > #pick,
+html[data-theme="dark"] #app > div > #main {
+  background-color:var(--bg)!important;
+  color:var(--ink)!important;
+}
+html[data-theme="dark"] #app > aside,
+html[data-theme="dark"] #app > aside.app-sidebar {
+  background:linear-gradient(180deg,#10282d 0%,#10232d 58%,#171f39 100%)!important;
+  color:#e6f2f1!important;
+  border-color:#294449!important;
+}
+html[data-theme="dark"] #app > aside .brand,
+html[data-theme="dark"] #app > aside .brand b,
+html[data-theme="dark"] #app > aside #nav,
+html[data-theme="dark"] #app > aside #nav button {
+  color:#dcebea!important;
+}
+html[data-theme="dark"] #app > aside #nav button {background:transparent!important}
+html[data-theme="dark"] #app > aside #nav button:hover {
+  background:#1b3a3e!important;color:#fff!important;
+}
+html[data-theme="dark"] #app > aside #nav button.on {
+  background:#194447!important;color:#79e5d5!important;
+  box-shadow:inset 3px 0 0 #2dd4bf!important;
+}
+html[data-theme="dark"] #app > aside .sidebar-actions .logout-action {
+  color:#fca5a5!important;background:transparent!important;
+}
+html[data-theme="dark"] #app > aside .sidebar-actions .emergency-action {
+  color:#fff!important;
+}
+html[data-theme="dark"] #app > div > .top {
+  background:#12262a!important;color:#e6f2f1!important;
+  border-color:#294449!important;
+}
+html[data-theme="dark"] #app > div > .top #who,
+html[data-theme="dark"] #app > div > .top #who b {color:#e6f2f1!important}
+html[data-theme="dark"] #app > div > .top #who small {color:#a8bdbc!important}
+html[data-theme="dark"] #app > div > .top select,
+html[data-theme="dark"] #app > div > .top .theme {
+  background:#193337!important;color:#e6f2f1!important;
+  border:1px solid #355256!important;
+}
+html[data-theme="dark"] #app > div > #pick {
+  background:#0b1a1c!important;color:#e6f2f1!important;
+}
+html[data-theme="dark"] #app > div > #pick label {color:#b5c9c8!important}
+html[data-theme="dark"] #app > div > #pick select {
+  background:#12262a!important;color:#e6f2f1!important;border-color:#355256!important;
+}
+html[data-theme="dark"] #app > div > #main {
+  background:var(--bg)!important;color:var(--ink)!important;
+}
+html[data-theme="dark"] #app > div > #main :is(h1,h2,h3,h4,b,strong) {color:var(--ink)}
+html[data-theme="dark"] #app > div > #main :is(p,small,label,.note,.sub) {color:var(--mute)}
+html[data-theme="dark"] #app > div > #main :is(article,.tile,.add,.empty,.dose-panel,.overview-panel,.overview-card,.pi-main,.pi-side,.side-box,.record-activity-row,.health-voice-card,.health-answer-card) {
+  background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] #app > div > #main :is(input,select,textarea) {
+  background:#0e2023!important;color:var(--ink)!important;border-color:#355256!important;
+}
+html[data-theme="dark"] #app > div > #main :is(table,thead,tbody,tr,td,th) {
+  background:var(--card);color:var(--ink);border-color:var(--line);
+}
+html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del) {
+  background:#193337;color:var(--ink);border-color:#355256;
+}
+html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
+  background:#234448;border-color:var(--teal2);
+}
+
 </style>
 </head>
 <body>
@@ -2698,7 +2776,9 @@ function theme(t) {
   document.querySelectorAll('.theme').forEach(b => b.textContent = t === 'dark' ? 'Light mode' : 'Dark mode');
 }
 document.querySelectorAll('.theme').forEach(b => b.onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-theme(document.documentElement.dataset.theme || 'light');
+let savedTheme = 'light';
+try { savedTheme = localStorage.getItem('theme') || 'light'; } catch (e) {}
+theme(document.documentElement.dataset.theme || savedTheme);
 // Always open the full, readable sidebar on a fresh website visit. The menu button
 // remains available for temporary collapsing during the current visit.
 try { localStorage.removeItem('mini'); } catch (e) {}
