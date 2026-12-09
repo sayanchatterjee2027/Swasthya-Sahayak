@@ -1989,7 +1989,7 @@ details[open]>summary{color:var(--accent)}
 }
 
 
-/* Reliable sidebar resize: visible grab rail and sidebar fills its grid track. */
+/* Sidebar width is capped at the smallest comfortable size for full menu labels. */
 #app{--sidebar-width:240px;grid-template-columns:var(--sidebar-width) minmax(0,1fr)!important}
 #app.mini{grid-template-columns:76px minmax(0,1fr)!important}
 #app .app-sidebar{position:sticky;width:100%!important;min-width:0;box-sizing:border-box}
@@ -2099,11 +2099,12 @@ $('#dots').onclick = () => { const a = $('#app'); a.classList.toggle('mini'); tr
   const app=$('#app'), handle=$('#sidebar-resize');
   if(!app||!handle)return;
   let saved=240,dragging=false,startX=0,startWidth=240;
-  try{const n=Number(localStorage.getItem('sidebarWidth'));if(n>=190&&n<=420)saved=n;}catch(e){}
+  try{const n=Number(localStorage.getItem('sidebarWidth'));if(n>=190)saved=Math.min(300,n);}catch(e){}
   app.style.setProperty('--sidebar-width',saved+'px');
+  try{localStorage.setItem('sidebarWidth',String(saved));}catch(e){}
   const move=e=>{
     if(!dragging)return;
-    const next=Math.max(190,Math.min(420,startWidth+e.clientX-startX));
+    const next=Math.max(190,Math.min(300,startWidth+e.clientX-startX));
     app.classList.remove('mini');
     app.style.setProperty('--sidebar-width',next+'px');
     saved=next;
