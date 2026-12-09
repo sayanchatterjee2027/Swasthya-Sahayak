@@ -2860,6 +2860,26 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
  .sa-voice-actions .health-mic-button{flex:1;max-width:none}
 }
 
+
+/* Keep the Voice Assistant panels fixed while the conversation grows. */
+.sa-voice-page{min-height:0}
+.sa-voice-card{height:min(680px,calc(100dvh - 185px));min-height:520px;display:flex;flex-direction:column}
+.sa-voice-body{flex:1;min-height:0;height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden}
+.sa-voice-conversation{height:100%;min-height:0;max-height:none;overflow:hidden;display:flex;flex-direction:column}
+.sa-voice-messages{flex:1 1 auto;min-height:0;height:100%;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:10px 8px 14px;scroll-behavior:smooth}
+.sa-voice-messages::-webkit-scrollbar{width:7px}
+.sa-voice-messages::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+.sa-voice-messages::-webkit-scrollbar-track{background:transparent}
+.sa-voice-welcome{flex:1;min-height:0}
+.sa-voice-console{height:100%;min-height:0;overflow:hidden}
+@media(max-width:780px){
+ .sa-voice-card{height:auto;min-height:0}
+ .sa-voice-body{height:auto;flex:initial;grid-template-rows:auto;overflow:visible}
+ .sa-voice-conversation{height:clamp(220px,34dvh,340px);min-height:220px;max-height:none}
+ .sa-voice-messages{height:100%;max-height:none}
+ .sa-voice-console{height:auto;min-height:310px;overflow:visible}
+}
+
 </style>
 </head>
 <body>
