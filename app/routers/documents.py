@@ -20,6 +20,20 @@ router = APIRouter(prefix="/documents", tags=["Document Management"])
 MAX_BYTES = settings.MAX_UPLOAD_MB * 1024 * 1024
 
 
+def _document_out(doc: Document, db: Session) -> dict:
+    """Expose a safe audit summary without returning file bytes or storage names."""
+    uploader = db.get(User, doc.uploaded_by_id) if doc.uploaded_by_id else None
+    data = {
+        "id": doc.id, "patient_id": doc.patient_id, "uploaded_by_id": doc.uploaded_by_id,
+        "document_type": doc.document_type, "original_filename": doc.original_filename,
+        "content_type": doc.content_type, "size_bytes": doc.size_bytes,
+        "description": doc.description, "created_at": doc.created_at,
+        "uploaded_by_name": uploader.full_name if uploader else "Former account",
+        "uploaded_by_role": uploader.role if uploader else None,
+    }
+    return data
+
+
 def _signature_ok(ext: str, head: bytes) -> bool:
     """Check file magic bytes so a renamed executable cannot be uploaded as a medical file."""
     if ext == ".pdf":
@@ -47,6 +61,9 @@ async def upload_document(
     if user.role == "healthcare_worker" and not user_has_permission(db, user, "upload_patient_documents"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to upload patient documents")
     get_accessible_patient(db, user, pid)
+    if user.role in (Role.admin.value, Role.healthcare_worker.value) and not (description or "").strip():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Please describe the purpose of uploading this document")
+    description = (description or "").strip() or None
 
     original_name = os.path.basename(file.filename or "").strip()
     ext = __import__("pathlib").Path(original_name).suffix.lower()
@@ -99,7 +116,7 @@ async def upload_document(
     except Exception:
         db.rollback()
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Document could not be saved")
-    return doc
+    return _document_out(doc, db)
 
 
 @router.get("", response_model=List[DocumentOut])
@@ -116,12 +133,14 @@ def list_documents(
     query = db.query(Document).filter(Document.patient_id == pid)
     if document_type:
         query = query.filter(Document.document_type == document_type.value)
-    return query.order_by(Document.created_at.desc()).offset(skip).limit(limit).all()
+    rows = query.order_by(Document.created_at.desc()).offset(skip).limit(limit).all()
+    return [_document_out(doc, db) for doc in rows]
 
 
 @router.get("/{document_id}", response_model=DocumentOut)
 def get_document(document_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    return get_record_for_user(db, Document, document_id, user)
+    doc = get_record_for_user(db, Document, document_id, user)
+    return _document_out(doc, db)
 
 
 @router.get("/{document_id}/download")
