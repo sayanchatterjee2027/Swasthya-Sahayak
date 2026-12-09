@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..constants import ALLOWED_UPLOADS, DocumentType, Role
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, get_record_for_user, resolve_patient_id
+from ..deps import get_accessible_patient, get_current_user, get_record_for_user, resolve_patient_id, user_has_permission
 from ..models import DischargeSummary, Document, MedicalReport, Prescription, User
 from ..schemas import DocumentOut
 
@@ -44,6 +44,8 @@ async def upload_document(
 ):
     """Store a validated PDF/image directly in PostgreSQL BYTEA (max size set by MAX_UPLOAD_MB)."""
     pid = resolve_patient_id(user, patient_id)
+    if user.role == "healthcare_worker" and not user_has_permission(db, user, "upload_patient_documents"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to upload patient documents")
     get_accessible_patient(db, user, pid)
 
     original_name = os.path.basename(file.filename or "").strip()
