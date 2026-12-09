@@ -1959,6 +1959,35 @@ details[open]>summary{color:var(--accent)}
 #app.mini .app-sidebar #nav .nav-group-toggle .nav-group-leading svg{display:block;flex:none;width:20px;height:20px}
 #app.mini .app-sidebar #nav .nav-group-toggle .nav-group-chevron{display:none!important}
 #app.mini .app-sidebar #nav .nav-submenu[hidden]{display:none!important}
+
+/* Collapsed sidebar: match the light white-and-mint application theme. */
+#app.mini .app-sidebar{background:linear-gradient(180deg,#fff 0%,#f8fbfb 58%,#edf8f6 100%)!important;border-right:1px solid #e2eceb!important;box-shadow:3px 0 14px rgba(25,65,72,.045);color:#304b50!important}
+#app.mini .app-sidebar .brand{border-bottom:1px solid #edf2f2;margin:0 3px 12px;padding:0 0 14px!important}
+#app.mini .app-sidebar .brand .logo{background:#e5f6f2!important;border:1px solid #d7eeea;border-radius:12px}
+#app.mini .app-sidebar .brand .dots{color:#0f766e!important}
+#app.mini .app-sidebar #nav{gap:8px;padding:0 2px 12px}
+#app.mini .app-sidebar #nav button{width:48px;min-width:48px;min-height:48px;margin:0 auto!important;padding:0!important;display:flex;align-items:center;justify-content:center;border:1px solid transparent!important;border-radius:14px!important;background:transparent!important;color:#668087!important;box-shadow:none!important}
+#app.mini .app-sidebar #nav button svg{width:20px;height:20px;color:currentColor!important}
+#app.mini .app-sidebar #nav button:hover{background:#eff8f6!important;color:#0f766e!important}
+#app.mini .app-sidebar #nav button.on{background:#d9f2ed!important;border-color:#c7e9e3!important;color:#087b72!important;box-shadow:0 2px 8px rgba(15,118,110,.09)!important}
+#app.mini .app-sidebar #nav .nav-group-toggle{min-height:48px!important}
+#app.mini .app-sidebar #nav .nav-group-toggle .nav-group-leading{display:flex;align-items:center;justify-content:center}
+#app.mini .app-sidebar #nav .nav-group-toggle .nav-group-chevron{display:none!important}
+#app.mini .app-sidebar #nav .nav-submenu{display:none!important}
+#app.mini .app-sidebar .sidebar-actions{border-top:1px solid #e5eeee!important;padding:12px 0 2px!important;gap:9px}
+#app.mini .app-sidebar .sidebar-actions a,#app.mini .app-sidebar .sidebar-actions button{width:48px;min-width:48px;min-height:46px;margin:0 auto;padding:0!important;border-radius:13px;justify-content:center}
+#app.mini .app-sidebar .sidebar-actions .logout-action{background:transparent!important;color:#dc4545!important;box-shadow:none!important}
+#app.mini .app-sidebar .sidebar-actions .logout-action:hover{background:#fff0f0!important;color:#b91c1c!important}
+@media(max-width:700px){
+ #app.mini{grid-template-columns:76px minmax(0,1fr)!important}
+ #app.mini .app-sidebar{width:76px!important;height:100dvh!important;min-height:100dvh!important;position:sticky!important;top:0!important;padding:14px 10px 12px!important}
+ #app.mini .app-sidebar .brand{flex-direction:column!important;padding:0 0 14px!important}
+ #app.mini .app-sidebar #nav{flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important}
+ #app.mini .app-sidebar #nav button{width:48px!important;min-width:48px!important}
+ #app.mini .app-sidebar .sidebar-actions{display:grid!important;justify-content:stretch!important}
+ #app.mini .app-sidebar .sidebar-actions a,#app.mini .app-sidebar .sidebar-actions button{width:48px!important;flex:none!important}
+}
+
 </style>
 </head>
 <body>
