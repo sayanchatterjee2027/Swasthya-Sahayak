@@ -1999,6 +1999,20 @@ details[open]>summary{color:var(--accent)}
 #app .sidebar-resize-handle:hover:after,#app .sidebar-resize-handle.dragging:after{background:#0f766e;opacity:1}
 #app.sidebar-resizing,#app.sidebar-resizing *{cursor:col-resize!important;user-select:none!important}
 @media(max-width:700px){#app .sidebar-resize-handle{display:none}}
+
+/* Login layout polish: fixed hero, vertically centered form, focused reset state. */
+#auth{min-height:100vh;min-height:100svh;align-items:center;overflow:visible}
+#auth .hero{position:sticky;top:0;align-self:start;height:100vh;height:100svh;min-height:620px;box-sizing:border-box}
+#auth .panel{align-self:center;margin:28px auto;box-sizing:border-box}
+#auth:has(#reset-panel:not([hidden])) .account-create-prompt{display:none!important}
+#auth:has(#reset-panel:not([hidden])) .panel{margin-top:20px;margin-bottom:20px}
+#auth:has(#reset-panel:not([hidden])) #sw{margin-top:8px}
+@media(max-width:800px){
+ #auth{min-height:100vh;min-height:100svh;align-items:stretch;overflow:visible}
+ #auth .hero{position:relative;top:auto;height:auto;min-height:0}
+ #auth .panel{align-self:auto;margin:0 auto 28px}
+}
+
 </style>
 </head>
 <body>
