@@ -3153,15 +3153,15 @@ const V = {
 
   async voice() {
     const conversation=[];
-    $('#main').innerHTML = \`<section class="health-voice-page health-chat-page">
-      <header class="health-voice-heading"><div><span class="health-voice-eyebrow">SWASTHYA SAHAYAK · VOICE CARE</span><h2>Talk to your health assistant</h2><p>Speak naturally. Sahayak will answer and listen again automatically.</p></div><label class="health-language"><span>Language</span><select id="voice-language" aria-label="Choose voice language">\${langs.map(l=>'<option value="'+esc(l.code)+'">'+esc(lname(l))+'</option>').join('')}</select></label></header>
+    $('#main').innerHTML = `<section class="health-voice-page health-chat-page">
+      <header class="health-voice-heading"><div><span class="health-voice-eyebrow">SWASTHYA SAHAYAK · VOICE CARE</span><h2>Talk to your health assistant</h2><p>Speak naturally. Sahayak will answer and listen again automatically.</p></div><label class="health-language"><span>Language</span><select id="voice-language" aria-label="Choose voice language">${langs.map(l=>'<option value="'+esc(l.code)+'">'+esc(lname(l))+'</option>').join('')}</select></label></header>
       <section class="health-voice-card health-chat-card">
         <div class="health-chat-top"><div><b>Health conversation</b><small id="health-chat-status" aria-live="polite">Tap the microphone once to start a continuous conversation.</small></div><button id="health-chat-clear" type="button">New chat</button></div>
         <div class="health-chat-messages" id="health-chat-messages" aria-live="polite"><div class="health-chat-welcome"><div class="health-chat-welcome-orb">✚</div><h3>How can I help you today?</h3><p>Ask a general health question. After each answer, I’ll listen for your next question.</p></div></div>
         <div class="health-chat-controls"><div class="health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div><div class="health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="health-chat-state"><b id="health-voice-title">Ready when you are</b><span id="health-voice-status">Tap Start conversation once. You won't need to tap again after each answer.</span></div><div class="health-voice-actions"><button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start conversation</b><small>Continuous voice chat</small></span></button><button class="health-stop-button" id="stop-health-voice" type="button">Stop</button></div></div>
       </section>
       <p class="health-voice-disclaimer">For general health education only. This assistant does not diagnose or replace a healthcare professional.</p>
-    </section>\`;
+    </section>`;
     $('#voice-language').value=voiceLanguage;
     $('#voice-language').onchange=e=>{voiceLanguage=e.target.value;stopVoiceOutput();};
     const messages=$('#health-chat-messages'),status=$('#health-voice-status'),title=$('#health-voice-title'),stage=$('.health-chat-controls'),mic=$('#ask-health-voice');
