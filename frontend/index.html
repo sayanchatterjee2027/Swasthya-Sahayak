@@ -2880,6 +2880,14 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
  .sa-voice-console{height:auto;min-height:310px;overflow:visible}
 }
 
+
+/* Prevent the empty-state welcome hero from occupying space behind messages. */
+.sa-voice-conversation:has(.sa-voice-messages:not(:empty)) .sa-voice-welcome{display:none!important}
+.sa-voice-messages{position:relative;z-index:1;min-width:0}
+.sa-voice-conversation{position:relative;isolation:isolate}
+.sa-voice-messages .health-chat-message{width:100%;min-width:0}
+.sa-voice-messages .health-chat-bubble{overflow-wrap:anywhere;word-break:normal}
+
 </style>
 </head>
 <body>
@@ -3639,7 +3647,7 @@ const V = {
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     let conversationActive=false,busy=false,recognition=null,silenceTimer=null,restartTimer=null,finalText='',session=0;
     const addMessage=(role,text,refs=[])=>{
-      const welcome=messages.querySelector('.health-chat-welcome');if(welcome)welcome.remove();
+      const welcome=document.getElementById('sa-voice-welcome');if(welcome)welcome.remove();
       const item=document.createElement('article');item.className='health-chat-message '+(role==='user'?'from-user':'from-assistant');
       const label=role==='user'?'You':'Sahayak AI';
       item.innerHTML='<div class="health-chat-avatar">'+(role==='user'?'You':'✚')+'</div><div class="health-chat-bubble"><b>'+label+'</b><p>'+esc(text).replace(/\n/g,'<br>')+'</p>'+(refs.length&&role==='assistant'?'<small class="health-chat-refs">Related guides: '+refs.map(x=>esc(x.title)).join(', ')+'</small>':'')+'</div>';
