@@ -309,7 +309,9 @@ def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = De
     return user
 
 @router.put("/admin/users/{user_id}/permissions", tags=["Admin"])
-def admin_update_permissions(user_id: int, payload: PermissionUpdate, db: Session = Depends(get_db), _: User = Depends(require_roles(Role.admin))):
+def admin_update_permissions(user_id: int, payload: PermissionUpdate, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    if not user_has_permission(db, admin, "manage_users"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to manage user permissions")
     target = db.get(User, user_id)
     if target is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
@@ -378,7 +380,9 @@ def approve_password_reset(request_id: int, db: Session = Depends(get_db), revie
     return {"detail": "Approved. Share the temporary password securely with the account owner.", "temporary_password": temporary_password}
 
 @router.post("/admin/users/{user_id}/assign-worker", tags=["Admin"])
-def admin_reassign_patient(user_id: int, worker_id: int, db: Session = Depends(get_db), _: User = Depends(require_roles(Role.admin))):
+def admin_reassign_patient(user_id: int, worker_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    if not user_has_permission(db, admin, "manage_patient_assignments"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to manage patient allocations")
     patient, worker = db.get(User, user_id), db.get(User, worker_id)
     if patient is None or patient.role != Role.patient.value:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
