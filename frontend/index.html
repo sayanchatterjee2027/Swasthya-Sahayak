@@ -1922,6 +1922,26 @@ details[open]>summary{color:var(--accent)}
 #app.mini #nav .nav-submenu{margin-left:0;padding-left:0;border-left:0}
 #app.mini #nav .nav-submenu button{justify-content:center;padding:9px 4px}
 #app.mini #nav .nav-submenu button span{display:none}
+
+/* Keep the collapsed sidebar truly icon-only at tablet/mobile widths */
+@media(max-width:800px){
+  #app.mini{grid-template-columns:76px minmax(0,1fr)!important}
+  #app.mini>aside{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:76px;height:100vh;position:sticky;top:0;padding:12px 0 8px;overflow:hidden;border-right:1px solid var(--line);border-bottom:0}
+  #app.mini aside .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 0 14px}
+  #app.mini aside .brand .dots{display:flex!important;width:40px;height:40px;margin:0;flex:none}
+  #app.mini aside .brand .logo,#app.mini aside .brand b{display:none!important}
+  #app.mini #nav{display:flex;flex:1;flex-direction:column;align-items:stretch;gap:2px;min-height:0;overflow-x:hidden;overflow-y:auto;padding:4px 6px}
+  #app.mini #nav button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:42px;margin:1px 0;padding:10px 0!important;gap:0;white-space:nowrap}
+  #app.mini #nav button span{display:none!important}
+  #app.mini #nav .nav-group{width:100%;min-width:0}
+  #app.mini #nav .nav-group-toggle{justify-content:center;min-height:42px;padding:10px 0!important}
+  #app.mini #nav .nav-group-toggle .nav-group-leading{display:inline-flex!important;flex:0 0 auto}
+  #app.mini #nav .nav-group-toggle>span:not(.nav-group-leading){display:none!important}
+  #app.mini #nav .nav-submenu{display:none!important}
+  #app.mini .sidebar-actions{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 5px}
+  #app.mini .sidebar-actions button,#app.mini .sidebar-actions a{width:42px;min-width:42px;justify-content:center;padding:9px 0}
+  #app.mini .sidebar-actions button span:not(.action-icon),#app.mini .sidebar-actions a span:not(.action-icon){display:none!important}
+}
 </style>
 </head>
 <body>
