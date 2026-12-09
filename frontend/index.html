@@ -3389,7 +3389,8 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
   history: rec('history')
 };
 async function assignWorker(patientId, workerId) { try { await api('/admin/users/'+patientId+'/assign-worker?worker_id='+workerId,{method:'POST'}); toast('Patient allocation updated'); } catch(x){toast(x.message,1);} }
-function openPatientMedicationDashboard(id,name) { V.dashboard(id,name,true).catch(e=>{ $('#main').innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }\nfunction openP(id) { pid = id; go('patient'); }
+function openPatientMedicationDashboard(id,name) { V.dashboard(id,name,true).catch(e=>{ $('#main').innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+function openP(id) { pid = id; go('patient'); }
 async function rmP(id) { try { await api('/workers/me/patients/' + id, { method: 'DELETE' }); if (pid === id) pid = null; render(); } catch (x) { toast(x.message, 1); } }
 async function act(id, on) { try { await api(`/admin/users/${id}/active?is_active=${on}`, { method: 'PATCH' }); toast('Updated'); await loadPats(); render(); } catch (x) { toast(x.message, 1); } }
 async function delU(id) {
