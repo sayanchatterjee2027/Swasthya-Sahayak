@@ -3,18 +3,24 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v2';
+const CACHE_NAME = 'swasthya-app-shell-v3';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
   '/app/icons/icon-192.svg',
-  '/app/icons/icon-512.svg'
+  '/app/icons/icon-512.svg',
+  '/app/i18n.js'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(async cache => {
+        await Promise.all(APP_SHELL.map(async path => {
+          try { await cache.add(path); }
+          catch (error) { console.warn('PWA shell asset could not be cached:', path, error); }
+        }));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -51,7 +57,15 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request))
-  );
+  // Cache public app assets for offline startup; never cache API or patient data.
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+    }
+    return response;
+  })());
 });
