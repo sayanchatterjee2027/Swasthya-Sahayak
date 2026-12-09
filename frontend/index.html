@@ -2195,6 +2195,53 @@ details[open]>summary{color:var(--accent)}
  #app .app-sidebar #nav>button,#app .app-sidebar #nav .nav-group>.nav-group-toggle,#app .app-sidebar #nav .nav-submenu>button{transition:none}
 }
 
+
+/* My profile v2: clear completion summary, account identity and grouped health details. */
+.profile-v2{max-width:1160px;margin:0 auto;padding-bottom:24px}
+.profile-v2-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:6px 0 18px}
+.profile-v2-heading h2{margin:4px 0!important;font-size:1.85rem!important}
+.profile-v2-heading p{margin:0;color:var(--mute);font-size:.88rem}
+.profile-v2-id{min-width:96px;padding:9px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);text-align:center}
+.profile-v2-id span,.profile-v2-id b{display:block}.profile-v2-id span{font-size:.7rem;color:var(--mute)}.profile-v2-id b{font-size:1.2rem;color:var(--teal)}
+.profile-v2-identity{display:flex;align-items:center;gap:14px;padding:17px 19px;margin-bottom:15px;border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:var(--shadow)}
+.profile-v2-avatar{width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,#0f9488,#0b665f);color:white;font-size:1.35rem;font-weight:800}
+.profile-v2-person{min-width:0;flex:1}.profile-v2-person h3{margin:0 0 3px;font-size:1.02rem}.profile-v2-person p,.profile-v2-person span{display:block;margin:0;color:var(--mute);font-size:.8rem;overflow-wrap:anywhere}
+.profile-v2-role{padding:6px 10px;border-radius:99px;background:var(--tint);color:var(--teal);font-size:.72rem;font-weight:700;text-transform:capitalize}
+.profile-progress-card{padding:19px 21px;margin-bottom:23px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(115deg,var(--tint),var(--card) 65%);box-shadow:var(--shadow)}
+.profile-progress-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.profile-progress-label{font-size:.66rem;font-weight:800;letter-spacing:.12em;color:var(--teal)}
+.profile-progress-top h3{margin:5px 0 3px;font-size:1.08rem}.profile-progress-top p{margin:0;color:var(--mute);font-size:.8rem}
+.profile-progress-number{flex:none;font-size:2rem;line-height:1;font-weight:800;color:var(--teal)}.profile-progress-number small{font-size:1rem}
+.profile-progress-track,.profile-v2-mini-track{height:9px;overflow:hidden;border-radius:99px;background:var(--line)}
+.profile-progress-track{margin:17px 0 10px}.profile-progress-track span,.profile-v2-mini-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#0e8278,#36bca9);transition:width .35s ease}
+.profile-progress-bottom{display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--mute);font-size:.74rem}.profile-progress-bottom b{color:var(--ink)}
+.profile-v2-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.profile-v2-section-title h3{margin:0 0 3px;font-size:1.08rem}.profile-v2-section-title p{margin:0;color:var(--mute);font-size:.8rem}
+.profile-v2-sec-count{padding:5px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute);font-size:.72rem;white-space:nowrap}
+.profile-v2-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.profile-v2-section{min-width:0;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+.profile-v2-section-head{display:flex;align-items:center;gap:10px}
+.profile-v2-section-icon{width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:var(--teal);font-size:1.2rem;font-weight:700}
+.profile-v2-section-name{min-width:0;flex:1}.profile-v2-section-name h3{margin:0 0 3px;font-size:.94rem}.profile-v2-section-name p{margin:0;color:var(--mute);font-size:.72rem}
+.profile-v2-section-pct{font-size:.8rem;font-weight:800;color:var(--teal)}
+.profile-v2-mini-track{height:5px;margin:13px 0 12px}
+.profile-v2-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.profile-v2-field{min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.profile-v2-field.is-editing{border-color:var(--teal2);box-shadow:0 0 0 3px rgba(20,184,166,.1)}
+.profile-v2-field-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px}
+.profile-v2-field-head>span{min-width:0;color:var(--mute);font-size:.7rem;font-weight:650}
+.profile-v2-edit{flex:none;padding:3px 6px;border:0;border-radius:7px;background:var(--tint);color:var(--teal);font-size:.68rem;font-weight:750}
+.profile-v2-value{min-height:21px;font-size:.82rem;font-weight:650;overflow-wrap:anywhere}
+.profile-v2-value>span{font-weight:400;color:var(--mute);font-style:italic}
+.profile-v2-field.is-missing{border-style:dashed}
+.profile-v2-field .profile-inline-form input,.profile-v2-field .profile-inline-form textarea{width:100%;min-width:0;margin:0;padding:9px;border-radius:8px;font-size:.8rem}
+.profile-v2-field .profile-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.profile-v2-field .profile-actions button{padding:6px 9px;font-size:.72rem}
+.profile-v2-note{display:flex;align-items:flex-start;gap:9px;margin-top:15px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--mute)}
+.profile-v2-note>span{color:var(--teal);font-size:1rem}.profile-v2-note p{margin:0;font-size:.75rem;line-height:1.55}
+@media(max-width:850px){.profile-v2-sections{grid-template-columns:1fr}}
+@media(max-width:560px){.profile-v2-heading{align-items:flex-start}.profile-v2-heading h2{font-size:1.55rem!important}.profile-v2-identity{padding:14px}.profile-v2-sections{grid-template-columns:1fr}.profile-v2-section{padding:13px}.profile-v2-fields{grid-template-columns:1fr}.profile-progress-card{padding:15px}.profile-progress-bottom{gap:6px 13px}}
+
 </style>
 </head>
 <body>
@@ -3152,29 +3199,57 @@ const V = {
   async profile() {
     const p = await api('/patients/me/profile');
     const F = [
-      { title:'Personal details', fields:[['date_of_birth','Date of birth','date'],['blood_group','Blood group','text'],['gender','Gender','text']] },
-      { title:'Address', fields:[['village','Village','text'],['district','District','text'],['state','State','text'],['pin_code','PIN code (6 digits)','text'],['address','Full address','area']] },
-      { title:'Health information', fields:[['allergies','Allergies','area'],['chronic_conditions','Long-term conditions','area']] },
-      { title:'Emergency contacts', fields:[['emergency_contact_name','Emergency contact name','text'],['emergency_contact_phone','Emergency contact phone','tel'],['caregiver_name','Caregiver name','text'],['caregiver_phone','Caregiver phone','tel']] }
+      { title:'Personal details', icon:'♙', fields:[['date_of_birth','Date of birth','date'],['blood_group','Blood group','text'],['gender','Gender','text']] },
+      { title:'Address', icon:'⌖', fields:[['village','Village','text'],['district','District','text'],['state','State','text'],['pin_code','PIN code (6 digits)','text'],['address','Full address','area']] },
+      { title:'Health information', icon:'♡', fields:[['allergies','Allergies','area'],['chronic_conditions','Long-term conditions','area']] },
+      { title:'Emergency contacts', icon:'✚', fields:[['emergency_contact_name','Emergency contact name','text'],['emergency_contact_phone','Emergency contact phone','tel'],['caregiver_name','Caregiver name','text'],['caregiver_phone','Caregiver phone','tel']] }
     ];
     let editing = null;
+    const allFields = F.flatMap(section=>section.fields);
+    const completion = () => {
+      const filled=allFields.filter(([key])=>String(p[key]??'').trim()!=='').length;
+      return {filled,total:allFields.length,missing:allFields.length-filled,pct:Math.round(filled/allFields.length*100)};
+    };
     const draw = () => {
+      const c=completion();
+      const language=(langs.find(l=>l.code===me.preferred_language)||{}).name||me.preferred_language||'Not set';
       $('#main').innerHTML = `
-        <div class="profile-heading"><div><span class="profile-eyebrow">ACCOUNT DETAILS</span><h2>My profile</h2><p>Manage your personal, address and health information.</p></div><div class="profile-id"><span>Patient ID</span><b>${me.id}</b></div></div>
-        <div class="profile-summary"><div class="profile-avatar">${esc((me.full_name || 'P').trim().charAt(0).toUpperCase())}</div><div class="profile-summary-text"><b>${esc(me.full_name)}</b><span>${esc(me.phone || '')}</span><small>Share your Patient ID with your health worker.</small></div></div>
-        <div class="profile-sections">${F.map(section => `
-          <section class="profile-section"><div class="profile-section-head"><div><h3>${section.title}</h3><p>Keep this information up to date</p></div><span class="profile-count">${section.fields.length} details</span></div>
-            <div class="profile-grid">${section.fields.map(([key,label,type]) => {
-              const value = p[key] == null ? '' : String(p[key]);
-              const active = editing === key;
-              return `<div class="profile-field-card ${active?'is-editing':''}">
-                <div class="profile-field-top"><span>${label}</span><button type="button" class="profile-edit" data-edit="${key}" aria-label="Edit ${label}">${active?'Editing':'✎ Edit'}</button></div>
-                ${active ? `<form class="profile-inline-form" data-form="${key}">${type==='area'? `<textarea name="value" rows="3" autofocus>${esc(value)}</textarea>`:`<input name="value" type="${type}" value="${esc(value)}" ${type==='text' && key==='pin_code'?'maxlength="6" inputmode="numeric"':''} autofocus>`}
-                  <div class="profile-actions"><button type="button" class="profile-cancel" data-cancel>Cancel</button><button class="pri profile-save">Save</button></div></form>`
-                : `<div class="profile-value ${value?'':'is-empty'}">${value?esc(value):'Not added yet'}</div>`}
-              </div>`;
-            }).join('')}</div>
-          </section>`).join('')}</div>`;
+        <section class="profile-v2">
+          <header class="profile-v2-heading">
+            <div><span class="profile-eyebrow">YOUR ACCOUNT</span><h2>My profile</h2><p>Your personal information and health details, together in one place.</p></div>
+            <div class="profile-v2-id"><span>Patient ID</span><b>${esc(me.id)}</b></div>
+          </header>
+          <section class="profile-v2-identity">
+            <div class="profile-v2-avatar">${esc((me.full_name||'P').trim().charAt(0).toUpperCase())}</div>
+            <div class="profile-v2-person"><h3>${esc(me.full_name||'')}</h3><p>${esc(me.phone||'Phone not added')} · ${esc(language)}</p><span>${esc(me.email||'Email not added')}</span></div>
+            <span class="profile-v2-role">${esc(String(me.role||'patient').replace('_',' '))}</span>
+          </section>
+          <section class="profile-progress-card">
+            <div class="profile-progress-top"><div><span class="profile-progress-label">PROFILE COMPLETION</span><h3>${c.pct===100?'Your profile is complete':c.pct>=60?'You’re almost there':'Build your health profile'}</h3><p>${c.filled} of ${c.total} health details added</p></div><div class="profile-progress-number">${c.pct}<small>%</small></div></div>
+            <div class="profile-progress-track"><span style="width:${c.pct}%"></span></div>
+            <div class="profile-progress-bottom"><span><b>${c.filled}</b> Added</span><span><b>${c.missing}</b> Remaining</span><span>${c.total} Total details</span></div>
+          </section>
+          <div class="profile-v2-section-title"><div><h3>Your information</h3><p>Review or update each section whenever something changes.</p></div><span class="profile-v2-sec-count">${F.length} sections</span></div>
+          <div class="profile-v2-sections">${F.map((section,index) => {
+            const filled=section.fields.filter(([key])=>String(p[key]??'').trim()!=='').length;
+            return `
+              <section class="profile-v2-section">
+                <div class="profile-v2-section-head"><div class="profile-v2-section-icon">${section.icon}</div><div class="profile-v2-section-name"><h3>${section.title}</h3><p>${filled} of ${section.fields.length} details completed</p></div><span class="profile-v2-section-pct">${Math.round(filled/section.fields.length*100)}%</span></div>
+                <div class="profile-v2-mini-track"><span style="width:${filled/section.fields.length*100}%"></span></div>
+                <div class="profile-v2-fields">${section.fields.map(([key,label,type]) => {
+                  const value = p[key] == null ? '' : String(p[key]);
+                  const active = editing === key;
+                  return `<div class="profile-v2-field ${active?'is-editing':''} ${value?'has-value':'is-missing'}">
+                    <div class="profile-v2-field-head"><span>${label}</span><button type="button" class="profile-v2-edit" data-edit="${key}" aria-label="Edit ${label}">${active?'Editing':'✎ Edit'}</button></div>
+                    ${active ? `<form class="profile-inline-form" data-form="${key}">${type==='area'? `<textarea name="value" rows="3" autofocus>${esc(value)}</textarea>`:`<input name="value" type="${type}" value="${esc(value)}" ${type==='text' && key==='pin_code'?'maxlength="6" inputmode="numeric"':''} autofocus>`}
+                      <div class="profile-actions"><button type="button" class="profile-cancel" data-cancel>Cancel</button><button class="pri profile-save">Save detail</button></div></form>`
+                    : `<div class="profile-v2-value">${value?esc(value):'<span>Not added yet</span>'}</div>`}
+                  </div>`;
+                }).join('')}</div>
+              </section>`;
+          }).join('')}</div>
+          <div class="profile-v2-note"><span>ⓘ</span><p>Keeping these details current helps your healthcare team understand your needs and contact the right person in an emergency. Only add information you are comfortable sharing with your care team.</p></div>
+        </section>`;
       document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editing=b.dataset.edit; draw(); const input=$('[data-form="'+editing+'"] input, [data-form="'+editing+'"] textarea'); input?.focus(); });
       document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { editing=null; draw(); });
       document.querySelectorAll('.profile-inline-form').forEach(form => form.onsubmit = async e => {
