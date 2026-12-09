@@ -2745,6 +2745,59 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
  .health-chat-controls .health-voice-actions{margin-top:12px}
 }
 
+
+/* Voice assistant window polish: balanced proportions, clear hierarchy, no oversized blank canvas. */
+#main:has(.health-chat-page){max-width:none!important;padding:clamp(14px,2vw,28px)!important}
+.health-chat-page{width:100%;max-width:1160px!important;margin:0 auto!important;padding:0 0 14px!important}
+.health-chat-card{width:100%;min-height:0!important;height:min(650px,calc(100dvh - 170px));max-height:650px;overflow:hidden;border:1px solid var(--line)!important;border-radius:22px!important;background:var(--card)!important;box-shadow:0 14px 42px rgba(20,55,58,.09)!important}
+.health-chat-top{flex:0 0 auto;min-height:76px;padding:14px 22px!important;background:var(--card);border-bottom:1px solid var(--line)}
+.health-chat-brand-icon{width:40px;height:40px;border-radius:13px;box-shadow:0 5px 14px rgba(8,125,116,.18)}
+.health-chat-brand b{font-size:1rem;letter-spacing:-.01em}
+.health-chat-brand small{font-size:.73rem}
+.health-chat-new{padding:9px 13px!important;border-radius:10px!important;font-size:.78rem!important;font-weight:700}
+.health-chat-layout{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)!important;gap:20px!important;flex:1;min-height:0;padding:20px!important}
+.health-chat-messages{max-height:none!important;height:100%;min-height:0;overflow-y:auto;align-self:stretch;padding:8px 10px 8px 4px!important;border-radius:14px}
+.health-chat-welcome{margin:auto 0!important;padding:22px 18px!important}
+.health-chat-welcome h3{font-size:clamp(1.35rem,2.2vw,1.75rem)!important;letter-spacing:-.035em}
+.health-chat-welcome p{max-width:390px;font-size:.88rem!important;line-height:1.6}
+.health-chat-controls{align-self:stretch!important;justify-content:center!important;min-height:0;padding:22px 18px!important;border-radius:18px!important;background:linear-gradient(155deg,var(--bg),var(--card))!important}
+.health-chat-orb{width:150px!important;height:150px!important;margin:0 0 4px!important}
+.health-chat-orb .health-orb{width:100px!important;height:100px!important}
+.health-chat-orb .health-orb-core{width:48px!important;height:48px!important;font-size:1.6rem!important;border-radius:16px!important}
+.health-chat-controls .health-wave{height:24px;margin:0 0 12px!important}
+.health-chat-state{min-height:48px!important;gap:5px!important}
+.health-chat-state b{font-size:.98rem!important}
+.health-chat-state span{max-width:270px!important;font-size:.76rem!important}
+.health-chat-controls .health-voice-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;margin:18px 0 0!important;gap:9px!important}
+.health-chat-controls .health-mic-button{flex:1 1 190px;max-width:230px;min-height:54px;padding:8px 12px!important;border-radius:12px!important;box-shadow:0 7px 18px rgba(7,126,116,.16)}
+.health-chat-controls .health-mic-button b{font-size:.84rem!important}
+.health-chat-controls .health-mic-button small{font-size:.66rem!important}
+.health-chat-controls .health-mic-icon{width:36px!important;height:36px!important;font-size:1rem!important}
+.health-chat-controls .health-stop-button{height:52px!important;min-height:52px;padding:0 16px!important;border-radius:12px!important}
+.health-chat-page .health-voice-disclaimer{margin:9px 0 0!important;font-size:.69rem!important;line-height:1.5}
+.health-chat-message{max-width:100%}
+.health-chat-bubble{max-width:min(92%,620px)!important}
+@media(max-width:820px){
+ #main:has(.health-chat-page){padding:12px!important}
+ .health-chat-card{height:auto;max-height:none;min-height:0!important}
+ .health-chat-layout{grid-template-columns:1fr!important;gap:12px!important;padding:13px!important}
+ .health-chat-messages{height:auto;min-height:100px;max-height:34dvh!important}
+ .health-chat-welcome{padding:14px 8px!important}
+ .health-chat-controls{padding:12px!important}
+ .health-chat-orb{width:112px!important;height:112px!important}
+ .health-chat-orb .health-orb{width:78px!important;height:78px!important}
+ .health-chat-orb .health-orb-core{width:40px!important;height:40px!important;font-size:1.3rem!important}
+ .health-chat-controls .health-voice-actions{margin-top:10px!important}
+}
+@media(max-width:480px){
+ .health-chat-top{min-height:64px;padding:11px 13px!important}
+ .health-chat-brand-icon{width:36px;height:36px}
+ .health-chat-new{padding:8px 10px!important;font-size:.72rem!important}
+ .health-chat-layout{padding:10px!important}
+ .health-chat-controls .health-voice-actions{flex-direction:column}
+ .health-chat-controls .health-mic-button,.health-chat-controls .health-stop-button{width:100%;max-width:none;flex:none}
+}
+
 </style>
 </head>
 <body>
