@@ -3483,7 +3483,7 @@ const V = {
       '<div class="dose-filters"><label>Status<select id="dose-filter-status"><option value="">All statuses</option><option value="taken">Taken</option><option value="skipped">Skipped</option><option value="missed">Missed</option></select></label><label>From<input id="dose-filter-from" type="date"></label><label>To<input id="dose-filter-to" type="date"></label><button type="button" id="dose-clear-filters">Clear filters</button></div>'+
       '<div class="dose-table-wrap"><table class="dose-table"><thead><tr><th>Scheduled date</th><th>Medicine</th><th>Status</th><th>Marked at</th><th>Note</th></tr></thead><tbody id="dose-history-body">'+historyRows(logs)+'</tbody></table></div>'+emptyState+'</section>'+
       '<p class="dose-dashboard-note">Medication records reflect the actions saved in your account. Follow your clinician’s prescription for medicine and dosage decisions.</p></section>';
-    $('#record-activity-all').onclick=()=>go('documents');
+    const recordActivityAll=$('#record-activity-all');if(recordActivityAll) recordActivityAll.onclick=()=>go('documents');
     $('#dose-filter-status').onchange=render;$('#dose-filter-from').onchange=render;$('#dose-filter-to').onchange=render;
     $('#dose-clear-filters').onclick=()=>{$('#dose-filter-status').value='';$('#dose-filter-from').value='';$('#dose-filter-to').value='';render();};
     if(!staffView) $('#dose-go-reminders').onclick=()=>go('reminders');
