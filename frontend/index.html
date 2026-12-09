@@ -1767,6 +1767,8 @@ details[open]>summary{color:var(--accent)}
 .worker-account{margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden}.worker-account-title{display:flex;align-items:center;gap:10px;min-height:68px;padding:17px 20px;color:var(--section-accent);font-weight:700;border-bottom:1px solid var(--line);background:linear-gradient(90deg,var(--section-soft),var(--card))}.worker-account>form{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}.worker-account>form>p.note{grid-column:1/-1;margin:0 0 2px}.worker-account>form>label{min-width:0;margin:0}.worker-account>form>label:first-of-type{grid-column:1/-1}.worker-account>form input,.worker-account>form select{width:100%;margin-top:7px;border-radius:11px}.worker-account .fl{display:block;position:relative;margin-top:5px}.worker-account .fl>svg{position:absolute;z-index:1;left:13px;top:50%;transform:translateY(-50%);pointer-events:none}.worker-account .fl input,.worker-account .fl select{box-sizing:border-box;padding-left:44px!important}.worker-account>form button.pri{grid-column:1/-1;justify-self:start;min-width:180px}@media(max-width:640px){.worker-account>form{grid-template-columns:minmax(0,1fr)}.worker-account>form>label:first-of-type,.worker-account>form>p.note,.worker-account>form button.pri{grid-column:1}}
 .worker-account>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:68px;padding:17px 20px;color:var(--section-accent);font-weight:700;cursor:pointer}.worker-account>summary::-webkit-details-marker{display:none}.worker-account[open]>summary{border-bottom:1px solid var(--line);background:linear-gradient(90deg,var(--section-soft),var(--card))}
 .admin-account>form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px 20px}.admin-account>form>p.note{grid-column:1/-1;margin:0 0 4px;padding:14px 16px;border-radius:11px;background:var(--section-soft);line-height:1.55}.admin-account>form>label{min-width:0;margin:0}.admin-account>form>label:first-of-type,.admin-account>form>label:nth-of-type(4){grid-column:1/-1}.admin-account>form input{box-sizing:border-box;width:100%;margin-top:7px;border-radius:11px}.admin-account .fl{display:block;position:relative;margin-top:5px}.admin-account .fl>svg{position:absolute;z-index:1;left:13px;top:50%;transform:translateY(-50%);pointer-events:none}.admin-account .fl input{padding-left:44px!important;padding-right:44px}.admin-account .fl .eye{right:8px}.admin-account>form button.pri{grid-column:1/-1;justify-self:start;min-width:160px;margin-top:2px}@media(max-width:640px){.admin-account>form{grid-template-columns:minmax(0,1fr)}.admin-account>form>p.note,.admin-account>form>label:first-of-type,.admin-account>form>label:nth-of-type(4),.admin-account>form button.pri{grid-column:1}}
+
+.permission-panel{grid-column:1/-1;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.permission-panel h3{margin:0 0 8px}.permission-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:12px}.permission-check{display:flex;align-items:center;gap:9px;min-width:0;font-size:.9rem}.permission-check input{width:17px!important;height:17px;margin:0!important;accent-color:var(--teal);flex:none}.permission-check span{overflow-wrap:anywhere}.reset-list{padding:16px}.reset-list article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.reset-list article small{flex:1;min-width:180px}@media(max-width:640px){.permission-list{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1905,7 +1907,7 @@ function authForm(m) {
   $('#af').innerHTML = h;
   $('#sw').innerHTML = isNew
     ? 'Already have an account? <a onclick="sw(false)">Sign in</a>'
-    : 'New here? <a onclick="sw(true)">Create an account</a>';
+    : '<a onclick="requestPasswordReset()">Forgot password?</a> · Contact your allocated Health Worker if you need an account.';
 }
 $('#af').onsubmit = async e => {
   e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
@@ -1926,6 +1928,18 @@ $('#af').onsubmit = async e => {
     sessionStorage.setItem('t', tok); await boot();
   } catch (x) { toast(x.message, 1); }
 };
+
+async function requestPasswordReset() {
+  const value = prompt('Enter your registered phone number or email address:');
+  if (!value) return;
+  try { const result=await api('/auth/password-reset-requests',{method:'POST',json:{phone_or_email:value}}); toast(result.detail); }
+  catch(x){ toast(x.message,1); }
+}
+async function approveReset(id) {
+  try { const result=await api('/password-reset-requests/'+id+'/approve',{method:'POST'}); alert('Temporary password (shown once):\\n\\n'+result.temporary_password+'\\n\\nShare it securely with the account owner.'); toast('Password reset approved'); render(); }
+  catch(x){toast(x.message,1);}
+}
+
 function out() { tok = null; me = null; sessionStorage.removeItem('t'); $('#app').hidden = true; $('#auth').hidden = false; authForm('login'); }
 $('#out').onclick = out;
 
@@ -2605,18 +2619,38 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
     run();
   },
   async users() {
-    const us = await api('/admin/users?limit=200');
-    $('#main').innerHTML = `<h2>Users</h2><details class="add worker-account" id="nworker"><summary>Create health worker account</summary><form id="wf"><p class="note">Only an administrator can create health worker accounts. Verify the worker after reviewing their details.</p>${field('full_name','Full name','user',{req:1})}<div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>${field('email','Email (optional)','mail',{type:'email'})}<div class="g2">${field('worker_type','Worker type','user',{sel:opt(WT)})}${field('facility_name','Health centre','building')}</div>${pw('new-password',true)}<button class="pri">Create health worker</button></form></details><details class="add admin-account" id="nad"><summary>Add new admin</summary><form id="nf"><p class="note">The new admin signs in with the Admin login option, using this phone number and password.</p>${field('full_name', 'Full name', 'user', { req: 1 })}${field('phone', 'Phone number (used to log in)', 'phone', { req: 1, attr: 'inputmode="tel"' })}${field('email', 'Email (optional)', 'mail', { type: 'email' })}${pw('new-password', true)}<button class="pri">Create admin</button></form></details><div class="users-table-wrap"><table class="users"><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Created</th><th>Password (hashed)</th><th>Actions</th></tr>${us.map(u => `<tr><td>${u.id}</td><td>${esc(u.full_name)}${u.is_active ? '' : ' (inactive)'}</td><td>${esc(u.phone)}</td><td>${esc(u.email || '-')}</td><td>${u.role.replace('_', ' ')}</td><td>${(u.created_at || '').replace('T', ' ').slice(0, 16)}</td><td><code>${esc(u.password_hash_preview || '-')}</code></td><td>${u.id !== me.id ? `<button onclick="act(${u.id},${!u.is_active})">${u.is_active ? 'Deactivate' : 'Activate'}</button>` : '<small>You</small> '}${u.role === 'healthcare_worker' ? `<button onclick="ver(${u.id})">Verify</button>` : ''}${u.role === 'patient' ? `<button onclick="openP(${u.id})">Open records</button>` : ''}${u.id !== me.id ? `<button class="del" onclick="delU(${u.id})">Delete</button>` : ''}</td></tr>`).join('')}</table></div>`;
-    $('#wf').onsubmit = async e => {
-      e.preventDefault(); const d=Object.fromEntries(new FormData(e.target)); const body={full_name:d.full_name,phone:d.phone,password:d.password,preferred_language:d.preferred_language,profile:{worker_type:d.worker_type,facility_name:d.facility_name||null}}; if(d.email)body.email=d.email;
-      try { await api('/auth/register/healthcare-worker',{method:'POST',json:body}); toast('Health worker account created. Verify it in the user list.'); render(); } catch(x) { toast(x.message,1); }
-    };
-    $('#nf').onsubmit = async e => {
-      e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = { full_name: d.full_name, phone: d.phone, password: d.password };
-      if (d.email) b.email = d.email;
-      try { await api('/admin/admins', { method: 'POST', json: b }); toast('New admin created'); render(); } catch (x) { toast(x.message, 1); }
-    };
-  },
+    const [us, resets] = await Promise.all([api('/admin/users?limit=200'), api('/admin/password-reset-requests')]);
+    const workers = us.filter(u => u.role === 'healthcare_worker' && u.is_active);
+    const permissionItems = [
+      ['view_own_records','View own health records'],['edit_own_profile','Edit own profile'],['upload_own_documents','Upload own medical documents'],
+      ['view_assigned_patients','View assigned patients'],['edit_assigned_patient_profiles','Edit assigned patient profiles'],['upload_patient_documents','Upload patient documents'],
+      ['manage_prescriptions','Manage prescriptions'],['manage_reminders','Manage medication reminders'],['create_patient_accounts','Create patient accounts'],
+      ['create_health_worker_accounts','Create Health Worker accounts'],['create_admin_accounts','Create Admin accounts'],['manage_patient_assignments','Allocate and reassign patients'],
+      ['verify_health_workers','Verify Health Workers'],['manage_users','Activate, deactivate and manage users'],['manage_health_content','Manage health content'],
+      ['view_reports','View reports and statistics'],['use_ai_assistance','Use AI and symptom guidance'],
+      ['approve_patient_password_resets','Approve patient password resets'],['approve_staff_password_resets','Approve staff password resets']
+    ];
+    const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
+    $('#main').innerHTML = `<h2>Users</h2>
+      <details class="add" open><summary>Create user account</summary><form id="account-form">
+        <p class="note">Create Patients, Health Workers and Admins from one form. Every Patient must be assigned to an active Health Worker.</p>
+        ${field('full_name','Full name','user',{req:1})}
+        <div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>
+        ${field('email','Email (optional)','mail',{type:'email'})}
+        ${field('password','Temporary password','lock',{req:1,type:'password',attr:'minlength="8" autocomplete="new-password"'})}
+        <label>Account role <span class="fl">${ico('user')}<select name="role" id="account-role"><option value="patient">Patient</option><option value="healthcare_worker">Health Worker</option><option value="admin">Admin</option></select></span></label>
+        <div id="allocation-field">${field('worker_id','Allocate to Health Worker','user',{req:1,sel:workers.map(w=>`<option value="${w.id}">${esc(w.full_name)} · ID ${w.id}</option>`).join('')})}</div>
+        <div id="worker-extra" hidden><div class="g2">${field('worker_type','Worker type','user',{sel:opt(WT)})}${field('facility_name','Health centre','building')}</div></div>
+        <section class="permission-panel"><h3>Account permissions</h3><p class="note">Choose what this account can do. Permissions are saved with the account and enforced for supported protected actions.</p><div id="permission-list" class="permission-list"></div></section>
+        <button class="pri">Create account</button>
+      </form></details>
+      <details class="add"><summary>Pending password reset requests (${resets.length})</summary><div class="reset-list">${resets.length ? resets.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.role.replace('_',' '))} · ${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending Health Worker or Admin reset requests.</p>'}</div></details>
+      <div class="users-table-wrap"><table class="users"><tr><th>ID</th><th>Name</th><th>Phone</th><th>Role</th><th>Allocated worker</th><th>Status</th><th>Actions</th></tr>${us.map(u=>{const w=workers.find(x=>x.id===u.worker_id);return `<tr><td>${u.id}</td><td>${esc(u.full_name)}</td><td>${esc(u.phone)}</td><td>${esc(u.role.replace('_',' '))}</td><td>${u.role==='patient'?'Use allocation action':'—'}</td><td>${u.is_active?'Active':'Inactive'}</td><td>${u.id!==me.id?`<button onclick="act(${u.id},${!u.is_active})">${u.is_active?'Deactivate':'Activate'}</button><button class="del" onclick="delU(${u.id})">Delete</button>`: 'You'} ${u.role==='healthcare_worker'? `<button onclick="ver(${u.id})">Verify</button>`:''} ${u.role==='patient'? `<button onclick="openP(${u.id})">Open records</button>`:''}</td></tr>`}).join('')}</table></div>`;
+    const roleEl=$('#account-role'), list=$('#permission-list');
+    const drawPermissions=()=>{const role=roleEl.value;$('#allocation-field').hidden=role!=='patient';$('#worker-extra').hidden=role!=='healthcare_worker';list.innerHTML=permissionItems.map(([key,label])=>`<label class="permission-check"><input type="checkbox" name="permissions" value="${key}" ${defaults[role].includes(key)?'checked':''}><span>${label}</span></label>`).join('');};
+    roleEl.onchange=drawPermissions;drawPermissions();
+    $('#account-form').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const permissions=[...e.target.querySelectorAll('input[name="permissions"]:checked')].map(x=>x.value);const body={full_name:d.full_name,phone:d.phone,email:d.email||null,password:d.password,preferred_language:d.preferred_language,role:d.role,worker_id:d.role==='patient'?Number(d.worker_id):null,worker_type:d.worker_type||'other',facility_name:d.facility_name||null,permissions};try{const created=await api('/admin/accounts',{method:'POST',json:body});toast('Account created successfully (ID '+created.id+')');await render();}catch(x){toast(x.message,1);}};
+  },,
   discharge: rec('discharge'),
   reports: rec('reports'),
   history: rec('history')
