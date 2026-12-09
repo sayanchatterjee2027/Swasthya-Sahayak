@@ -1,4 +1,5 @@
 from typing import List, Optional
+import json
 import secrets
 import string
 from datetime import datetime, timezone
@@ -22,6 +23,7 @@ from ..models import (
     WorkerProfile,
     UserPermission,
     PasswordResetRequest,
+    PatientRegistrationRequest,
 )
 from ..schemas import (
     AdminCreate,
