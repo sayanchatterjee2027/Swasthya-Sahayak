@@ -2910,96 +2910,97 @@ const V = {
   },
 
   async voice() {
-    $('#main').innerHTML = `<section class="health-voice-page">
-      <header class="health-voice-heading"><div><span class="health-voice-eyebrow">SWASTHYA SAHAYAK · VOICE CARE</span><h2>Talk to your health assistant</h2><p>Speak naturally or type your question. Get clear guidance in your language.</p></div><label class="health-language"><span>Language</span><select id="voice-language" aria-label="Choose voice language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option><option value="gu">ગુજરાતી</option><option value="ur">اردو</option><option value="kn">ಕನ್ನಡ</option><option value="or">ଓଡ଼ିଆ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="as">অসমীয়া</option><option value="ne">नेपाली</option><option value="kok">कोंकणी</option><option value="mai">मैथिली</option><option value="mni">মৈতৈলোন্</option><option value="sa">संस्कৃত</option><option value="sat">सাঁওতালি</option><option value="sd">سنڌي</option><option value="ks">कॉशুর</option><option value="brx">बड़ो</option><option value="doi">डোগরি</option></select></label></header>
-      <section class="health-voice-card">
-        <div class="health-voice-stage" id="health-voice-stage">
-          <div class="health-orb-wrap"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div>
-          <div class="health-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <h3 id="health-voice-title">I’m listening whenever you’re ready.</h3>
-          <p id="health-voice-status" aria-live="polite">Tap the microphone and ask me anything about your health.</p>
-        </div>
-        <div class="health-composer"><input id="health-question" placeholder="Type your health question…" aria-label="Health question"><button class="health-send" id="ask-health" type="button" aria-label="Send question">➤</button></div>
-        <div class="health-voice-actions"><button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Ask by voice</b><small>Tap to start speaking</small></span></button><button class="health-stop-button" id="stop-health-voice" type="button">Stop audio</button></div>
-        <div class="health-suggestions"><span>TRY ASKING</span><button type="button" data-question="What should I know about fever?">Fever care</button><button type="button" data-question="How can I prevent dehydration?">Prevent dehydration</button><button type="button" data-question="Tell me about maternal health.">Maternal health</button></div>
+    const conversation=[];
+    $('#main').innerHTML = `<section class="health-voice-page health-chat-page">
+      <header class="health-voice-heading"><div><span class="health-voice-eyebrow">SWASTHYA SAHAYAK · VOICE CARE</span><h2>Talk to your health assistant</h2><p>Speak your question and hear a reply. Continue naturally, one message at a time.</p></div><label class="health-language"><span>Language</span><select id="voice-language" aria-label="Choose voice language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option><option value="gu">ગુજરાતી</option><option value="ur">اردو</option><option value="kn">ಕನ್ನಡ</option><option value="or">ଓଡ଼ିଆ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="as">অসমীয়া</option><option value="ne">नेपाली</option><option value="kok">कोंकणी</option><option value="mai">मैथिली</option><option value="mni">মৈতৈলোন্</option><option value="sa">संस्कृत</option><option value="sat">सাঁওতালি</option><option value="sd">سنڌي</option><option value="ks">कॉशुर</option><option value="brx">बड़ो</option><option value="doi">डोगरी</option></select></label></header>
+      <section class="health-voice-card health-chat-card">
+        <div class="health-chat-top"><div><b>Health conversation</b><small id="health-chat-status" aria-live="polite">Tap the microphone to start speaking.</small></div><button id="health-chat-clear" type="button">New chat</button></div>
+        <div class="health-chat-messages" id="health-chat-messages" aria-live="polite"><div class="health-chat-welcome"><div class="health-chat-welcome-orb">✚</div><h3>How can I help you today?</h3><p>Ask a general health question by voice. Your messages and my replies will appear here.</p></div></div>
+        <div class="health-chat-controls"><div class="health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div><div class="health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="health-chat-state"><b id="health-voice-title">Ready when you are</b><span id="health-voice-status">Tap the microphone and speak your question.</span></div><div class="health-voice-actions"><button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start speaking</b><small>Voice conversation</small></span></button><button class="health-stop-button" id="stop-health-voice" type="button">Stop</button></div></div>
       </section>
-      <div id="health-answer"></div>
       <p class="health-voice-disclaimer">For general health education only. This assistant does not diagnose or replace a healthcare professional.</p>
     </section>`;
     $('#voice-language').value=voiceLanguage;
     $('#voice-language').onchange=e=>{voiceLanguage=e.target.value;stopVoiceOutput();};
-    const ask=async question=>{
-      const q=(question||'').trim();if(!q){toast('Please enter or speak a health question');return;}
-      const status=$('#health-voice-status'),answerBox=$('#health-answer'),stage=$('#health-voice-stage');
-      status.textContent='Finding clear, reliable health guidance…';$('#health-voice-title').textContent='Let me think about that.';stage.classList.remove('is-listening','is-speaking');stage.classList.add('is-thinking');answerBox.innerHTML='';
-      try{
-        const data=await api('/ai/health-assistant',{method:'POST',json:{question:q,language:voiceLanguage}});
-        answerBox.innerHTML=`<article class="voice-answer-card"><b>Health guidance</b><p>${esc(data.answer.replace(/^\\s*(?:[•●▪◦*-]|\\d+[.)])\\s*/gm,"").replace(/\\*\\*/g,"")).replace(/\\n/g,"<br>")}</p>${(data.references||[]).length?'<small>Related published guides: '+data.references.map(x=>esc(x.title)).join(', ')+'</small>':''}<small>Educational information only — not a diagnosis or a substitute for professional medical care.</small></article>`;
-        stage.classList.remove('is-thinking','is-listening');stage.classList.add('is-speaking');$('#health-voice-title').textContent='Here’s what I found.';status.textContent='Your answer is ready. Playing audio…';
-        speakReminder(data.answer);
-      }catch(error){stage.classList.remove('is-thinking','is-listening','is-speaking');$('#health-voice-title').textContent='I couldn’t complete that request.';status.textContent=error.message||'Could not search health guides.';}
+    const messages=$('#health-chat-messages'),status=$('#health-voice-status'),title=$('#health-voice-title'),stage=$('.health-chat-controls'),mic=$('#ask-health-voice');
+    let busy=false;
+    const addMessage=(role,text,refs=[])=>{
+      const welcome=messages.querySelector('.health-chat-welcome');if(welcome)welcome.remove();
+      const item=document.createElement('article');item.className='health-chat-message '+(role==='user'?'from-user':'from-assistant');
+      const label=role==='user'?'You':'Sahayak AI';
+      item.innerHTML='<div class="health-chat-avatar">'+(role==='user'?'You':'✚')+'</div><div class="health-chat-bubble"><b>'+label+'</b><p>'+esc(text).replace(/\n/g,'<br>')+'</p>'+(refs.length&&role==='assistant'?'<small class="health-chat-refs">Related guides: '+refs.map(x=>esc(x.title)).join(', ')+'</small>':'')+'</div>';
+      messages.appendChild(item);messages.scrollTop=messages.scrollHeight;
     };
-    $('#ask-health').onclick=()=>ask($('#health-question').value);
-    $('#health-question').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ask(e.target.value);}};
+    const setMode=mode=>{
+      stage.classList.remove('is-listening','is-thinking','is-speaking');
+      if(mode)stage.classList.add(mode);
+      mic.classList.toggle('is-listening',mode==='is-listening');
+      if(mode==='is-listening'){mic.querySelector('b').textContent='Listening…';mic.querySelector('small').textContent='Speak naturally';}
+      else if(mode==='thinking'){mic.querySelector('b').textContent='Please wait…';mic.querySelector('small').textContent='Preparing your answer';}
+      else{mic.querySelector('b').textContent='Start speaking';mic.querySelector('small').textContent='Voice conversation';}
+    };
+    const ask=async question=>{
+      const q=(question||'').trim();if(!q||busy)return;
+      busy=true;conversation.push({role:'user',content:q});addMessage('user',q);
+      title.textContent='Let me think about that.';status.textContent='Finding clear, reliable health guidance…';setMode('is-thinking');
+      try{
+        const recent=conversation.slice(-8);
+        const context=recent.slice(0,-1).map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.content).join('\n');
+        const prompt=context?'Continue this conversation using the recent context below. Answer the latest user message, and understand follow-up questions in context.\n\n'+context+'\n\nUser: '+q:q;
+        const data=await api('/ai/health-assistant',{method:'POST',json:{question:prompt.slice(-1950),language:voiceLanguage}});
+        conversation.push({role:'assistant',content:data.answer});
+        addMessage('assistant',data.answer,data.references||[]);
+        title.textContent='Your answer is ready';status.textContent='You can ask another question whenever you are ready.';
+        setMode('is-speaking');speakReminder(data.answer);
+        const utteranceDone=()=>{if(!busy)return;busy=false;setMode('');};
+        if(window.speechSynthesis){const check=()=>{if(!speechSynthesis.speaking){utteranceDone();}else setTimeout(check,250);};setTimeout(check,500);}else utteranceDone();
+      }catch(error){conversation.pop();title.textContent='I couldn’t complete that request.';status.textContent=error.message||'Could not search health guides.';setMode('');busy=false;}
+    };
     $('#ask-health-voice').onclick=()=>{
+      if(busy){toast('Please wait for the answer to finish');return;}
       const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
       if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
       if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}}
       stopVoiceOutput();
-      let finalText='', listening=true, finishing=false, silenceTimer=null, restartTimer=null;
-      const status=$('#health-voice-status'),stage=$('#health-voice-stage'),micButton=$('#ask-health-voice');
-      stage.classList.remove('is-thinking','is-speaking');stage.classList.add('is-listening');micButton.classList.add('is-listening');micButton.querySelector('b').textContent='Listening…';micButton.querySelector('small').textContent='Tap Stop audio when finished';$('#health-voice-title').textContent='I’m listening…';
+      let finalText='',listening=true,finishing=false,silenceTimer=null,restartTimer=null;
       const finish=()=>{
-        if(finishing)return;finishing=true;listening=false;
-        clearTimeout(silenceTimer);clearTimeout(restartTimer);
-        const rec=window.activeVoiceRecognition;
-        if(rec){try{rec.stop();}catch(e){}}
-        window.activeVoiceRecognition=null;stage.classList.remove('is-listening');micButton.classList.remove('is-listening');micButton.querySelector('b').textContent='Ask by voice';micButton.querySelector('small').textContent='Tap to start speaking';
+        if(finishing)return;finishing=true;listening=false;clearTimeout(silenceTimer);clearTimeout(restartTimer);
+        const rec=window.activeVoiceRecognition;if(rec){try{rec.stop();}catch(e){}}
+        window.activeVoiceRecognition=null;setMode('');
         const q=finalText.trim();
-        if(q){$('#health-question').value=q;status.textContent='You said: '+q;ask(q);}
-        else status.textContent='I did not catch that. Please try again.';
+        if(q){title.textContent='I heard you';status.textContent='You: '+q;ask(q);}
+        else{title.textContent='I didn’t catch that';status.textContent='Tap the microphone and try again.';}
       };
-      const resetSilence=()=>{
-        clearTimeout(silenceTimer);
-        silenceTimer=setTimeout(finish,7000);
-      };
+      const resetSilence=()=>{clearTimeout(silenceTimer);silenceTimer=setTimeout(finish,4000);};
       const startRecognition=()=>{
         if(!listening||finishing)return;
-        const rec=new SR();window.activeVoiceRecognition=rec;
-        rec.lang=voiceLocale();rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+        const rec=new SR();window.activeVoiceRecognition=rec;rec.lang=voiceLocale();rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
         rec.onresult=e=>{
           let interim='';
-          for(let n=e.resultIndex;n<e.results.length;n++){
-            const phrase=e.results[n][0]?.transcript||'';
-            if(e.results[n].isFinal)finalText+=' '+phrase;
-            else interim+=' '+phrase;
-          }
-          const preview=(finalText+' '+interim).trim();
-          if(preview){status.textContent='“'+preview+'”';$('#health-voice-title').textContent='I can hear you…';}
-          if(finalText.trim())resetSilence();
+          for(let n=e.resultIndex;n<e.results.length;n++){const phrase=e.results[n][0]?.transcript||'';if(e.results[n].isFinal)finalText+=' '+phrase;else interim+=' '+phrase;}
+          const preview=(finalText+' '+interim).trim();if(preview){title.textContent='I can hear you…';status.textContent='“'+preview+'”';}
+          if(preview)resetSilence();
         };
         rec.onerror=e=>{
-          if(e.error==='not-allowed'||e.error==='service-not-allowed'){
-            listening=false;clearTimeout(silenceTimer);stage.classList.remove('is-listening');micButton.classList.remove('is-listening');micButton.querySelector('b').textContent='Ask by voice';micButton.querySelector('small').textContent='Tap to start speaking';$('#health-voice-title').textContent='Please allow microphone access.';status.textContent='Microphone permission is needed. Please allow microphone access.';window.activeVoiceRecognition=null;
-          }
+          if(e.error==='not-allowed'||e.error==='service-not-allowed'){listening=false;finishing=true;clearTimeout(silenceTimer);setMode('');title.textContent='Microphone access needed';status.textContent='Please allow microphone access in your browser settings.';window.activeVoiceRecognition=null;}
         };
-        rec.onend=()=>{
-          if(window.activeVoiceRecognition!==rec)return;
-          window.activeVoiceRecognition=null;
-          if(listening&&!finishing){
-            clearTimeout(restartTimer);
-            restartTimer=setTimeout(startRecognition,350);
-          }
-        };
-        try{rec.start();status.textContent=finalText.trim()?'Listening… You can continue speaking.':'Listening… Take your time. I will wait for 7 seconds after your last words.';}
-        catch(e){if(listening){clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,700);}}
+        rec.onend=()=>{if(window.activeVoiceRecognition!==rec)return;window.activeVoiceRecognition=null;if(listening&&!finishing){clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,300);}};
+        try{rec.start();title.textContent='I’m listening…';status.textContent='Speak now. I’ll send your message after 4 seconds of silence.';}
+        catch(e){if(listening){clearTimeout(restartTimer);restartTimer=setTimeout(startRecognition,500);}}
       };
-      resetSilence();
-      startRecognition();
+      setMode('is-listening');resetSilence();startRecognition();
     };
-    $('#stop-health-voice').onclick=()=>{stopVoiceOutput();if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}window.activeVoiceRecognition=null;}$('#health-voice-stage').classList.remove('is-listening','is-thinking','is-speaking');$('#ask-health-voice').classList.remove('is-listening');$('#ask-health-voice b').textContent='Ask by voice';$('#ask-health-voice small').textContent='Tap to start speaking';$('#health-voice-title').textContent='Ready when you are.';$('#health-voice-status').textContent='Speech stopped.';};
-    $('#health-voice-stage').classList.remove('is-listening','is-thinking','is-speaking');
-    document.querySelectorAll('.health-suggestions button').forEach(button=>button.onclick=()=>{ $('#health-question').value=button.dataset.question; ask(button.dataset.question); });
+    $('#stop-health-voice').onclick=()=>{
+      stopVoiceOutput();
+      if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}window.activeVoiceRecognition=null;}
+      setMode('');busy=false;title.textContent='Ready when you are';status.textContent='Tap the microphone to continue the conversation.';
+    };
+    $('#health-chat-clear').onclick=()=>{
+      if(window.activeVoiceRecognition){try{window.activeVoiceRecognition.abort();}catch(e){}window.activeVoiceRecognition=null;}
+      stopVoiceOutput();conversation.length=0;busy=false;messages.innerHTML='<div class="health-chat-welcome"><div class="health-chat-welcome-orb">✚</div><h3>How can I help you today?</h3><p>Ask a general health question by voice. Your messages and my replies will appear here.</p></div>';
+      setMode('');title.textContent='Ready when you are';status.textContent='New conversation started. Tap the microphone to speak.';
+    };
+    setMode('');
   },
   async reminders() {
     const rows = await api('/reminders?patient_id=' + pid);
