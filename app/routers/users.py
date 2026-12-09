@@ -450,7 +450,10 @@ def admin_list_users(
         like = f"%{q}%"
         query = query.filter((User.full_name.ilike(like)) | (User.phone.like(like)))
     rows = query.order_by(User.id).offset(skip).limit(limit).all()
-    return [AdminUserOut.from_user(u) for u in rows]
+    patient_ids = [u.id for u in rows if u.role == Role.patient.value]
+    links = db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id.in_(patient_ids)).all() if patient_ids else []
+    worker_by_patient = {link.patient_id: link.worker_id for link in links}
+    return [AdminUserOut.from_user(u).model_copy(update={"worker_id": worker_by_patient.get(u.id)}) for u in rows]
 
 
 @router.patch("/admin/users/{user_id}/active", response_model=UserOut, tags=["Admin"])
