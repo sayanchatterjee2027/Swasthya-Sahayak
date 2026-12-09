@@ -2242,6 +2242,11 @@ details[open]>summary{color:var(--accent)}
 @media(max-width:850px){.profile-v2-sections{grid-template-columns:1fr}}
 @media(max-width:560px){.profile-v2-heading{align-items:flex-start}.profile-v2-heading h2{font-size:1.55rem!important}.profile-v2-identity{padding:14px}.profile-v2-sections{grid-template-columns:1fr}.profile-v2-section{padding:13px}.profile-v2-fields{grid-template-columns:1fr}.profile-progress-card{padding:15px}.profile-progress-bottom{gap:6px 13px}}
 
+
+/* Voice assistant uses a distraction-free full-page layout without the global account header. */
+body.voice-assistant-active #app > div > .top{display:none!important}
+body.voice-assistant-active #app > div > #pick{display:none!important}
+body.voice-assistant-active #main{padding-top:18px}
 </style>
 </head>
 <body>
@@ -2561,6 +2566,7 @@ $('#lang').onchange = async e => {
 $('#pick select').onchange = e => { pid = +e.target.value || null; render(); };
 function go(v) {
   view = v;
+  document.body.classList.toggle('voice-assistant-active', v === 'voice');
   const sahajjoWidget = document.getElementById('sahajjo-widget');
   const sahajjoPanel = document.getElementById('sahajjo-panel');
   if (sahajjoWidget) sahajjoWidget.hidden = v === 'sahajjo';
