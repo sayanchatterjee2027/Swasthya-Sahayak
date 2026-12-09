@@ -1863,6 +1863,11 @@ details[open]>summary{color:var(--accent)}
   #main details.user-create-box #allocation-field,
   #main details.user-create-box #worker-extra{grid-column:1}
 }
+
+.account-create-prompt{display:flex;flex-direction:column;align-items:center;gap:9px;margin:18px auto 2px}
+.account-create-prompt span{color:var(--mute);font-size:.88rem}
+.account-create-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 22px;border:1px solid var(--accent);border-radius:10px;background:var(--card);color:var(--accent);font-size:.92rem;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+.account-create-button:hover{background:var(--accent);color:#fff}
 </style>
 </head>
 <body>
@@ -2016,7 +2021,7 @@ async function authForm(m) {
   }
   $('#sw').innerHTML = isNew
     ? 'Already have an account? <a onclick="sw(false)">Sign in</a>'
-    : '<a onclick="requestPasswordReset()">Forgot password?</a><span class="switch-hint"> · Need an account? Contact your Health Worker.</span>';
+    : '<a onclick="requestPasswordReset()">Forgot password?</a><div class="account-create-prompt"><span>New to Swasthya Sahayak?</span><button type="button" class="account-create-button" onclick="sw(true)">Create an account</button></div>';
 }
 $('#af').onsubmit = async e => {
   e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
