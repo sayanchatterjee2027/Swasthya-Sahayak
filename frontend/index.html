@@ -2659,7 +2659,7 @@ const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/a
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tok = sessionStorage.getItem('t'), me = null, pid = null, view = null, pats = [], langs = [], mode = 'login', cf = {};
-const REC = ['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency'];
+const REC = ['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 const CATS = ['preventive','maternal','child','elderly','disease','first_aid','nutrition','faq','general'];
 const WT = ['asha','anm','nurse','doctor','pharmacist','other'];
 const opt = (a, sel) => a.map(x => `<option ${x === sel ? 'selected' : ''}>${x}</option>`).join('');
@@ -2768,7 +2768,7 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
-const NAVI = { workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', voice: 'mic' };
+const NAVI = { workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'activity', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
@@ -2888,6 +2888,7 @@ async function boot() {
   $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
+  if (me.role !== 'patient') records.push(['medicationProgress','Medication & progress']);
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const voice = ['voice','Voice assistant'];
   const N = me.role === 'patient' ? [['dashboard','Dashboard'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
@@ -3629,6 +3630,11 @@ const V = {
       b.tags = b.tags ? b.tags.split(',').map(s => s.trim()).filter(Boolean) : [];
       try { await api('/content', { method: 'POST', json: b }); toast('Published'); render(); } catch (x) { toast(x.message, 1); }
     };
+  },
+  async medicationProgress() {
+    if (!pid) { $('#main').innerHTML = '<p class="empty">Choose a patient above to view their medication progress.</p>'; return; }
+    const selected = pats.find(p => Number(p.id) === Number(pid));
+    await V.dashboard(pid, selected?.full_name || 'Patient', true);
   },
   async dashboard(patientId=me.id, patientName=me.full_name, staffView=false) {
     const reminders=await api('/reminders?patient_id='+patientId);
