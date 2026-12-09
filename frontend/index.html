@@ -1915,6 +1915,7 @@ const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name
 let isNew = false;
 const field = (name, label, icon, o = {}) => `<label>${label}${o.req ? ' <i class="req">*</i>' : ''}<span class="fl">${ico(icon)}${o.sel ? `<select name="${name}">${o.sel}</select>` : `<input name="${name}" type="${o.type || 'text'}" placeholder="${o.ph || ''}" ${o.req ? 'required' : ''} ${o.attr || ''}>`}</span></label>`;
 const pw = (auto, min) => `<label>Password <i class="req">*</i><span class="fl">${ico('lock')}<input name="password" type="password" placeholder="${min ? 'Minimum 8 characters' : 'Your password'}" required ${min ? 'minlength="8"' : ''} autocomplete="${auto}" style="padding-right:46px"><button type="button" class="eye" aria-label="Show or hide password" onclick="eye(this)">${ico('eye')}</button></span></label>`;
+function workersAvailable(select) { return !!select && select.options.length > 1; }
 function eye(b) { const i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; }
 function sw(n) { isNew = n; authForm(); }
 function authForm(m) {
@@ -1932,6 +1933,7 @@ function authForm(m) {
     h = field('full_name', 'Full name', 'user', { req: 1, ph: 'e.g. Aarav Sharma' })
       + '<div class="g2">' + field('phone', 'Phone number', 'phone', { req: 1, ph: '10-digit mobile', attr: 'inputmode="tel"' }) + field('preferred_language', 'Preferred language', 'globe', { req: 1, sel: langOpts }) + '</div>'
       + field('email', 'Email (optional)', 'mail', { type: 'email', ph: 'name@example.com' })
+      + '<label>Choose your Health Worker <i class="req">*</i><span class="fl">'+ico('user')+'<select name="worker_id" id="registration-worker" required><option value="">Loading Health Workers…</option></select></span></label>'
       + '<div class="sec"><h4>Patient details <span>Helps personalise your care</span></h4><div class="g2">'
       + field('age', 'Age (years)', 'cal', { req: 1, type: 'number', ph: 'e.g. 42', attr: 'min="0" max="120"' })
       + field('place', 'Village / District', 'pin', { req: 1, ph: 'e.g. Rampur, Nadia' }) + '</div></div>'
@@ -1939,6 +1941,18 @@ function authForm(m) {
   }
   h += `<button class="pri">${isNew ? 'Create patient account' : 'Sign in'}</button>`;
   $('#af').innerHTML = h;
+  if (isNew) {
+    const submit = $('#af').querySelector('button.pri');
+    if (submit) submit.disabled = true;
+    const select = $('#registration-worker');
+    try {
+      const workers = await api('/auth/registration-workers');
+      select.innerHTML = workers.length
+        ? '<option value="">Select your Health Worker</option>' + workers.map(w => `<option value="${w.id}">${esc(w.name)}${w.facility ? ' · '+esc(w.facility) : ''}${w.district ? ' · '+esc(w.district) : ''}</option>`).join('')
+        : '<option value="">No verified Health Workers available</option>';
+    } catch (x) { select.innerHTML = '<option value="">Could not load Health Workers</option>'; }
+    if (submit) submit.disabled = !workersAvailable(select);
+  }
   $('#sw').innerHTML = isNew
     ? 'Already have an account? <a onclick="sw(false)">Sign in</a>'
     : '<a onclick="requestPasswordReset()">Forgot password?</a><span class="switch-hint"> · Need an account? Contact your Health Worker.</span>';
@@ -1950,14 +1964,17 @@ $('#af').onsubmit = async e => {
       const loginResult = await api('/auth/login', { method: 'POST', body: new URLSearchParams(d) });
       tok = loginResult.access_token;
     } else {
-      const b = { full_name: d.full_name, phone: d.phone, password: d.password, preferred_language: d.preferred_language };
+      const b = { full_name: d.full_name, phone: d.phone, password: d.password, preferred_language: d.preferred_language, worker_id: Number(d.worker_id) };
       if (d.email) b.email = d.email;
       const parts = (d.place || '').split(/[,\\/]/).map(x => x.trim()).filter(Boolean);
       b.profile = { date_of_birth: (new Date().getFullYear() - Math.round(+d.age)) + '-01-01' };
       if (parts[0]) b.profile.village = parts[0];
       if (parts[1]) b.profile.district = parts[1];
-      await api('/auth/register/patient', { method: 'POST', json: b });
-      tok = (await api('/auth/login', { method: 'POST', body: new URLSearchParams({ username: d.phone, password: d.password }) })).access_token;
+      const result = await api('/auth/patient-registration-requests', { method: 'POST', json: b });
+      toast(result.detail || 'Registration request sent to your Health Worker.');
+      isNew = false;
+      authForm('login');
+      return;
     }
     sessionStorage.setItem('t', tok); await boot();
   } catch (x) { toast(x.message, 1); }
