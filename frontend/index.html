@@ -2367,36 +2367,16 @@ button,a{touch-action:manipulation}
   #auth .hero .chips{gap:6px}
   #auth .hero .chips span{font-size:.72rem;padding:4px 9px}
   #auth .panel{width:calc(100% - 24px);max-width:520px;margin:12px auto 20px;padding:19px 16px;border-radius:16px}
-  #app{display:flex;flex-direction:column;min-height:100dvh}
-  #app .app-sidebar{position:sticky;top:0;z-index:40;width:100%;height:auto;max-height:none;min-height:0;padding:7px 8px 5px;overflow:visible;border-right:0;border-bottom:1px solid var(--line);box-shadow:0 3px 14px rgba(0,0,0,.06)}
-  #app .app-sidebar .brand{display:flex;align-items:center;gap:8px;padding:2px 5px 7px}
-  #app .app-sidebar .brand .logo{width:30px;height:30px;border-radius:9px}
-  #app .app-sidebar .brand .logo:before{width:14px;height:4px}
-  #app .app-sidebar .brand .logo:after{width:4px;height:14px}
-  #app .app-sidebar .brand b{font-size:.88rem}
-  #app .app-sidebar #nav{display:flex;flex-direction:row;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 0 5px;margin:0;-webkit-overflow-scrolling:touch}
-  #app .app-sidebar #nav::-webkit-scrollbar{display:none}
-  #app .app-sidebar #nav button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;width:auto;min-width:0;min-height:36px;height:36px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:.72rem;line-height:1.1;white-space:nowrap}
-  #app .app-sidebar #nav button.on{border-color:var(--teal2);box-shadow:inset 0 -2px 0 var(--teal2)}
-  #app .app-sidebar #nav button .nav-icon,
-  #app .app-sidebar #nav button svg{width:15px;height:15px;flex:0 0 15px}
-  #app .sidebar-actions{display:flex;gap:6px;justify-content:flex-end;align-items:center;padding:5px 0 0}
-  #app .sidebar-actions a,#app .sidebar-actions button{flex:0 0 auto;width:auto;min-height:32px;padding:5px 9px;font-size:.7rem;border-radius:9px}
-  #app>div:last-child{width:100%;min-width:0;min-height:0}
-  #app .top{position:relative;top:auto;z-index:10;display:flex;align-items:center;gap:7px;min-height:0;padding:8px 10px;box-shadow:0 1px 0 var(--line)}
-  #app .top #who{gap:5px;font-size:.76rem}
-  #app .top #who b{font-size:.8rem;margin:0}
-  #app .top #who .role{font-size:.65rem;padding:2px 7px;margin:0}
-  #app .top .r{display:flex;width:100%;align-items:center;gap:6px;flex-wrap:wrap}
-  #app .top .r>label{gap:5px;margin:0;font-size:.7rem}
-  #app .top .r button,#app .top .r select{min-height:34px;padding:6px 9px;font-size:.72rem;border-radius:9px}
-  #app .top .r .top-language{flex:1 1 120px;min-width:0}
-  #app .top .r .top-language select{min-width:0;width:100%}
-  #app .top .r .pwa-tools{width:auto;flex:0 0 auto;gap:5px}
-  #app .top .r #pwa-status{display:none}
-  #app #pick{position:relative;top:auto;z-index:5;padding:7px 10px}
-  #app #pick label{display:flex;gap:7px;font-size:.72rem}
-  #app #pick select{min-width:0;width:100%;max-width:none;padding:7px 9px;font-size:.78rem;min-height:36px}
+
+  /* Keep the main application header untouched. Compact only Voice Care header. */
+  #app #main .health-voice-heading{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:4px 0 16px}
+  #app #main .health-voice-heading>div{min-width:0}
+  #app #main .health-voice-heading h2{font-size:clamp(1.35rem,6vw,1.8rem);line-height:1.2;margin:6px 0}
+  #app #main .health-voice-heading p{font-size:.82rem;line-height:1.45}
+  #app #main .health-language{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;min-width:0;width:100%;font-size:.74rem}
+  #app #main .health-language select{width:100%;min-width:0;height:38px;margin:0;font-size:.8rem}
+  #app #main .health-voice-card{padding:14px 12px 12px;border-radius:16px}
+
   #app #main{width:100%;max-width:none;padding:14px 10px 22px;margin:0}
   #app #main>h2{font-size:1.25rem;margin-bottom:12px}
   #app #main article{padding:13px 12px;border-radius:13px}
