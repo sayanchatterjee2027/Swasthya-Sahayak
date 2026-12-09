@@ -1769,6 +1769,10 @@ details[open]>summary{color:var(--accent)}
 .admin-account>form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px 20px}.admin-account>form>p.note{grid-column:1/-1;margin:0 0 4px;padding:14px 16px;border-radius:11px;background:var(--section-soft);line-height:1.55}.admin-account>form>label{min-width:0;margin:0}.admin-account>form>label:first-of-type,.admin-account>form>label:nth-of-type(4){grid-column:1/-1}.admin-account>form input{box-sizing:border-box;width:100%;margin-top:7px;border-radius:11px}.admin-account .fl{display:block;position:relative;margin-top:5px}.admin-account .fl>svg{position:absolute;z-index:1;left:13px;top:50%;transform:translateY(-50%);pointer-events:none}.admin-account .fl input{padding-left:44px!important;padding-right:44px}.admin-account .fl .eye{right:8px}.admin-account>form button.pri{grid-column:1/-1;justify-self:start;min-width:160px;margin-top:2px}@media(max-width:640px){.admin-account>form{grid-template-columns:minmax(0,1fr)}.admin-account>form>p.note,.admin-account>form>label:first-of-type,.admin-account>form>label:nth-of-type(4),.admin-account>form button.pri{grid-column:1}}
 
 .permission-panel{grid-column:1/-1;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.permission-panel h3{margin:0 0 8px}.permission-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:12px}.permission-check{display:flex;align-items:center;gap:9px;min-width:0;font-size:.9rem}.permission-check input{width:17px!important;height:17px;margin:0!important;accent-color:var(--teal);flex:none}.permission-check span{overflow-wrap:anywhere}.reset-list{padding:16px}.reset-list article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.reset-list article small{flex:1;min-width:180px}@media(max-width:640px){.permission-list{grid-template-columns:1fr}}
+
+/* Unified account creation is hidden until Admin clicks Add user. */
+#main details.user-create-box:not([open])>form{display:none}
+#main details.user-create-box>summary{min-height:58px}
 </style>
 </head>
 <body>
