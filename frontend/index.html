@@ -2093,8 +2093,11 @@ details[open]>summary{color:var(--accent)}
 .dose-history-panel{margin-bottom:10px}
 .dose-history-actions{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.78rem}
 .dose-history-actions button{white-space:nowrap}
-.dose-filters{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-bottom:12px}
-.dose-filters select{width:150px;margin:0}.dose-filters label{min-width:145px;margin:0;font-size:.75rem}.dose-filters input{margin-top:3px;padding:8px}
+.dose-filters{display:grid;grid-template-columns:190px minmax(165px,190px) minmax(165px,190px) auto;align-items:end;gap:10px;margin-bottom:12px}
+.dose-filters label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;margin:0;font-size:.78rem;font-weight:650;color:var(--mute);line-height:1.2}
+.dose-filters select,.dose-filters input{box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:400}
+.dose-filters button{height:44px;min-height:44px;align-self:end;white-space:nowrap;padding:0 16px}
+
 .dose-table-wrap{width:100%;overflow-x:auto}
 .dose-table{min-width:620px;box-shadow:none;border:1px solid var(--line);border-radius:10px}
 .dose-table th{background:var(--bg);font-size:.76rem}.dose-table td{font-size:.8rem;vertical-align:middle}
@@ -2106,7 +2109,7 @@ details[open]>summary{color:var(--accent)}
 .dose-empty-state>span{font-size:1.7rem;color:var(--teal)}.dose-empty-state b{color:var(--ink)}.dose-empty-state p{margin:0;font-size:.82rem}
 .dose-dashboard-note{margin:12px 2px;color:var(--mute);font-size:.75rem}
 @media(max-width:850px){.dose-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dose-overview-grid{grid-template-columns:1fr}}
-@media(max-width:520px){.patient-dash-head h2{font-size:1.45rem}.dose-panel{padding:13px}.dose-panel-heading{align-items:flex-start;flex-direction:column}.dose-history-actions{width:100%;justify-content:space-between}.dose-filters>*{flex:1}.dose-filters select{width:100%}}
+@media(max-width:760px){.dose-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.dose-filters button{width:100%}}\n@media(max-width:520px){.patient-dash-head h2{font-size:1.45rem}.dose-panel{padding:13px}.dose-panel-heading{align-items:flex-start;flex-direction:column}.dose-history-actions{width:100%;justify-content:space-between}.dose-filters{grid-template-columns:1fr}.dose-filters button{width:100%}}
 
 
 /* Sidebar final layout: single-line labels with a comfortable default width. */
@@ -3024,7 +3027,7 @@ const V = {
         </section>
       </div>
       <section class="dose-panel dose-history-panel"><div class="dose-panel-heading"><div><h3>Medication history</h3><p>Every dose you mark as taken, skipped or missed is saved here.</p></div><div class="dose-history-actions"><span id="dose-history-count">${logs.length} records</span><button type="button" class="pri" id="dose-export">↓ Export CSV</button></div></div>
-        <div class="dose-filters"><select id="dose-filter-status"><option value="">All statuses</option><option value="taken">Taken</option><option value="skipped">Skipped</option><option value="missed">Missed</option></select><label>From<input id="dose-filter-from" type="date"></label><label>To<input id="dose-filter-to" type="date"></label><button type="button" id="dose-clear-filters">Clear filters</button></div>
+        <div class="dose-filters"><label>Status<select id="dose-filter-status"><option value="">All statuses</option><option value="taken">Taken</option><option value="skipped">Skipped</option><option value="missed">Missed</option></select></label><label>From<input id="dose-filter-from" type="date"></label><label>To<input id="dose-filter-to" type="date"></label><button type="button" id="dose-clear-filters">Clear filters</button></div>
         <div class="dose-table-wrap"><table class="dose-table"><thead><tr><th>Scheduled date</th><th>Medicine</th><th>Status</th><th>Note</th></tr></thead><tbody id="dose-history-body">${renderHistory(logs)}</tbody></table></div>
         ${logs.length?'':'<div class="dose-empty-state"><span>◷</span><b>No dose history yet</b><p>When you mark a reminder as Taken, Skipped or Missed, it will appear here.</p><button type="button" id="dose-empty-add">＋ Add medication reminder</button></div>'}
       </section>
