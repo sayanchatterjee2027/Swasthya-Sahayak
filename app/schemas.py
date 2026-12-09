@@ -192,6 +192,8 @@ class DocumentOut(ORMModel):
     size_bytes: int
     description: Optional[str] = None
     created_at: datetime
+    uploaded_by_name: Optional[str] = None
+    uploaded_by_role: Optional[str] = None
 
 
 # ---------- prescriptions ----------
@@ -425,6 +427,7 @@ class AdminUserOut(UserOut):
     """
 
     password_hash_preview: str = ""
+    worker_id: Optional[int] = None
 
     @classmethod
     def from_user(cls, user):
@@ -436,3 +439,114 @@ class AdminCreate(UserBase):
     """Body for creating a new admin account (admins only)."""
 
     password: Password
+
+
+# ---------- Milestone 3: medication reminders ----------
+class MedicationReminderCreate(BaseModel):
+    patient_id: Optional[int] = None
+    medicine_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    dosage: Optional[Annotated[str, StringConstraints(max_length=100)]] = None
+    instructions: Optional[str] = None
+    reminder_time: Annotated[str, StringConstraints(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
+    days_of_week: List[int] = Field(default_factory=lambda: list(range(7)), min_length=1, max_length=7)
+    start_date: date = Field(default_factory=date.today)
+    end_date: Optional[date] = None
+    timezone_name: Annotated[str, StringConstraints(min_length=1, max_length=64)] = "Asia/Kolkata"
+    caregiver_alert_enabled: bool = False
+
+    @field_validator("days_of_week")
+    @classmethod
+    def valid_weekdays(cls, value):
+        if len(set(value)) != len(value) or any(day < 0 or day > 6 for day in value):
+            raise ValueError("days_of_week must contain unique values from 0 (Monday) to 6 (Sunday)")
+        return sorted(value)
+
+    @model_validator(mode="after")
+    def valid_dates(self):
+        if self.end_date and self.end_date < self.start_date:
+            raise ValueError("end_date cannot be before start_date")
+        return self
+
+
+class MedicationReminderUpdate(BaseModel):
+    medicine_name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]] = None
+    dosage: Optional[str] = None
+    instructions: Optional[str] = None
+    reminder_time: Optional[Annotated[str, StringConstraints(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]] = None
+    days_of_week: Optional[List[int]] = Field(default=None, min_length=1, max_length=7)
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    timezone_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=64)]] = None
+    caregiver_alert_enabled: Optional[bool] = None
+    is_active: Optional[bool] = None
+
+    @field_validator("days_of_week")
+    @classmethod
+    def valid_update_weekdays(cls, value):
+        if value is not None and (len(set(value)) != len(value) or any(day < 0 or day > 6 for day in value)):
+            raise ValueError("days_of_week must contain unique values from 0 (Monday) to 6 (Sunday)")
+        return sorted(value) if value is not None else value
+
+
+class MedicationReminderOut(ORMModel):
+    id: int
+    patient_id: int
+    created_by_id: Optional[int] = None
+    medicine_name: str
+    dosage: Optional[str] = None
+    instructions: Optional[str] = None
+    reminder_time: str
+    days_of_week: List[int]
+    start_date: date
+    end_date: Optional[date] = None
+    timezone_name: str
+    caregiver_alert_enabled: bool
+    is_active: bool
+    created_at: datetime
+
+    @field_validator("days_of_week", mode="before")
+    @classmethod
+    def parse_weekdays(cls, value):
+        if isinstance(value, str):
+            return [int(day) for day in value.split(",") if day != ""]
+        return value
+
+
+class MedicationDoseLogCreate(BaseModel):
+    scheduled_for: datetime
+    status: Annotated[str, StringConstraints(pattern=r"^(taken|skipped|missed)$")]
+    note: Optional[str] = None
+
+
+class MedicationDoseLogOut(ORMModel):
+    id: int
+    reminder_id: int
+    patient_id: int
+    scheduled_for: datetime
+    status: str
+    note: Optional[str] = None
+    recorded_by_id: Optional[int] = None
+    created_at: datetime
+
+
+class ManagedAccountCreate(UserBase):
+    password: Password
+    role: str
+    worker_id: Optional[int] = None
+    worker_type: Optional[str] = None
+    facility_name: Optional[str] = None
+    permissions: List[str] = Field(default_factory=list)
+
+
+class PermissionUpdate(BaseModel):
+    permissions: List[str]
+
+
+class PasswordResetRequestCreate(BaseModel):
+    phone_or_email: str
+
+
+class PatientRegistrationRequestCreate(UserBase):
+    password: Password
+    worker_id: int
+    profile: Optional[PatientProfileIn] = None

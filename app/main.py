@@ -1,14 +1,16 @@
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .constants import Role
 from .database import Base, SessionLocal, engine
-from .models import PatientProfile, User  # noqa: F401  (imports register all models)
+from .models import ChatConversation, ChatMessage, PatientProfile, User  # noqa: F401  (imports register all models)
 from .routers import (
     auth,
     content,
@@ -17,10 +19,22 @@ from .routers import (
     history,
     medical_reports,
     prescriptions,
+    reminders,
     users,
 )
 from .routers import ai as ai_router
+from .routers import chats as chats_router
 from .security import hash_password
+
+
+ON_VERCEL = os.getenv("VERCEL") == "1"
+DEFAULT_DATABASE_URL = "postgresql+psycopg2://postgres:postgres@localhost:5432/healthcare"
+DATABASE_CONFIGURED = (
+    bool(settings.DATABASE_URL)
+    and settings.DATABASE_URL != DEFAULT_DATABASE_URL
+    and "localhost" not in settings.DATABASE_URL
+    and "127.0.0.1" not in settings.DATABASE_URL
+)
 
 
 def _seed_admin() -> None:
@@ -44,15 +58,23 @@ def _seed_admin() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
-    _seed_admin()
+    if ON_VERCEL:
+        # Vercel's filesystem is ephemeral. Use it only for temporary upload
+        # processing; configure durable object storage before relying on files.
+        Path("/tmp/swasthya-uploads").mkdir(parents=True, exist_ok=True)
+        if DATABASE_CONFIGURED:
+            Base.metadata.create_all(bind=engine)
+            _seed_admin()
+    else:
+        Base.metadata.create_all(bind=engine)
+        Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+        _seed_admin()
     yield
 
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="Milestone 1 - Patient & Healthcare Information Management System",
+    description="AI-Driven Healthcare Assistance Platform with multilingual medical support",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -73,14 +95,20 @@ for r in (
     documents.router,
     history.router,
     content.router,
+    reminders.router,
 ):
     app.include_router(r, prefix=settings.API_PREFIX)
-    
-app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
 
+app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
 app.include_router(ai_router.router, prefix=settings.API_PREFIX)
+app.include_router(chats_router.router, prefix=settings.API_PREFIX)
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse(url="/app/", status_code=307)
 
 
 @app.get("/health", tags=["System"])
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "database_configured": DATABASE_CONFIGURED}

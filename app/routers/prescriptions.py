@@ -11,8 +11,9 @@ from ..deps import (
     get_record_for_user,
     resolve_patient_id,
     validate_document_link,
+    user_has_permission,
 )
-from ..models import Prescription, PrescriptionItem, User
+from ..models import Document, DischargeSummary, MedicalReport, Prescription, PrescriptionItem, User
 from ..schemas import PrescriptionCreate, PrescriptionOut, PrescriptionUpdate
 
 router = APIRouter(prefix="/prescriptions", tags=["Prescriptions"])
@@ -23,6 +24,9 @@ def create_prescription(
     payload: PrescriptionCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
     patient_id = resolve_patient_id(user, payload.patient_id)
+    if user.role == Role.healthcare_worker.value and not user_has_permission(db, user, "manage_prescriptions"):
+        from fastapi import HTTPException
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to manage prescriptions")
     get_accessible_patient(db, user, patient_id)
     validate_document_link(db, payload.document_id, patient_id)
 
@@ -83,5 +87,24 @@ def update_prescription(
 @router.delete("/{prescription_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_prescription(prescription_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rx = get_record_for_user(db, Prescription, prescription_id, user)
+    linked_document_id = rx.document_id
     db.delete(rx)
+    db.flush()
+
+    # Remove the uploaded source file only when no other medical record uses it.
+    if linked_document_id is not None:
+        document = db.query(Document).filter(Document.id == linked_document_id).first()
+        if document is not None:
+            shared = any(
+                db.query(model.id).filter(model.document_id == linked_document_id).first()
+                is not None
+                for model in (DischargeSummary, MedicalReport)
+            )
+            worker_can_delete = (
+                user.role != Role.healthcare_worker.value
+                or document.uploaded_by_id == user.id
+            )
+            if not shared and worker_can_delete:
+                db.delete(document)
+
     db.commit()

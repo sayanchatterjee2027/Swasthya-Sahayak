@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .constants import Role
 from .database import get_db
-from .models import Document, PatientWorkerLink, User
+from .models import Document, PatientWorkerLink, User, UserPermission
 from .security import decode_access_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_PREFIX}/auth/login")
@@ -42,6 +42,13 @@ def require_roles(*roles: Role):
     return checker
 
 
+def user_has_permission(db: Session, user: User, permission_key: str) -> bool:
+    rows = db.query(UserPermission).filter(UserPermission.user_id == user.id).all()
+    if not rows:
+        return True
+    return any(row.permission_key == permission_key and row.enabled for row in rows)
+
+
 # ---------- patient data access control ----------
 def resolve_patient_id(user: User, patient_id: Optional[int]) -> int:
     """Patients default to themselves; staff must say which patient."""
@@ -70,6 +77,8 @@ def get_accessible_patient(db: Session, user: User, patient_id: int) -> User:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only access your own records")
         return patient
     if user.role == Role.healthcare_worker.value:
+        if not user_has_permission(db, user, "view_assigned_patients"):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account does not have permission to view patient records")
         link = (
             db.query(PatientWorkerLink)
             .filter(PatientWorkerLink.patient_id == patient_id, PatientWorkerLink.worker_id == user.id)

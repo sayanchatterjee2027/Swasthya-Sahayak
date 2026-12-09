@@ -17,13 +17,20 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
 
     UPLOAD_DIR: str = "uploads"
-    MAX_UPLOAD_MB: int = 10
+    MAX_UPLOAD_MB: int = 4
 
     # Milestone 2: AI features. "auto" uses the AI when OPENAI_API_KEY is set, otherwise the offline demo mode.
     AI_PROVIDER: str = "auto"
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_MODEL: str = "gpt-4o-mini"
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    # Optional local Indic-Speak service; leave empty to use browser speech fallback.
+    INDIC_SPEAK_URL: Optional[str] = "http://127.0.0.1:8765/synthesize"
+
+    # Optional caregiver SMS delivery (Twilio); reminders still work without these settings.
+    TWILIO_ACCOUNT_SID: Optional[str] = None
+    TWILIO_AUTH_TOKEN: Optional[str] = None
+    TWILIO_FROM_NUMBER: Optional[str] = None
 
     FIRST_ADMIN_PHONE: Optional[str] = None
     FIRST_ADMIN_EMAIL: Optional[str] = None

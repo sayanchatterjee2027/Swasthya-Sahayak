@@ -53,6 +53,32 @@ def test_explain_prescription_in_patient_language(client):
     assert again["cached"] is False and again["medicines"][0]["name"] == "Cetirizine"
 
 
+
+def test_voice_assistant_can_explain_only_signed_in_users_prescriptions(client):
+    owner = _patient(client, phone="9876543230")
+    other = _patient(client, phone="9876543231")
+    # No record in this account: do not silently substitute generic health content.
+    empty = client.post(f"{API}/ai/health-assistant", headers=other,
+                        json={"question": "Tell me about my uploaded prescription", "language": "en"})
+    assert empty.status_code == 200
+    assert "couldn't find a saved prescription" in empty.json()["answer"].lower()
+
+    rx = client.post(f"{API}/prescriptions", json=RX, headers=owner).json()
+    answer = client.post(f"{API}/ai/health-assistant", headers=owner,
+                         json={"question": "Please explain my uploaded prescription", "language": "en"})
+    assert answer.status_code == 200, answer.text
+    data = answer.json()
+    assert data["provider"] == "saved_prescription"
+    assert "Paracetamol" in data["answer"]
+    assert "500 mg" in data["answer"]
+    assert "Dr. Sen" in data["answer"]
+    assert data["references"][0]["record_id"] == rx["id"]
+
+    # A different patient's private prescription must never appear in this user's answer.
+    isolated = client.post(f"{API}/ai/health-assistant", headers=other,
+                           json={"question": "What medicine is in my prescription?", "language": "en"}).json()
+    assert "Paracetamol" not in isolated["answer"]
+
 def test_explain_respects_access_rules(client):
     ha = _patient(client, phone="9876543210")
     hb = _patient(client, phone="9876543211")
@@ -96,6 +122,65 @@ def test_extract_finds_doctor_date_and_diagnosis(client):
     assert any(l.startswith("Ambulox") and "twice a day" in l for l in f["items"].split("\n"))
 
 
+
+def test_full_prescription_recognition_keeps_every_section(client):
+    h = _patient(client, phone="9876543220")
+    prescription = (
+        "CITY CARE HOSPITAL\nDr. Rina Sen, MBBS\nPatient Name: Asha Das  Age: 38  Sex: Female\n"
+        "Date: 17/07/2026\nDiagnosis: Viral fever\n"
+        "Rx\nTab Paracetamol 500 mg TDS after food for 3 days\n"
+        "CBC and CRP\nHb 10.5 g/dL\nBP 120/80 mmHg\n"
+        "Allergy: Penicillin\nAdvice: Drink plenty of water\n"
+        "Precaution: Avoid oily food\nReview after 5 days\nRefer to Medicine OPD"
+    )
+    extracted = client.post(f"{API}/ai/extract", json={"text": prescription}, headers=h)
+    assert extracted.status_code == 200, extracted.text
+    form = extracted.json()["form"]
+    assert form["doctor_name"] == "Rina Sen"
+    assert form["hospital_name"] == "CITY CARE HOSPITAL"
+    assert form["prescribed_date"] == "2026-07-17"
+    assert "Paracetamol" in form["items"]
+    assert "CBC and CRP" in form["notes"] and "Hb 10.5 g/dL" in form["notes"]
+    assert "Penicillin" in form["notes"] and "Refer to Medicine OPD" in form["notes"]
+    entities = extracted.json()["entities"]
+    assert entities["medicine_lines"] and entities["tests"] and entities["test_results"] and entities["vitals"]
+    assert entities["allergies"] and entities["precautions"] and entities["referrals"]
+
+    saved = client.post(f"{API}/prescriptions", headers=h, json={
+        "doctor_name": form["doctor_name"], "hospital_name": form["hospital_name"],
+        "diagnosis": form["diagnosis"], "prescribed_date": form["prescribed_date"],
+        "notes": form["notes"], "items": [{
+            "medicine_name": "Paracetamol", "dosage": "500 mg",
+            "frequency": "three times a day", "duration_days": 3, "timing": "after food"
+        }]
+    })
+    assert saved.status_code == 201, saved.text
+    explained = client.post(f"{API}/ai/prescriptions/{saved.json()['id']}/explain", headers=h)
+    assert explained.status_code == 200, explained.text
+    result = explained.json()
+    assert result["tests"] and result["test_results"] and result["vitals"]
+    assert result["allergies"] and result["precautions"] and result["referrals"]
+
+
+def test_document_read_returns_full_prescription_fields(client, monkeypatch):
+    h = _patient(client, phone="9876543221")
+    prescription = (
+        "Dr. Rina Sen\nPatient Name: Asha Das\nDate: 17/07/2026\n"
+        "Tab Paracetamol 500 mg BD\nCBC\nHb 10.5 g/dL\n"
+        "Advice: Drink water\nReview after 1 week"
+    )
+    monkeypatch.setattr("app.routers.ai.ocr.read_text", lambda *args: (prescription, "test-ocr"))
+    doc = client.post(f"{API}/documents", headers=h,
+                      files={"file": ("rx.png", PNG, "image/png")}).json()
+    response = client.post(f"{API}/ai/documents/{doc['id']}/read", headers=h)
+    assert response.status_code == 200, response.text
+    form = response.json()["form"]
+    assert form["doctor_name"] == "Rina Sen"
+    assert "Paracetamol" in form["items"]
+    assert form["notes"] == prescription
+    assert "CBC" in form["tests"] or "CBC" in form["notes"]
+    assert "Hb 10.5 g/dL" in form["notes"]
+
 def test_read_photo_without_ai_gives_a_clear_answer(client):
     h = _patient(client)
     doc = client.post(f"{API}/documents", headers=h, files={"file": ("rx.png", PNG, "image/png")}).json()
@@ -109,17 +194,50 @@ def test_knowledge_base_and_symptom_guide(client):
     h = _patient(client, "bn")
     admin = login(client, "9000000000", "AdminPass123")
     assert client.post(f"{API}/ai/knowledge/seed", headers=h).status_code == 403
-    assert client.post(f"{API}/ai/knowledge/seed", headers=admin).json() == {"added": 18}
+    assert client.post(f"{API}/ai/knowledge/seed", headers=admin).json() == {"added": 60}
     assert client.post(f"{API}/ai/knowledge/seed", headers=admin).json() == {"added": 0}
 
     s = client.get(f"{API}/ai/symptoms", params={"q": "fever"}, headers=h).json()
     assert s["language"] == "bn" and s["items"][0]["title"] == "জ্বর"
     assert client.get(f"{API}/ai/symptoms", params={"q": "fever", "language": "en"}, headers=h).json()["items"][0]["title"] == "Fever"
-    assert client.get(f"{API}/ai/symptoms", headers=h).json()["count"] == 3
-    assert client.get(f"{API}/ai/symptoms", params={"topics": "info"}, headers=h).json()["count"] == 3
+    assert client.get(f"{API}/ai/symptoms", headers=h).json()["count"] == 10
+    assert client.get(f"{API}/ai/symptoms", params={"topics": "info"}, headers=h).json()["count"] == 10
     ta = client.get(f"{API}/ai/symptoms", params={"language": "ta"}, headers=h).json()
     assert ta["items"][0]["language"] == "en" and "notice" in ta["items"][0]
 
     # free-text translation needs the AI key
     r = client.post(f"{API}/ai/translate", json={"text": "Drink water", "target_language": "hi"}, headers=h)
     assert r.status_code == 503
+
+
+def test_guide_coverage_and_ai_translation(client, monkeypatch):
+    h = _patient(client, "ta")
+    admin = login(client, "9000000000", "AdminPass123")
+    client.post(f"{API}/ai/knowledge/seed", headers=admin)
+
+    cov = client.get(f"{API}/ai/knowledge/coverage", headers=admin).json()
+    by = {l["code"]: l for l in cov["languages"]}
+    assert cov["total"] == 20 and len(cov["languages"]) == 23
+    assert by["en"]["count"] == by["hi"]["count"] == by["bn"]["count"] == 20 and by["ta"]["count"] == 0
+    assert client.get(f"{API}/ai/knowledge/coverage", headers=h).status_code == 403
+
+    # without an AI key the guides cannot be translated
+    assert client.post(f"{API}/ai/knowledge/translate?language=ta", headers=admin).status_code == 503
+
+    # with the AI (faked here) every missing guide is translated and saved once
+    monkeypatch.setattr("app.nlp.llm.provider", lambda: "openai")
+    monkeypatch.setattr("app.nlp.translator.translate_guide", lambda t, b, l: (f"[{l}] {t}", f"[{l}] {b}"))
+    r = client.post(f"{API}/ai/knowledge/translate?language=ta&limit=12", headers=admin).json()
+    assert r == {"language": "ta", "added": 12, "failed": [], "missing": 8}
+    r = client.post(f"{API}/ai/knowledge/translate?language=ta", headers=admin).json()
+    assert r["added"] == 8 and r["missing"] == 0
+    assert client.post(f"{API}/ai/knowledge/translate?language=ta", headers=admin).json()["added"] == 0
+    assert client.post(f"{API}/ai/knowledge/translate?language=en", headers=admin).status_code == 422
+    assert client.post(f"{API}/ai/knowledge/translate?language=ta", headers=h).status_code == 403
+
+    by = {l["code"]: l for l in client.get(f"{API}/ai/knowledge/coverage", headers=admin).json()["languages"]}
+    assert by["ta"]["count"] == 20 and by["ta"]["machine_translated"] == 20 and by["hi"]["machine_translated"] == 0
+
+    s = client.get(f"{API}/ai/symptoms", params={"q": "fever"}, headers=h).json()  # this patient's language is ta
+    assert s["language"] == "ta" and s["items"][0]["language"] == "ta"
+    assert s["items"][0]["machine_translated"] is True and s["items"][0]["title"] == "[ta] Fever"

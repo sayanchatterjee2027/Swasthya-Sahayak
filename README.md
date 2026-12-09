@@ -7,7 +7,7 @@ Patients in rural areas often cannot understand prescriptions, discharge summari
 |---|---|---|
 | 1 (Weeks 1-2) | Patient and healthcare information management system | Done |
 | 2 (Weeks 3-4) | Medical language translation and simplification engine (with OCR, NLP, symptom guide, knowledge base) | Done, see the limits below |
-| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | Planned |
+| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | In progress — reminder records, dose logs, browser voice guidance and emergency card added; automated delivery/alerts remain planned |
 | 4 (Weeks 7-8) | Mobile apps, testing, deployment | Planned |
 
 ## Technology
@@ -54,6 +54,25 @@ pytest -v
 ```
 26 tests use SQLite and never call the real AI service.
 
+## Progressive Web App (PWA)
+
+The web app can be installed on supported Android and desktop browsers. It uses a web app manifest and a service worker to keep the public app shell available after it has been visited once.
+
+### PWA files
+- `frontend/manifest.webmanifest`: app name, standalone display mode, colors and install icons.
+- `frontend/service-worker.js`: versioned app-shell cache and offline fallback for the app entry page.
+- `frontend/icons/icon-192.svg` and `frontend/icons/icon-512.svg`: install icons.
+- The page shows connection status and an **Install app** button when the browser offers installation.
+
+### Test the PWA
+1. Run the app and open `http://localhost:8000/app/` in Chrome or Edge.
+2. Keep the app open once while online so the service worker can install and cache the app shell.
+3. Use the browser's install icon/menu, or the **Install app** button when it appears.
+4. Reload once, then switch the device/browser offline and revisit `/app/`. The shell should open; server-backed features will still require a connection.
+5. For a phone on the same Wi-Fi, use the computer's LAN address and serve over HTTPS. Service workers require a secure context, except on localhost.
+
+**Privacy boundary:** the service worker deliberately does not cache `/api/` responses, authentication requests, prescriptions, reports, uploaded documents, or patient records. Offline mode therefore provides the app shell only; sign-in, records, translation and AI features need a network connection. Do not store real patient records in browser caches or shared-device storage.
+
 ## Users and access
 Phone number is the main login (email is optional), because many rural patients have no email.
 
@@ -82,8 +101,8 @@ There is no public admin sign-up. A logged-in admin creates other admins from **
 | 1. Medical language translation | `app/nlp/translator.py` | Translates the explanation into the patient's language. Medicine names, doses and numbers are copied from the source, never from the translation. |
 | 2. Terminology simplification | `app/nlp/simplifier.py` | Turns terms and abbreviations (TDS, hypertension, febrile) into plain words. |
 | 3. NLP processing engine | `app/nlp/nlp_engine.py` | Finds the doctor, date, diagnosis, diseases, medicines (dose, how often, when, how long) and treatment instructions. |
-| 4. Symptom explanation | `GET /ai/symptoms` | Symptom guide search in the user's language. |
-| 5. Multilingual knowledge base | `POST /ai/knowledge/seed`, `/content` | Starter content on fever, cough, diarrhoea, handwashing, mosquitoes and pregnancy in English, Hindi and Bengali. |
+| 4. Symptom explanation | `GET /ai/symptoms` | Symptom guide search in the user's language: 10 symptom guides (fever, cough, diarrhoea, headache, vomiting, stomach pain, sore throat, rash, dizziness, burning urine). |
+| 5. Multilingual knowledge base | `POST /ai/knowledge/seed`, `/ai/knowledge/translate`, `/content` | 10 more awareness guides (handwashing, mosquitoes, pregnancy, vaccines, child feeding, older people, safe water, diabetes, blood pressure, danger signs). All 20 guides are written by hand in English, Hindi and Bengali. For the other 20 languages an admin translates them with the AI key; they are saved in the database and marked machine-translated. |
 | 6. OCR | `app/nlp/ocr.py` | Reads text from an uploaded prescription photo (AI vision, or Tesseract if installed) or a PDF with a text layer. |
 
 **Flow:** upload a document, OCR reads the text, the NLP engine extracts the details, the text is simplified, translated, and shown to the patient. Results are saved so the same text is not translated twice; they are redone when the record changes.
@@ -95,7 +114,9 @@ There is no public admin sign-up. A logged-in admin creates other admins from **
 - `POST /ai/{prescriptions|discharge-summaries|medical-reports}/{id}/explain?language=xx`: explanation in simple words.
 - `POST /ai/translate`: free-text translation (AI mode only).
 - `GET /ai/symptoms?q=&language=&topics=symptom|info|all`
-- `POST /ai/knowledge/seed` (admin): load the starter content.
+- `POST /ai/knowledge/seed` (admin): load the 20 starter guides (English, Hindi, Bengali).
+- `GET /ai/knowledge/coverage` (admin): how many guides exist in each of the 23 languages.
+- `POST /ai/knowledge/translate?language=xx` (admin): translate the missing guides into one language with the AI.
 
 **Two modes**
 - **AI mode** (an `OPENAI_API_KEY` is set): translation into the supported languages, and OCR of photos. Use a model your key is allowed to use.
@@ -147,11 +168,22 @@ erDiagram
 - The offline demo mode understands only English prescriptions written in common formats (for example `Tab. Paracetamol 500 mg TDS after food for 5 days`).
 - Scanned PDFs are not read; upload them as a photo.
 - Translation quality differs between languages. Hindi and Bengali are strongest. Check each language before relying on it.
-- The starter health content is general awareness text. A doctor should review it before real use.
+- The 20 guides are general awareness text. A doctor should review them before real use. Guides translated by the AI are marked machine-translated; a native speaker and a doctor should check them, especially for languages with little AI support (for example Santali, Bodo, Dogri, Kashmiri).
 - Explanations are not medical advice, and each one carries a disclaimer.
 - Use made-up patients and documents for testing. Do not send real patient data to an outside AI service without permission.
 - There are no database migrations yet (tables are created with `create_all`), CORS is open for development, and there is no OTP login.
 - The demo runs on SQLite. The PostgreSQL design is in `docs/schema.sql`, but PostgreSQL has not been tested with the Milestone 2 changes.
 
-## Next: Milestone 3
-Voice guidance (speech to text, text to speech, voice queries), medication reminders with missed-dose and caregiver alerts, emergency information, health education and recommendations.
+## Milestone 3: Voice guidance, medication reminders and emergency information
+
+The first implementation slice is available on the `development` branch. See `docs/MILESTONE3.md` for current functionality and limitations.
+
+- Medication reminder schedules can be created, listed, updated, paused and deleted. Schedules use local `HH:MM` time, selected weekdays, start/end dates and a timezone name.
+- Patients and authorized health workers/admins can record dose outcomes (`taken`, `skipped`, `missed`) and review the recent dose log. A `missed` status is recorded only when a user explicitly marks it; the app does not infer missed doses.
+- Browser voice guidance can read saved reminders aloud and accept a basic voice query where the browser supports Web Speech APIs.
+- Emergency information displays details already saved in the patient profile and provides click-to-call links for saved contacts.
+- Consent-based caregiver SMS can be sent through Twilio when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured; without them, no SMS is sent.
+- Browser notifications require permission and the reminder screen to remain open; there is no background scheduler or guaranteed alert delivery while the app is closed/offline. Voice locale codes are configured for all app languages, but actual regional speech support depends on browser/device language packs and is not yet validated across all 23 languages.
+
+## Next: Milestone 3 completion
+Add reliable scheduled notifications, missed-dose detection, consent-based caregiver notifications, broader multilingual voice support, voice navigation for health education, and tests across browsers/devices. Emergency guidance must continue to direct users to local emergency services; this app is not an emergency dispatch service.

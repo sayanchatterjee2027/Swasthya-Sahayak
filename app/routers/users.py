@@ -1,4 +1,8 @@
 from typing import List, Optional
+import json
+import secrets
+import string
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
@@ -6,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, require_roles
+from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
     Document,
     DischargeSummary,
@@ -17,12 +21,16 @@ from ..models import (
     Prescription,
     User,
     WorkerProfile,
+    UserPermission,
+    PasswordResetRequest,
+    PatientRegistrationRequest,
 )
 from ..schemas import (
     AdminCreate,
     AdminUserOut,
     LanguageUpdate,
     PasswordChange,
+    PatientRegister,
     PatientProfileIn,
     PatientProfileOut,
     UserDetailOut,
@@ -30,14 +38,14 @@ from ..schemas import (
     UserUpdate,
     WorkerProfileIn,
     WorkerProfileOut,
+    ManagedAccountCreate,
+    PermissionUpdate,
+    PasswordResetRequestCreate,
 )
 from ..security import hash_password, verify_password
 
-from pathlib import Path
-
 from sqlalchemy import update
 
-from ..config import settings
 from ..models import HistoryEntry
 
 router = APIRouter(tags=["Users & Profiles"])
@@ -168,6 +176,38 @@ def update_my_worker_profile(
     return profile
 
 
+# ---------- worker-created patient accounts ----------
+@router.post("/workers/me/patients", response_model=UserDetailOut, status_code=status.HTTP_201_CREATED)
+def worker_create_patient(
+    payload: PatientRegister,
+    db: Session = Depends(get_db),
+    worker: User = Depends(require_roles(Role.healthcare_worker)),
+):
+    """Create a patient account and automatically assign it to the logged-in worker."""
+    if not user_has_permission(db, worker, "create_patient_accounts"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to create patient accounts")
+    if db.query(User).filter(User.phone == payload.phone).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Phone number already registered")
+    email = payload.email.lower() if payload.email else None
+    if email and db.query(User).filter(User.email == email).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+    patient = User(
+        full_name=payload.full_name,
+        phone=payload.phone,
+        email=email,
+        hashed_password=hash_password(payload.password),
+        role=Role.patient.value,
+        preferred_language=payload.preferred_language,
+    )
+    patient.patient_profile = PatientProfile(**(payload.profile.model_dump() if payload.profile else {}))
+    db.add(patient)
+    db.flush()
+    db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
+    db.commit()
+    db.refresh(patient)
+    return patient
+
+
 # ---------- worker <-> patient assignment ----------
 @router.get("/workers/me/patients", response_model=List[UserOut])
 def my_patients(
@@ -227,6 +267,172 @@ def unassign_patient(
     db.commit()
 
 
+
+MANAGED_PERMISSIONS = {"view_own_records","edit_own_profile","upload_own_documents","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","create_patient_accounts","create_health_worker_accounts","create_admin_accounts","manage_patient_assignments","verify_health_workers","manage_users","manage_health_content","view_reports","use_ai_assistance","approve_patient_password_resets","approve_staff_password_resets"}
+DEFAULT_PERMISSIONS = {
+    Role.patient.value: ["view_own_records","edit_own_profile","upload_own_documents","use_ai_assistance"],
+    Role.healthcare_worker.value: ["view_own_records","edit_own_profile","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","create_patient_accounts","use_ai_assistance"],
+    Role.admin.value: sorted(MANAGED_PERMISSIONS),
+}
+
+@router.post("/admin/accounts", response_model=UserOut, status_code=status.HTTP_201_CREATED, tags=["Admin"])
+def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    required_permission = {Role.patient.value: "create_patient_accounts", Role.healthcare_worker.value: "create_health_worker_accounts", Role.admin.value: "create_admin_accounts"}[payload.role] if payload.role in {r.value for r in Role} else "manage_users"
+    if not user_has_permission(db, admin, required_permission):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account does not have permission to create this account type")
+    if payload.role not in {r.value for r in Role}:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose Patient, Health Worker or Admin")
+    if db.query(User).filter(User.phone == payload.phone).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Phone number already registered")
+    email = payload.email.lower() if payload.email else None
+    if email and db.query(User).filter(User.email == email).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+    worker = None
+    if payload.role == Role.patient.value:
+        worker = db.get(User, payload.worker_id) if payload.worker_id else None
+        if worker is None or worker.role != Role.healthcare_worker.value or not worker.is_active:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Every patient must be assigned to an active health worker")
+    user = User(full_name=payload.full_name, phone=payload.phone, email=email, hashed_password=hash_password(payload.password), role=payload.role, preferred_language=payload.preferred_language)
+    if payload.role == Role.healthcare_worker.value:
+        user.worker_profile = WorkerProfile(worker_type=payload.worker_type or "other", facility_name=payload.facility_name, is_verified=False)
+    if payload.role == Role.patient.value:
+        user.patient_profile = PatientProfile()
+    db.add(user)
+    db.flush()
+    if worker:
+        db.add(PatientWorkerLink(patient_id=user.id, worker_id=worker.id))
+    selected = set(payload.permissions)
+    if not selected.issubset(MANAGED_PERMISSIONS):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown permission selected")
+    for key in MANAGED_PERMISSIONS:
+        db.add(UserPermission(user_id=user.id, permission_key=key, enabled=key in selected))
+    db.commit()
+    db.refresh(user)
+    return user
+
+@router.put("/admin/users/{user_id}/permissions", tags=["Admin"])
+def admin_update_permissions(user_id: int, payload: PermissionUpdate, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    if not user_has_permission(db, admin, "manage_users"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to manage user permissions")
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    selected = set(payload.permissions)
+    if not selected.issubset(MANAGED_PERMISSIONS):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown permission selected")
+    existing = {p.permission_key: p for p in db.query(UserPermission).filter(UserPermission.user_id == user_id).all()}
+    for key in MANAGED_PERMISSIONS:
+        if key in existing:
+            existing[key].enabled = key in selected
+        else:
+            db.add(UserPermission(user_id=user_id, permission_key=key, enabled=key in selected))
+    db.commit()
+    return {"user_id": user_id, "permissions": sorted(selected)}
+
+@router.post("/auth/password-reset-requests", status_code=status.HTTP_201_CREATED, tags=["Authentication"])
+def create_password_reset_request(payload: PasswordResetRequestCreate, db: Session = Depends(get_db)):
+    identifier = payload.phone_or_email.strip()
+    target = db.query(User).filter(User.email == identifier.lower()).first() if "@" in identifier else db.query(User).filter(User.phone == identifier).first()
+    if target is None:
+        return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
+    reviewer_id = None
+    if target.role == Role.patient.value:
+        link = db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id == target.id).order_by(PatientWorkerLink.id).first()
+        if link is None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "No health worker is allocated. Contact the administrator.")
+        reviewer_id = link.worker_id
+    pending = db.query(PasswordResetRequest).filter(PasswordResetRequest.user_id == target.id, PasswordResetRequest.status == "pending").first()
+    if not pending:
+        db.add(PasswordResetRequest(user_id=target.id, assigned_reviewer_id=reviewer_id))
+        db.commit()
+    return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
+
+
+@router.get("/workers/me/patient-registration-requests", tags=["Patient registration"])
+def worker_patient_registration_requests(db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    rows = db.query(PatientRegistrationRequest).filter(PatientRegistrationRequest.worker_id == worker.id, PatientRegistrationRequest.status == "pending").order_by(PatientRegistrationRequest.created_at).all()
+    return [{"id": x.id, "full_name": x.full_name, "phone": x.phone, "email": x.email, "created_at": x.created_at.isoformat()} for x in rows]
+
+
+@router.post("/workers/me/patient-registration-requests/{request_id}/approve", tags=["Patient registration"])
+def worker_approve_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    request = db.get(PatientRegistrationRequest, request_id)
+    if request is None or request.worker_id != worker.id or request.status != "pending":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    if db.query(User).filter(User.phone == request.phone).first():
+        request.status = "rejected"
+        db.commit()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number is already registered")
+    profile_data = json.loads(request.profile_json or "{}")
+    patient = User(full_name=request.full_name, phone=request.phone, email=request.email, hashed_password=request.hashed_password, role=Role.patient.value, preferred_language=request.preferred_language)
+    patient.patient_profile = PatientProfile(**profile_data)
+    db.add(patient)
+    db.flush()
+    db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
+    request.status = "approved"
+    db.commit()
+    db.refresh(patient)
+    return {"detail": "Patient account approved and created.", "user": UserOut.model_validate(patient)}
+
+
+@router.post("/workers/me/patient-registration-requests/{request_id}/reject", tags=["Patient registration"])
+def worker_reject_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    request = db.get(PatientRegistrationRequest, request_id)
+    if request is None or request.worker_id != worker.id or request.status != "pending":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    request.status = "rejected"
+    db.commit()
+    return {"detail": "Patient registration request rejected."}
+
+
+@router.get("/workers/me/password-reset-requests", tags=["Password reset"])
+def worker_password_reset_requests(db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    rows = db.query(PasswordResetRequest).filter(PasswordResetRequest.assigned_reviewer_id == worker.id, PasswordResetRequest.status == "pending").order_by(PasswordResetRequest.created_at).all()
+    return [{"id": x.id, "user_id": x.user_id, "name": db.get(User, x.user_id).full_name, "phone": db.get(User, x.user_id).phone, "created_at": x.created_at.isoformat()} for x in rows]
+
+@router.get("/admin/password-reset-requests", tags=["Admin"])
+def admin_password_reset_requests(db: Session = Depends(get_db), _: User = Depends(require_roles(Role.admin))):
+    rows = db.query(PasswordResetRequest).filter(PasswordResetRequest.status == "pending").order_by(PasswordResetRequest.created_at).all()
+    out = []
+    for x in rows:
+        target = db.get(User, x.user_id)
+        if target and target.role in (Role.healthcare_worker.value, Role.admin.value):
+            out.append({"id": x.id, "user_id": target.id, "name": target.full_name, "phone": target.phone, "role": target.role, "created_at": x.created_at.isoformat()})
+    return out
+
+@router.post("/password-reset-requests/{request_id}/approve", tags=["Password reset"])
+def approve_password_reset(request_id: int, db: Session = Depends(get_db), reviewer: User = Depends(get_current_user)):
+    row = db.get(PasswordResetRequest, request_id)
+    if row is None or row.status != "pending":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending request not found")
+    target = db.get(User, row.user_id)
+    if target is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Account not found")
+    allowed = (reviewer.role == Role.healthcare_worker.value and target.role == Role.patient.value and row.assigned_reviewer_id == reviewer.id) or (reviewer.role == Role.admin.value and target.role in (Role.healthcare_worker.value, Role.admin.value))
+    if not allowed:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You cannot approve this request")
+    alphabet = string.ascii_letters + string.digits
+    temporary_password = "T-" + "".join(secrets.choice(alphabet) for _ in range(14)) + "9!"
+    target.hashed_password = hash_password(temporary_password)
+    row.status = "approved"
+    row.reviewed_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"detail": "Approved. Share the temporary password securely with the account owner.", "temporary_password": temporary_password}
+
+@router.post("/admin/users/{user_id}/assign-worker", tags=["Admin"])
+def admin_reassign_patient(user_id: int, worker_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    if not user_has_permission(db, admin, "manage_patient_assignments"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to manage patient allocations")
+    patient, worker = db.get(User, user_id), db.get(User, worker_id)
+    if patient is None or patient.role != Role.patient.value:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
+    if worker is None or worker.role != Role.healthcare_worker.value or not worker.is_active:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Active health worker not found")
+    db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id == user_id).delete(synchronize_session=False)
+    db.add(PatientWorkerLink(patient_id=user_id, worker_id=worker_id))
+    db.commit()
+    return {"detail": "Patient allocation updated"}
+
 # ---------- admin ----------
 @router.get("/admin/users", response_model=List[AdminUserOut], tags=["Admin"])
 def admin_list_users(
@@ -244,7 +450,10 @@ def admin_list_users(
         like = f"%{q}%"
         query = query.filter((User.full_name.ilike(like)) | (User.phone.like(like)))
     rows = query.order_by(User.id).offset(skip).limit(limit).all()
-    return [AdminUserOut.from_user(u) for u in rows]
+    patient_ids = [u.id for u in rows if u.role == Role.patient.value]
+    links = db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id.in_(patient_ids)).all() if patient_ids else []
+    worker_by_patient = {link.patient_id: link.worker_id for link in links}
+    return [AdminUserOut.from_user(u).model_copy(update={"worker_id": worker_by_patient.get(u.id)}) for u in rows]
 
 
 @router.patch("/admin/users/{user_id}/active", response_model=UserOut, tags=["Admin"])
@@ -270,8 +479,10 @@ def admin_verify_worker(
     user_id: int,
     verified: bool = True,
     db: Session = Depends(get_db),
-    _: User = Depends(require_roles(Role.admin)),
+    admin: User = Depends(require_roles(Role.admin)),
 ):
+    if not user_has_permission(db, admin, "verify_health_workers"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to verify Health Workers")
     target = db.get(User, user_id)
     if target is None or target.role != Role.healthcare_worker.value or target.worker_profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Healthcare worker not found")
@@ -345,10 +556,6 @@ def admin_delete_user(
     if target.id == admin.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot delete your own account")
 
-    files = [
-        Path(settings.UPLOAD_DIR) / str(d.patient_id) / d.stored_filename
-        for d in db.query(Document).filter(Document.patient_id == user_id).all()
-    ]
     # Records that belong to this user as a patient (prescription items go with their prescription).
     for model in (Prescription, DischargeSummary, MedicalReport, HistoryEntry, Document):
         for row in db.query(model).filter(model.patient_id == user_id).all():
@@ -370,8 +577,6 @@ def admin_delete_user(
 
     db.delete(target)
     db.commit()
-    for path in files:
-        path.unlink(missing_ok=True)
 
 
 @router.get("/admin/stats", tags=["Admin"])

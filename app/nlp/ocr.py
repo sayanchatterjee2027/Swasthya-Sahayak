@@ -1,9 +1,10 @@
-"""Module 6 - OCR: reads the text out of an uploaded prescription or report.
+"""OCR helpers for uploaded medical documents.
 
-PDF with a text layer -> read directly (needs `pypdf`).
-Photo or scan         -> AI vision model when an API key is set, otherwise Tesseract if it is installed.
+PDF text is extracted with pypdf. Images use AI vision or local Tesseract.
+The caller provides a temporary file materialized from the database BLOB.
 """
 import re
+from io import BytesIO
 from pathlib import Path
 
 from . import llm
@@ -44,13 +45,48 @@ def _tesseract(path: Path) -> str:
     try:
         import pytesseract
         from PIL import Image
-
         return pytesseract.image_to_string(Image.open(path)).strip()
     except Exception:
         raise OCRError(
             "No reader is available for photos. Set OPENAI_API_KEY in the .env file, "
             "or install Tesseract OCR with: pip install pytesseract pillow"
         )
+
+
+def _vision_image(path: Path, content_type: str) -> tuple:
+    """Read the original image bytes without conversion, as in the Milestone 2 OCR flow."""
+    return path.read_bytes(), content_type
+
+def _pdf_scan_text(path: Path) -> tuple:
+    """Render scanned PDF pages and OCR each page, preserving page order."""
+    try:
+        import fitz
+    except ImportError:
+        raise OCRError("Scanned PDF recognition needs PyMuPDF. Install it with: pip install pymupdf")
+    try:
+        document = fitz.open(str(path))
+        pages = []
+        for page in document[:10]:
+            png = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False).tobytes("png")
+            if llm.provider() == "openai":
+                page_text = llm.vision_text(png, "image/png", VISION_PROMPTS[0])
+            else:
+                try:
+                    import pytesseract
+                    from PIL import Image
+                    page_text = pytesseract.image_to_string(Image.open(BytesIO(png))).strip()
+                except Exception:
+                    raise OCRError("Scanned PDF recognition needs an AI key or Tesseract OCR installed.")
+            pages.append(page_text)
+        document.close()
+        result = "\n\n".join(pages).strip()
+        if len(result) < 10:
+            raise OCRError("No readable text was found in this scanned PDF. Try a clearer scan.")
+        return result, "ai-vision-pdf" if llm.provider() == "openai" else "tesseract-pdf"
+    except OCRError:
+        raise
+    except Exception:
+        raise OCRError("This scanned PDF could not be rendered. Try uploading a clear PDF or image.")
 
 
 def read_text(path: Path, content_type: str) -> tuple:
@@ -60,13 +96,19 @@ def read_text(path: Path, content_type: str) -> tuple:
     if content_type == "application/pdf":
         text = _pdf_text(path)
         if len(text) < 20:
-            raise OCRError("This PDF has no readable text (it is probably a scan). Upload it as a photo (JPG or PNG) instead.")
+            return _pdf_scan_text(path)
         return text, "pdf-text"
+    if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise OCRError("Unsupported image format. Please upload a PDF, JPG, PNG or WebP file.")
+    if content_type == "image/webp":
+        # Decode once up front so unsupported/corrupt WebP files fail with a useful OCR error.
+        data, mime = _vision_image(path, content_type)
+    else:
+        data, mime = path.read_bytes(), content_type
     if llm.provider() == "openai":
-        data = path.read_bytes()
-        for prompt in VISION_PROMPTS:  # a second, simpler wording is tried if the first one is declined
+        for prompt in VISION_PROMPTS:
             try:
-                text = llm.vision_text(data, content_type, prompt)
+                text = llm.vision_text(data, mime, prompt)
             except llm.AIUnavailable as e:
                 raise OCRError(str(e))
             if not _is_refusal(text):

@@ -1,4 +1,5 @@
 import re
+import json
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
@@ -7,8 +8,8 @@ from sqlalchemy.orm import Session
 from ..constants import Role
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import PatientProfile, PatientWorkerLink, User, WorkerProfile
-from ..schemas import PatientRegister, Token, UserDetailOut, UserOut, WorkerRegister
+from ..models import PatientProfile, PatientWorkerLink, PatientRegistrationRequest, User, WorkerProfile
+from ..schemas import PatientRegister, PatientRegistrationRequestCreate, Token, UserDetailOut, UserOut, WorkerRegister
 from ..security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -21,29 +22,60 @@ def _ensure_unique(db: Session, phone: str, email):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
 
 
-@router.post("/register/patient", response_model=UserDetailOut, status_code=status.HTTP_201_CREATED)
-def register_patient(payload: PatientRegister, db: Session = Depends(get_db)):
-    """Self-registration for a patient. Phone number is the main identifier (email optional)."""
-    _ensure_unique(db, payload.phone, payload.email)
-    user = User(
-        full_name=payload.full_name,
-        phone=payload.phone,
+
+
+@router.get("/registration-workers")
+def registration_workers(db: Session = Depends(get_db)):
+    """Public minimal directory so a patient can choose their responsible worker."""
+    rows = (
+        db.query(User, WorkerProfile)
+        .join(WorkerProfile, WorkerProfile.user_id == User.id)
+        .filter(User.role == Role.healthcare_worker.value, User.is_active.is_(True), WorkerProfile.is_verified.is_(True))
+        .order_by(User.full_name)
+        .all()
+    )
+    return [{"id": user.id, "name": user.full_name, "facility": profile.facility_name, "village": profile.village, "district": profile.district} for user, profile in rows]
+
+
+@router.post("/patient-registration-requests", status_code=status.HTTP_201_CREATED)
+def submit_patient_registration(payload: PatientRegistrationRequestCreate, db: Session = Depends(get_db)):
+    """Submit a patient sign-up for approval by the selected active, verified worker."""
+    if db.query(User).filter(User.phone == payload.phone).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Phone number already registered")
+    if payload.email and db.query(User).filter(User.email == payload.email.lower()).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+    worker = db.get(User, payload.worker_id)
+    if worker is None or worker.role != Role.healthcare_worker.value or not worker.is_active or not worker.worker_profile or not worker.worker_profile.is_verified:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Please select an available verified Health Worker")
+    duplicate = db.query(PatientRegistrationRequest).filter(
+        PatientRegistrationRequest.phone == payload.phone,
+        PatientRegistrationRequest.status == "pending"
+    ).first()
+    if duplicate:
+        raise HTTPException(status.HTTP_409_CONFLICT, "A registration request for this phone number is already pending")
+    request = PatientRegistrationRequest(
+        full_name=payload.full_name, phone=payload.phone,
         email=payload.email.lower() if payload.email else None,
         hashed_password=hash_password(payload.password),
-        role=Role.patient.value,
         preferred_language=payload.preferred_language,
+        profile_json=json.dumps(payload.profile.model_dump(mode="json") if payload.profile else {}),
+        worker_id=worker.id
     )
-    profile_data = payload.profile.model_dump() if payload.profile else {}
-    user.patient_profile = PatientProfile(**profile_data)
-    db.add(user)
+    db.add(request)
     db.commit()
-    db.refresh(user)
-    return user
+    return {"detail": "Your account request has been sent to " + worker.full_name + ". You can sign in after the Health Worker approves it.", "request_id": request.id}
 
+@router.post("/register/patient", response_model=UserDetailOut, status_code=status.HTTP_201_CREATED)
+def register_patient(payload: PatientRegister, db: Session = Depends(get_db)):
+    """Patient accounts must be created and assigned by an authorized health worker or admin."""
+    raise HTTPException(status.HTTP_403_FORBIDDEN, "Patient self-registration is disabled. Ask your allocated health worker to create your account.")
 
 @router.post("/register/healthcare-worker", response_model=UserDetailOut, status_code=status.HTTP_201_CREATED)
-def register_worker(payload: WorkerRegister, db: Session = Depends(get_db)):
-    """Healthcare worker (ASHA, ANM, nurse, doctor...) registration. An admin must verify the account."""
+def register_worker(payload: WorkerRegister, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    """Create a healthcare worker account. Only authenticated admins may use this endpoint."""
+    admin = _
+    if admin.role != Role.admin.value:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can create health worker accounts.")
     _ensure_unique(db, payload.phone, payload.email)
     user = User(
         full_name=payload.full_name,

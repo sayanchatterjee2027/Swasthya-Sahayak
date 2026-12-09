@@ -1,17 +1,17 @@
 import os
 import uuid
-from pathlib import Path
+from io import BytesIO
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import StreamingResponse
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..constants import ALLOWED_UPLOADS, DocumentType, Role
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, get_record_for_user, resolve_patient_id
+from ..deps import get_accessible_patient, get_current_user, get_record_for_user, resolve_patient_id, user_has_permission
 from ..models import DischargeSummary, Document, MedicalReport, Prescription, User
 from ..schemas import DocumentOut
 
@@ -20,8 +20,22 @@ router = APIRouter(prefix="/documents", tags=["Document Management"])
 MAX_BYTES = settings.MAX_UPLOAD_MB * 1024 * 1024
 
 
+def _document_out(doc: Document, db: Session) -> dict:
+    """Expose a safe audit summary without returning file bytes or storage names."""
+    uploader = db.get(User, doc.uploaded_by_id) if doc.uploaded_by_id else None
+    data = {
+        "id": doc.id, "patient_id": doc.patient_id, "uploaded_by_id": doc.uploaded_by_id,
+        "document_type": doc.document_type, "original_filename": doc.original_filename,
+        "content_type": doc.content_type, "size_bytes": doc.size_bytes,
+        "description": doc.description, "created_at": doc.created_at,
+        "uploaded_by_name": uploader.full_name if uploader else "Former account",
+        "uploaded_by_role": uploader.role if uploader else None,
+    }
+    return data
+
+
 def _signature_ok(ext: str, head: bytes) -> bool:
-    """Check the file's magic bytes so a renamed .exe can't be uploaded as .pdf."""
+    """Check file magic bytes so a renamed executable cannot be uploaded as a medical file."""
     if ext == ".pdf":
         return head.startswith(b"%PDF")
     if ext in (".jpg", ".jpeg"):
@@ -33,12 +47,6 @@ def _signature_ok(ext: str, head: bytes) -> bool:
     return False
 
 
-def _patient_dir(patient_id: int) -> Path:
-    path = Path(settings.UPLOAD_DIR) / str(patient_id)
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     file: UploadFile = File(...),
@@ -48,12 +56,17 @@ async def upload_document(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Upload a prescription / discharge summary / report as PDF or image (max size set by MAX_UPLOAD_MB)."""
+    """Store a validated PDF/image directly in PostgreSQL BYTEA (max size set by MAX_UPLOAD_MB)."""
     pid = resolve_patient_id(user, patient_id)
+    if user.role == "healthcare_worker" and not user_has_permission(db, user, "upload_patient_documents"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to upload patient documents")
     get_accessible_patient(db, user, pid)
+    if user.role in (Role.admin.value, Role.healthcare_worker.value) and not (description or "").strip():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Please describe the purpose of uploading this document")
+    description = (description or "").strip() or None
 
     original_name = os.path.basename(file.filename or "").strip()
-    ext = Path(original_name).suffix.lower()
+    ext = __import__("pathlib").Path(original_name).suffix.lower()
     if ext not in ALLOWED_UPLOADS:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
@@ -62,47 +75,48 @@ async def upload_document(
     if file.content_type not in ALLOWED_UPLOADS[ext]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "File content type does not match its extension")
 
-    stored_name = f"{uuid.uuid4().hex}{ext}"
-    dest = _patient_dir(pid) / stored_name
-
+    chunks = []
     size = 0
-    error: Optional[HTTPException] = None
-    with open(dest, "wb") as out:
-        while True:
-            chunk = await file.read(1024 * 1024)
-            if not chunk:
-                break
-            if size == 0 and not _signature_ok(ext, chunk[:16]):
-                error = HTTPException(status.HTTP_400_BAD_REQUEST, "File content does not match its type")
-                break
-            size += len(chunk)
-            if size > MAX_BYTES:
-                error = HTTPException(
-                    status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"File too large (max {settings.MAX_UPLOAD_MB} MB)"
-                )
-                break
-            out.write(chunk)
+    head = b""
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        if not head:
+            head = chunk[:16]
+            if not _signature_ok(ext, head):
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "File content does not match its type")
+        size += len(chunk)
+        if size > MAX_BYTES:
+            raise HTTPException(
+                status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                f"File too large (max {settings.MAX_UPLOAD_MB} MB)",
+            )
+        chunks.append(chunk)
 
-    if error is None and size == 0:
-        error = HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
-    if error is not None:
-        dest.unlink(missing_ok=True)
-        raise error
+    if size == 0:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
 
+    stored_name = f"{uuid.uuid4().hex}{ext}"
     doc = Document(
         patient_id=pid,
         uploaded_by_id=user.id,
         document_type=document_type.value,
         original_filename=original_name[:255],
         stored_filename=stored_name,
+        file_data=b"".join(chunks),
         content_type=file.content_type,
         size_bytes=size,
         description=description,
     )
-    db.add(doc)
-    db.commit()
-    db.refresh(doc)
-    return doc
+    try:
+        db.add(doc)
+        db.commit()
+        db.refresh(doc)
+    except Exception:
+        db.rollback()
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Document could not be saved")
+    return _document_out(doc, db)
 
 
 @router.get("", response_model=List[DocumentOut])
@@ -119,21 +133,27 @@ def list_documents(
     query = db.query(Document).filter(Document.patient_id == pid)
     if document_type:
         query = query.filter(Document.document_type == document_type.value)
-    return query.order_by(Document.created_at.desc()).offset(skip).limit(limit).all()
+    rows = query.order_by(Document.created_at.desc()).offset(skip).limit(limit).all()
+    return [_document_out(doc, db) for doc in rows]
 
 
 @router.get("/{document_id}", response_model=DocumentOut)
 def get_document(document_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    return get_record_for_user(db, Document, document_id, user)
+    doc = get_record_for_user(db, Document, document_id, user)
+    return _document_out(doc, db)
 
 
 @router.get("/{document_id}/download")
 def download_document(document_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     doc = get_record_for_user(db, Document, document_id, user)
-    path = Path(settings.UPLOAD_DIR) / str(doc.patient_id) / doc.stored_filename
-    if not path.is_file():
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "File is missing from storage")
-    return FileResponse(path, media_type=doc.content_type, filename=doc.original_filename)
+    if doc.file_data is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "File content is unavailable; please upload this document again")
+    safe_filename = doc.original_filename.replace('"', "").replace("\r", "").replace("\n", "")
+    return StreamingResponse(
+        BytesIO(doc.file_data),
+        media_type=doc.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
+    )
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -142,11 +162,7 @@ def delete_document(document_id: int, db: Session = Depends(get_db), user: User 
     if user.role == Role.healthcare_worker.value and doc.uploaded_by_id != user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Workers can only delete documents they uploaded")
 
-    # un-link records that point to this document
     for model in (Prescription, DischargeSummary, MedicalReport):
         db.execute(update(model).where(model.document_id == doc.id).values(document_id=None))
-
-    path = Path(settings.UPLOAD_DIR) / str(doc.patient_id) / doc.stored_filename
     db.delete(doc)
     db.commit()
-    path.unlink(missing_ok=True)

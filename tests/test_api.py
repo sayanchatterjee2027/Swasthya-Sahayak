@@ -193,6 +193,13 @@ def test_document_upload_download_delete(client):
     doc = r.json()
     assert doc["size_bytes"] == len(PDF) and "stored_filename" not in doc
 
+    # The binary file is persisted in PostgreSQL/SQLite, not just on local disk.
+    from app.database import SessionLocal
+    from app.models import Document
+    with SessionLocal() as db:
+        stored = db.get(Document, doc["id"])
+        assert stored is not None and stored.file_data == PDF
+
     d = client.get(f"{API}/documents/{doc['id']}/download", headers=h)
     assert d.status_code == 200 and d.content == PDF
 
@@ -202,6 +209,8 @@ def test_document_upload_download_delete(client):
     assert client.delete(f"{API}/documents/{doc['id']}", headers=h).status_code == 204
     assert client.get(f"{API}/prescriptions/{rx['id']}", headers=h).json()["document_id"] is None
     assert client.get(f"{API}/documents/{doc['id']}", headers=h).status_code == 404
+    with SessionLocal() as db:
+        assert db.get(Document, doc["id"]) is None
 
 
 def test_document_upload_rules(client):
@@ -222,6 +231,63 @@ def test_document_upload_rules(client):
     # cannot link someone else's document to my prescription
     r = client.post(f"{API}/prescriptions", json=_rx_body(document_id=doc["id"]), headers=ho)
     assert r.status_code == 400
+
+
+def test_staff_document_upload_audit_is_visible_to_patient(client):
+    register_patient(client, phone="9876543240", name="Audit Patient")
+    admin = login(client, "9000000000", "AdminPass123")
+    patient = client.get(f"{API}/admin/users?role=patient", headers=admin).json()
+    patient_id = next(x["id"] for x in patient if x["phone"] == "9876543240")
+
+    # Staff uploads must include a purpose so the patient can understand why it was added.
+    missing_purpose = client.post(
+        f"{API}/documents", headers=admin, data={"patient_id": patient_id, "document_type": "medical_report"},
+        files={"file": ("cbc.pdf", PDF, "application/pdf")},
+    )
+    assert missing_purpose.status_code == 422
+
+    uploaded = client.post(
+        f"{API}/documents", headers=admin,
+        data={"patient_id": patient_id, "document_type": "medical_report",
+              "description": "To review the patient's haemoglobin level."},
+        files={"file": ("cbc.pdf", PDF, "application/pdf")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    metadata = uploaded.json()
+    admin_name = client.get(f"{API}/users/me", headers=admin).json()["full_name"]
+    assert metadata["uploaded_by_name"] == admin_name
+    assert metadata["uploaded_by_role"] == "admin"
+    assert metadata["description"] == "To review the patient's haemoglobin level."
+    assert metadata["created_at"]
+
+    patient_headers = login(client, "9876543240")
+    patient_view = client.get(f"{API}/documents", headers=patient_headers)
+    assert patient_view.status_code == 200
+    visible = patient_view.json()[0]
+    assert visible["id"] == metadata["id"]
+    assert visible["uploaded_by_name"] == admin_name
+    assert visible["description"] == "To review the patient's haemoglobin level."
+
+    # A healthcare worker can upload for a patient assigned to them, and their
+    # name, role, time and purpose are exposed in the same patient-visible audit.
+    register_worker(client, phone="9123456781", name="Assigned Worker")
+    worker = login(client, "9123456781")
+    created = client.post(f"{API}/workers/me/patients", headers=worker, json={
+        "full_name": "Worker Patient", "phone": "9876543241",
+        "password": "Passw0rd!", "preferred_language": "en",
+    })
+    assert created.status_code == 201, created.text
+    worker_patient_id = created.json()["id"]
+    worker_upload = client.post(
+        f"{API}/documents", headers=worker,
+        data={"patient_id": worker_patient_id, "document_type": "other",
+              "description": "To provide the patient with the clinic's care instructions."},
+        files={"file": ("care.pdf", PDF, "application/pdf")},
+    )
+    assert worker_upload.status_code == 201, worker_upload.text
+    assert worker_upload.json()["uploaded_by_name"] == "Assigned Worker"
+    assert worker_upload.json()["uploaded_by_role"] == "healthcare_worker"
+    assert worker_upload.json()["created_at"]
 
 
 # ---------- history ----------
@@ -278,3 +344,96 @@ def test_content_repository(client):
 
 def test_health_endpoint(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+# ---------- Milestone 3: medication reminders and emergency information ----------
+def test_medication_reminders_and_dose_log(client):
+    register_patient(client, profile={"caregiver_name": "Mita", "caregiver_phone": "9000011111",
+                                      "emergency_contact_name": "Mita", "emergency_contact_phone": "9000011111",
+                                      "blood_group": "O+", "allergies": "Penicillin"})
+    h = login(client, "9876543210")
+    payload = {
+        "medicine_name": "Paracetamol",
+        "dosage": "500 mg",
+        "instructions": "Use only as written on the prescription",
+        "reminder_time": "08:30",
+        "days_of_week": [0, 1, 2, 3, 4, 5, 6],
+        "start_date": "2026-12-01",
+        "timezone_name": "Asia/Kolkata",
+        "caregiver_alert_enabled": True,
+    }
+    created = client.post(f"{API}/reminders", json=payload, headers=h)
+    assert created.status_code == 201, created.text
+    reminder = created.json()
+    assert reminder["medicine_name"] == "Paracetamol"
+    assert reminder["days_of_week"] == [0, 1, 2, 3, 4, 5, 6]
+    assert client.get(f"{API}/reminders", headers=h).json()[0]["id"] == reminder["id"]
+
+    log = client.post(f"{API}/reminders/{reminder['id']}/logs",
+                      json={"scheduled_for": "2026-12-07T08:30:00+05:30", "status": "taken"}, headers=h)
+    assert log.status_code == 201, log.text
+    assert log.json()["status"] == "taken"
+    assert len(client.get(f"{API}/reminders/{reminder['id']}/logs", headers=h).json()) == 1
+
+    assert client.put(f"{API}/reminders/{reminder['id']}", json={"is_active": False}, headers=h).json()["is_active"] is False
+    assert client.delete(f"{API}/reminders/{reminder['id']}", headers=h).status_code == 204
+
+
+def test_reminders_require_caregiver_contact_and_enforce_patient_access(client):
+    register_patient(client)
+    register_patient(client, phone="9876543211", name="Other Patient")
+    h = login(client, "9876543210")
+    other = login(client, "9876543211")
+    payload = {"medicine_name": "Test medicine", "reminder_time": "09:00", "start_date": "2026-12-01",
+               "caregiver_alert_enabled": True}
+    assert client.post(f"{API}/reminders", json=payload, headers=h).status_code == 422
+    payload["caregiver_alert_enabled"] = False
+    made = client.post(f"{API}/reminders", json=payload, headers=h)
+    assert made.status_code == 201, made.text
+    assert client.get(f"{API}/reminders?patient_id={made.json()['patient_id']}", headers=other).status_code == 403
+
+
+def test_due_reminders_notify_once_and_mark_overdue_as_missed(client):
+    from datetime import datetime, timedelta, timezone
+
+    register_patient(client)
+    h = login(client, "9876543210")
+    now = datetime.now(timezone.utc)
+    today = now.date().isoformat()
+    weekday = now.weekday()
+
+    due_time = (now - timedelta(minutes=2)).strftime("%H:%M")
+    due = client.post(f"{API}/reminders", json={
+        "medicine_name": "Due medicine", "reminder_time": due_time,
+        "days_of_week": [weekday], "start_date": today, "timezone_name": "UTC"
+    }, headers=h)
+    assert due.status_code == 201, due.text
+    first = client.get(f"{API}/reminders/due", headers=h)
+    assert first.status_code == 200, first.text
+    assert any(x["reminder_id"] == due.json()["id"] and x["status"] == "due" for x in first.json())
+    second = client.get(f"{API}/reminders/due", headers=h)
+    assert second.status_code == 200
+    assert not any(x["reminder_id"] == due.json()["id"] for x in second.json())
+
+    missed_time = (now - timedelta(minutes=65)).strftime("%H:%M")
+    missed = client.post(f"{API}/reminders", json={
+        "medicine_name": "Overdue medicine", "reminder_time": missed_time,
+        "days_of_week": [weekday], "start_date": today, "timezone_name": "UTC"
+    }, headers=h)
+    assert missed.status_code == 201, missed.text
+    overdue = client.get(f"{API}/reminders/due", headers=h)
+    assert overdue.status_code == 200, overdue.text
+    assert any(x["reminder_id"] == missed.json()["id"] and x["status"] == "missed" for x in overdue.json())
+    logs = client.get(f"{API}/reminders/{missed.json()['id']}/logs", headers=h)
+    assert logs.status_code == 200
+    assert any(x["status"] == "missed" for x in logs.json())
+
+
+def test_emergency_information_returns_only_saved_profile_details(client):
+    register_patient(client, profile={"blood_group": "O+", "allergies": "Penicillin",
+                                      "emergency_contact_name": "Mita", "emergency_contact_phone": "9000011111"})
+    h = login(client, "9876543210")
+    result = client.get(f"{API}/reminders/emergency", headers=h)
+    assert result.status_code == 200, result.text
+    assert result.json()["blood_group"] == "O+"
+    assert result.json()["emergency_contact_name"] == "Mita"
