@@ -299,7 +299,7 @@ def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = De
     db.flush()
     if worker:
         db.add(PatientWorkerLink(patient_id=user.id, worker_id=worker.id))
-    selected = set(payload.permissions or DEFAULT_PERMISSIONS[payload.role])
+    selected = set(payload.permissions)
     if not selected.issubset(MANAGED_PERMISSIONS):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown permission selected")
     for key in MANAGED_PERMISSIONS:
