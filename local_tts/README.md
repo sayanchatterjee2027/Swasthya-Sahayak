@@ -23,7 +23,7 @@ cd local_tts
 uvicorn server:app --host 127.0.0.1 --port 8765
 ```
 
-Keep this terminal open. The first speech request downloads the model and loads it; this can take time. Do not commit your Hugging Face token or put it in the repository.
+Keep this terminal open. The first warmup downloads the model and loads it; this can take time. In a second terminal, run `Invoke-RestMethod -Method Post http://127.0.0.1:8765/warmup` (PowerShell) or `curl -X POST http://127.0.0.1:8765/warmup` (macOS/Linux). Do not commit your Hugging Face token or put it in the repository.
 
 For macOS/Linux, create and activate a virtual environment, install the same requirements, export `HF_TOKEN`, then run:
 
