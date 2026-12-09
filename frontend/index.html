@@ -1979,7 +1979,7 @@ const pw = (auto, min) => `<label>Password <i class="req">*</i><span class="fl">
 function workersAvailable(select) { return !!select && select.options.length > 1; }
 function eye(b) { const i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; }
 function sw(n) { isNew = n; authForm(); }
-function authForm(m) {
+async function authForm(m) {
   if (m === 'login') isNew = false;
   const langOpts = langs.map(l => `<option value="${l.code}">${lname(l)}</option>`).join('');
   $('#seg').hidden = true;
