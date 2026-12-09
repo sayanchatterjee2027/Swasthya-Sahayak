@@ -3228,7 +3228,11 @@ const V = {
       rec.onend=()=>{
         if(recognition!==rec)return;
         recognition=null;window.activeVoiceRecognition=null;
-        if(conversationActive&&!busy)restartTimer=setTimeout(startListening,250);
+        if(conversationActive&&!busy){
+          const question=finalText.trim();
+          if(question){clearTimeout(silenceTimer);busy=true;ask(question);}
+          else restartTimer=setTimeout(startListening,250);
+        }
       };
       try{rec.start();setMode('is-listening');title.textContent='I’m listening…';status.textContent='Speak your question. I’ll respond after you pause.';}
       catch(e){recognition=null;window.activeVoiceRecognition=null;if(conversationActive)restartTimer=setTimeout(startListening,500);}
