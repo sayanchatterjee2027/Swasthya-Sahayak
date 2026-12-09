@@ -2140,6 +2140,9 @@ details[open]>summary{color:var(--accent)}
  #app.mini .sidebar-actions a,#app.mini .sidebar-actions button{width:48px!important;justify-content:center!important}
 }
 
+
+.med-card-actions button.med-edit{border-color:#b9ddd7;background:#edf8f6;color:var(--teal);font-weight:650}
+.med-card-actions button.med-edit:hover{background:#dff2ee}
 </style>
 </head>
 <body>
@@ -2909,6 +2912,7 @@ const V = {
           <button type="button" onclick="doseLog(${r.id},'skipped','${esc(r.reminder_time)}')">Skipped</button>
           <button type="button" onclick="doseLog(${r.id},'missed','${esc(r.reminder_time)}')">Missed</button>
           <button type="button" aria-label="Read reminder aloud" title="Read aloud" onclick="speakReminder(${JSON.stringify(r.medicine_name+' '+(r.dosage||'')+' at '+r.reminder_time).replace(/</g,'\\u003c')})">🔊</button>
+          <button type="button" class="med-edit" onclick="editReminder(${r.id})">✎ Edit</button>
           <button class="med-delete" type="button" aria-label="Delete reminder" title="Delete" onclick="deleteReminder(${r.id})">Delete</button>
         </div>
       </article>`;
@@ -2923,25 +2927,62 @@ const V = {
         <label>Start date<input name="start_date" type="date" value="${localDate}" required></label>
         <label>End date<input name="end_date" type="date"></label>
         <label class="med-form-wide">Instructions (optional)<textarea name="instructions" rows="2" placeholder="Notes from the prescription"></textarea></label>
-        <label class="med-check med-form-wide"><input type="checkbox" name="caregiver_alert_enabled"> Caregiver alert preference</label>
-        <div class="med-form-actions med-form-wide"><button class="pri" type="submit">Save reminder</button><button type="button" class="med-cancel" onclick="document.getElementById('med-add').open=false">Cancel</button></div>
+        <label class="med-check med-form-wide"><input type="checkbox" name="caregiver_alert_enabled"> Caregiver alert preference</label><label class="med-check med-form-wide" id="med-active-field" hidden><input type="checkbox" name="is_active" checked> Reminder is active</label>
+        <div class="med-form-actions med-form-wide"><button class="pri" type="submit" id="med-save-button">Save reminder</button><button type="button" class="med-cancel" onclick="document.getElementById('med-add').open=false">Cancel</button></div>
       </form></details>
       <button id="enable-notifications" class="med-notify" type="button">♧ Enable notifications</button></div>
       <div class="med-reminder-list">${cards}</div>
       <p class="med-footnote">Keep this page open for browser alerts. Missed doses are detected after a 60-minute grace period.</p>
     </section>`;
-    $('#reminder-form').onsubmit = async e => {
+    const reminderForm = $('#reminder-form');
+    const resetReminderForm = () => {
+      reminderForm.reset(); delete reminderForm.dataset.editId;
+      $('#med-save-button').textContent = 'Save reminder';
+      $('#med-active-field').hidden = true;
+      $('#med-add').querySelector('summary').lastChild.textContent = ' Add reminder';
+      $('#med-add').open = false;
+    };
+    window.editReminder = (id) => {
+      const r = rows.find(x => x.id === id); if (!r) return;
+      $('#med-add').open = true; reminderForm.dataset.editId = String(id);
+      reminderForm.elements.medicine_name.value = r.medicine_name || '';
+      reminderForm.elements.dosage.value = r.dosage || '';
+      reminderForm.elements.reminder_time.value = r.reminder_time || '';
+      const selectedDays = r.days_of_week || [];
+      reminderForm.elements.repeat.value = selectedDays.length === 5 ? 'weekdays' : selectedDays.length === 2 ? 'weekends' : 'daily';
+      reminderForm.elements.start_date.value = r.start_date || '';
+      reminderForm.elements.end_date.value = r.end_date || '';
+      reminderForm.elements.instructions.value = r.instructions || '';
+      reminderForm.elements.caregiver_alert_enabled.checked = !!r.caregiver_alert_enabled;
+      reminderForm.elements.is_active.checked = !!r.is_active;
+      $('#med-active-field').hidden = false;
+      $('#med-save-button').textContent = 'Save changes';
+      $('#med-add').querySelector('summary').lastChild.textContent = ' Edit reminder';
+      $('#med-add').scrollIntoView({behavior:'smooth', block:'nearest'});
+    };
+    $('.med-cancel').onclick = resetReminderForm;
+    reminderForm.onsubmit = async e => {
       e.preventDefault();
       const form = new FormData(e.target);
-      const repeat=form.get('repeat');
-      const days_of_week=repeat==='weekdays'?[0,1,2,3,4]:repeat==='weekends'?[5,6]:[0,1,2,3,4,5,6];
-      const body={medicine_name:String(form.get('medicine_name')||'').trim(),dosage:String(form.get('dosage')||'').trim()||null,instructions:String(form.get('instructions')||'').trim()||null,
-        reminder_time:form.get('reminder_time'),days_of_week,start_date:form.get('start_date'),end_date:form.get('end_date')||null,
-        caregiver_alert_enabled:form.has('caregiver_alert_enabled'),timezone_name:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Kolkata'};
-      if(body.end_date&&body.end_date<body.start_date){toast('End date must be on or after the start date.',1);return;}
-      const save=e.submitter; if(save)save.disabled=true;
-      try{await api('/reminders',{method:'POST',json:body});toast('Reminder saved');render();}
-      catch(x){toast(x.message,1);if(save)save.disabled=false;}
+      const repeat = form.get('repeat');
+      const days_of_week = repeat === 'weekdays' ? [0,1,2,3,4] : repeat === 'weekends' ? [5,6] : [0,1,2,3,4,5,6];
+      const body = {
+        medicine_name: String(form.get('medicine_name') || '').trim(),
+        dosage: String(form.get('dosage') || '').trim() || null,
+        instructions: String(form.get('instructions') || '').trim() || null,
+        reminder_time: form.get('reminder_time'), days_of_week,
+        start_date: form.get('start_date'), end_date: form.get('end_date') || null,
+        caregiver_alert_enabled: form.has('caregiver_alert_enabled'),
+        timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'
+      };
+      if (body.end_date && body.end_date < body.start_date) { toast('End date must be on or after the start date.', 1); return; }
+      const editingId = reminderForm.dataset.editId;
+      if (editingId) body.is_active = form.has('is_active');
+      const save = e.submitter; if (save) save.disabled = true;
+      try {
+        await api(editingId ? '/reminders/' + editingId : '/reminders', {method: editingId ? 'PUT' : 'POST', json: body});
+        toast(editingId ? 'Reminder updated' : 'Reminder saved'); render();
+      } catch (x) { toast(x.message, 1); if (save) save.disabled = false; }
     };
     if(reminderPoller)clearInterval(reminderPoller);
     $('#enable-notifications')?.addEventListener('click',async()=>{
