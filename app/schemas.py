@@ -425,6 +425,7 @@ class AdminUserOut(UserOut):
     """
 
     password_hash_preview: str = ""
+    worker_id: Optional[int] = None
 
     @classmethod
     def from_user(cls, user):
