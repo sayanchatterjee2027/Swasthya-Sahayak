@@ -2253,6 +2253,100 @@ body.voice-assistant-active #main{padding-top:18px}
 /* Modern staff dashboards */
 .staff-overview{max-width:1240px;margin:0 auto;color:var(--ink)}.staff-overview-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:4px 0 24px}.staff-overview-head h2{margin:5px 0 7px;font-size:clamp(1.55rem,2.8vw,2.1rem);letter-spacing:-.035em}.staff-overview-head p{margin:0;color:var(--mute);font-size:.9rem}.overview-eyebrow{display:block;color:var(--teal);font-size:.68rem;font-weight:800;letter-spacing:.12em}.overview-refresh,.overview-link{border:1px solid var(--line);background:var(--card);color:var(--teal);padding:10px 14px;border-radius:11px;font-weight:700;cursor:pointer;white-space:nowrap}.overview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.overview-metric{display:flex;align-items:center;gap:13px;min-width:0;padding:19px;border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:var(--shadow)}.overview-metric-icon{width:44px;height:44px;display:grid;place-items:center;flex:0 0 44px;border-radius:14px;font-size:1.3rem;background:var(--tint);color:var(--teal)}.overview-metric.blue .overview-metric-icon{background:#eaf2ff;color:#3868ad}.overview-metric.violet .overview-metric-icon{background:#f1edff;color:#7556b5}.overview-metric.amber .overview-metric-icon{background:#fff4df;color:#a86b18}.overview-metric>div{min-width:0;display:grid;gap:3px}.overview-metric strong{font-size:1.65rem;line-height:1.15;letter-spacing:-.04em}.overview-metric b{font-size:.83rem}.overview-metric small{font-size:.72rem;color:var(--mute)}.overview-panels{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;margin-bottom:16px}.overview-panel{min-width:0;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow)}.overview-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}.overview-panel-head h3{margin:5px 0;font-size:1.08rem;letter-spacing:-.02em}.overview-panel-head p{margin:0;color:var(--mute);font-size:.78rem}.overview-panel-total{border-radius:20px;padding:6px 10px;background:var(--tint);color:var(--teal);font-size:.75rem;font-weight:750;white-space:nowrap}.overview-bars{display:grid;gap:15px}.overview-bar-label{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:.82rem}.overview-bar-label span{overflow-wrap:anywhere}.overview-bar-track,.overview-completion-track{height:9px;border-radius:99px;background:var(--bg);overflow:hidden}.overview-bar-track i,.overview-completion-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#48b6a4)}.overview-panel-foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:.72rem;color:var(--mute)}.overview-completion{display:grid;gap:9px}.overview-completion>div:not(.overview-completion-track){display:flex;justify-content:space-between;gap:12px;font-size:.8rem}.overview-completion>div b{white-space:nowrap}.overview-completion-track{margin-bottom:8px}.overview-completion-track i{background:linear-gradient(90deg,#4b83c7,#83afe3)}.overview-language-list{margin-top:18px;padding-top:13px;border-top:1px solid var(--line)}.overview-language-list h4{margin:0 0 10px;font-size:.82rem}.overview-language-row{display:flex;justify-content:space-between;padding:5px 0;font-size:.78rem;color:var(--mute)}.overview-recent{margin-bottom:14px}.overview-patient-list{display:grid}.overview-patient-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.overview-avatar{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:13px;background:var(--tint);color:var(--teal);font-weight:800}.overview-patient-main{display:grid;gap:3px;min-width:0;flex:1}.overview-patient-main b{font-size:.84rem}.overview-patient-main small{font-size:.72rem;color:var(--mute);overflow-wrap:anywhere}.overview-patient-condition{max-width:34%;font-size:.73rem;color:var(--mute);text-align:right;overflow-wrap:anywhere}.overview-patient-arrow{font-size:1.3rem;color:var(--teal)}.overview-empty{padding:20px 8px;color:var(--mute);font-size:.82rem;text-align:center}.overview-footer-stats{display:flex;flex-wrap:wrap;gap:10px 22px;padding:15px 3px;color:var(--mute);font-size:.78rem}.overview-footer-stats b{color:var(--ink);margin-right:4px}[data-theme=dark] .overview-metric.blue .overview-metric-icon{background:#1b3553;color:#9dc3ff}[data-theme=dark] .overview-metric.violet .overview-metric-icon{background:#30274c;color:#c1aaff}[data-theme=dark] .overview-metric.amber .overview-metric-icon{background:#49391f;color:#ffd18a}
 @media(max-width:900px){.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-panels{grid-template-columns:1fr}}@media(max-width:560px){.staff-overview-head{align-items:flex-start;flex-direction:column}.overview-refresh{width:100%}.overview-metrics{gap:9px}.overview-metric{padding:13px;gap:9px}.overview-metric-icon{width:36px;height:36px;flex-basis:36px}.overview-metric strong{font-size:1.35rem}.overview-metric b{font-size:.75rem}.overview-metric small{font-size:.66rem}.overview-panel{padding:15px}.overview-panel-head{flex-direction:column}.overview-patient-condition{display:none}.overview-footer-stats{gap:8px 14px}}
+
+/* ---------- Complete dark-theme coverage ---------- */
+:root{color-scheme:light}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --ink:#e7f1f1;--mute:#a4b8ba;--teal:#22b8a8;--teal2:#48d8c7;
+  --accent:#65dfd0;--tint:#183638;--bg:#0b171a;--card:#142529;
+  --line:#2a4145;--bad:#ff9a72;--pickbg:#3b341b;--glow:#1a4542;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 30px rgba(0,0,0,.28);
+}
+:root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
+:root[data-theme=dark] #auth,
+:root[data-theme=dark] #app,
+:root[data-theme=dark] #main,
+:root[data-theme=dark] .app-main,
+:root[data-theme=dark] .app-sidebar,
+:root[data-theme=dark] .topbar,
+:root[data-theme=dark] .app-top,
+:root[data-theme=dark] .panel,
+:root[data-theme=dark] .modal,
+:root[data-theme=dark] .vbox{background-color:var(--bg);color:var(--ink)}
+:root[data-theme=dark] .hero{background:radial-gradient(circle at 15% 10%,#1a4542,transparent 58%),#102b2d;color:var(--ink)}
+:root[data-theme=dark] .hero .tag,
+:root[data-theme=dark] .hero .points{color:#c4d6d6}
+:root[data-theme=dark] .panel,
+:root[data-theme=dark] #main article,
+:root[data-theme=dark] #main .card,
+:root[data-theme=dark] #main .panel,
+:root[data-theme=dark] #main .overview-panel,
+:root[data-theme=dark] #main .overview-metric,
+:root[data-theme=dark] #main .dose-panel,
+:root[data-theme=dark] #main .rx-panel,
+:root[data-theme=dark] #main .rx-card,
+:root[data-theme=dark] #main .emergency-panel,
+:root[data-theme=dark] #main .health-voice-card,
+:root[data-theme=dark] #main .health-chat-card,
+:root[data-theme=dark] #main .staff-overview,
+:root[data-theme=dark] #main details.add,
+:root[data-theme=dark] #main .empty-state,
+:root[data-theme=dark] #main .filters,
+:root[data-theme=dark] #main .table-wrap,
+:root[data-theme=dark] #main .dose-table-wrap{
+  background-color:var(--card);color:var(--ink);border-color:var(--line);
+}
+:root[data-theme=dark] #main article p,
+:root[data-theme=dark] #main article small,
+:root[data-theme=dark] #main .note,
+:root[data-theme=dark] #main .empty,
+:root[data-theme=dark] #main .muted,
+:root[data-theme=dark] #main label,
+:root[data-theme=dark] #main th,
+:root[data-theme=dark] #main td{color:var(--mute)}
+:root[data-theme=dark] #main h1,
+:root[data-theme=dark] #main h2,
+:root[data-theme=dark] #main h3,
+:root[data-theme=dark] #main h4,
+:root[data-theme=dark] #main strong,
+:root[data-theme=dark] #main b,
+:root[data-theme=dark] #main td b{color:var(--ink)}
+:root[data-theme=dark] input,
+:root[data-theme=dark] select,
+:root[data-theme=dark] textarea,
+:root[data-theme=dark] #main input,
+:root[data-theme=dark] #main select,
+:root[data-theme=dark] #main textarea{
+  background-color:#102024;color:var(--ink);border-color:var(--line);
+  color-scheme:dark;
+}
+:root[data-theme=dark] input::placeholder,
+:root[data-theme=dark] textarea::placeholder{color:#91a8aa;opacity:1}
+:root[data-theme=dark] button:not(.pri):not(.del),
+:root[data-theme=dark] #main button:not(.pri):not(.del){
+  background-color:#1a3034;color:var(--ink);border-color:var(--line);
+}
+:root[data-theme=dark] button:hover,
+:root[data-theme=dark] #main button:hover{background-color:#244247;border-color:#438b84}
+:root[data-theme=dark] button.pri,
+:root[data-theme=dark] #main button.pri{background:#087f75;color:#fff;border-color:#22b8a8}
+:root[data-theme=dark] table,
+:root[data-theme=dark] th,
+:root[data-theme=dark] td{border-color:var(--line)}
+:root[data-theme=dark] tr:nth-child(even){background-color:rgba(255,255,255,.025)}
+:root[data-theme=dark] hr,
+:root[data-theme=dark] .divider{border-color:var(--line)}
+:root[data-theme=dark] .sahajjo-panel{background:#123b3b}
+:root[data-theme=dark] .sahajjo-panel-head,
+:root[data-theme=dark] .sahajjo-panel #sahajjo-panel-body{background:#142529;color:var(--ink);border-color:var(--line)}
+:root[data-theme=dark] .sahajjo-panel-actions button{background:#20383b;color:var(--ink)}
+:root[data-theme=dark] #toast{background:#20383b;color:var(--ink);border-color:var(--line)}
+:root[data-theme=dark] .theme{background:#1a3034;color:var(--ink);border-color:var(--line)}
+@media(prefers-reduced-motion:no-preference){
+  body,.panel,.app-sidebar,#main article,#main section{transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+}
+
 </style>
 </head>
 <body>
