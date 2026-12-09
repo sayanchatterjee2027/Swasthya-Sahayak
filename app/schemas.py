@@ -192,6 +192,8 @@ class DocumentOut(ORMModel):
     size_bytes: int
     description: Optional[str] = None
     created_at: datetime
+    uploaded_by_name: Optional[str] = None
+    uploaded_by_role: Optional[str] = None
 
 
 # ---------- prescriptions ----------
