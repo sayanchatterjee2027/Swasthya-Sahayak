@@ -524,3 +524,20 @@ class MedicationDoseLogOut(ORMModel):
     note: Optional[str] = None
     recorded_by_id: Optional[int] = None
     created_at: datetime
+
+
+class ManagedAccountCreate(UserBase):
+    password: Password
+    role: str
+    worker_id: Optional[int] = None
+    worker_type: Optional[str] = None
+    facility_name: Optional[str] = None
+    permissions: List[str] = Field(default_factory=list)
+
+
+class PermissionUpdate(BaseModel):
+    permissions: List[str]
+
+
+class PasswordResetRequestCreate(BaseModel):
+    phone_or_email: str
