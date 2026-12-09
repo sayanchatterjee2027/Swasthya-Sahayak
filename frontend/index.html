@@ -3143,7 +3143,7 @@ async function boot() {
   const voice = ['voice','Voice assistant'];
   const N = me.role === 'patient' ? [['dashboard','Dashboard'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : [['stats','Overview'], ['users','Users'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+    : [['stats','Admin Dashboard'], ['users','Users Authentication'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   widget.hidden=false;
   let sahajjoInitialized=false;
@@ -4122,7 +4122,7 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
       ['approve_patient_password_resets','Approve patient password resets'],['approve_staff_password_resets','Approve staff password resets']
     ];
     const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
-    $('#main').innerHTML = `<h2>Users</h2>
+    $('#main').innerHTML = `<h2>Users Authentication</h2>
       <details class="add user-create-box"><summary>Add user</summary><form id="account-form">
         <div class="account-fields">
           ${field('full_name','Full name','user',{req:1})}
