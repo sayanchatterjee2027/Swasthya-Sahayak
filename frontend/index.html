@@ -2310,8 +2310,17 @@ function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className =
 async function api(p, o = {}) {
   const h = {}; if (tok) h.Authorization = 'Bearer ' + tok;
   if (o.json) { h['Content-Type'] = 'application/json'; o.body = JSON.stringify(o.json); }
-  let r; try { r = await fetch(API + p, { method: o.method || 'GET', headers: h, body: o.body }); }
-  catch (e) { throw new Error('Cannot reach the server. Check that the backend is running at ' + API); }
+  const controller = new AbortController();
+  const timeoutId = o.timeout ? setTimeout(() => controller.abort(), o.timeout) : null;
+  let r;
+  try {
+    r = await fetch(API + p, { method: o.method || 'GET', headers: h, body: o.body, signal: controller.signal });
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('The server took too long to respond. Please try again.');
+    throw new Error('Cannot reach the server. Check your internet connection and try again.');
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
   if (r.status === 204) return null;
   let d = null; try { d = await r.json(); } catch (e) {}
   if (!r.ok) {
@@ -3460,10 +3469,27 @@ async function ver(id) { try { await api(`/admin/workers/${id}/verify?verified=t
 async function delC(id) { if (!confirm('Delete this content?')) return; try { await api('/content/' + id, { method: 'DELETE' }); toast('Deleted'); render(); } catch (x) { toast(x.message, 1); } }
 
 /* ---------- start ---------- */
+// Render sign-in immediately. A slow language endpoint must never block authentication UI.
+langs = [{ code: 'en', name: 'English' }];
+authForm('login');
+if (tok) boot();
+
+// Load the full language list independently, with a short timeout. If the request
+// fails, sign-in remains usable and registration falls back to English.
 (async () => {
-  try { langs = await api('/languages'); } catch (e) { langs = [{ code: 'en', name: 'English' }]; toast(e.message, 1); }
-  authForm('login');
-  if (tok) boot();
+  try {
+    const available = await api('/languages', { timeout: 8000 });
+    if (!Array.isArray(available) || !available.length) return;
+    langs = available;
+    const languageSelect = $('#af select[name="preferred_language"]');
+    if (languageSelect) {
+      const previous = languageSelect.value;
+      languageSelect.innerHTML = langs.map(l => `<option value="${esc(l.code)}">${lname(l)}</option>`).join('');
+      languageSelect.value = langs.some(l => l.code === previous) ? previous : langs[0].code;
+    }
+  } catch (e) {
+    console.warn('Could not load language options; sign-in remains available.', e.message);
+  }
 })();
 </script>
 
