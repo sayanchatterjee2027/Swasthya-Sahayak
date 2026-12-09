@@ -233,6 +233,63 @@ def test_document_upload_rules(client):
     assert r.status_code == 400
 
 
+def test_staff_document_upload_audit_is_visible_to_patient(client):
+    register_patient(client, phone="9876543240", name="Audit Patient")
+    admin = login(client, "9000000000", "AdminPass123")
+    patient = client.get(f"{API}/admin/users?role=patient", headers=admin).json()
+    patient_id = next(x["id"] for x in patient if x["phone"] == "9876543240")
+
+    # Staff uploads must include a purpose so the patient can understand why it was added.
+    missing_purpose = client.post(
+        f"{API}/documents", headers=admin, data={"patient_id": patient_id, "document_type": "medical_report"},
+        files={"file": ("cbc.pdf", PDF, "application/pdf")},
+    )
+    assert missing_purpose.status_code == 422
+
+    uploaded = client.post(
+        f"{API}/documents", headers=admin,
+        data={"patient_id": patient_id, "document_type": "medical_report",
+              "description": "To review the patient's haemoglobin level."},
+        files={"file": ("cbc.pdf", PDF, "application/pdf")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    metadata = uploaded.json()
+    admin_name = client.get(f"{API}/users/me", headers=admin).json()["full_name"]
+    assert metadata["uploaded_by_name"] == admin_name
+    assert metadata["uploaded_by_role"] == "admin"
+    assert metadata["description"] == "To review the patient's haemoglobin level."
+    assert metadata["created_at"]
+
+    patient_headers = login(client, "9876543240")
+    patient_view = client.get(f"{API}/documents", headers=patient_headers)
+    assert patient_view.status_code == 200
+    visible = patient_view.json()[0]
+    assert visible["id"] == metadata["id"]
+    assert visible["uploaded_by_name"] == admin_name
+    assert visible["description"] == "To review the patient's haemoglobin level."
+
+    # A healthcare worker can upload for a patient assigned to them, and their
+    # name, role, time and purpose are exposed in the same patient-visible audit.
+    register_worker(client, phone="9123456781", name="Assigned Worker")
+    worker = login(client, "9123456781")
+    created = client.post(f"{API}/workers/me/patients", headers=worker, json={
+        "full_name": "Worker Patient", "phone": "9876543241",
+        "password": "Passw0rd!", "preferred_language": "en",
+    })
+    assert created.status_code == 201, created.text
+    worker_patient_id = created.json()["id"]
+    worker_upload = client.post(
+        f"{API}/documents", headers=worker,
+        data={"patient_id": worker_patient_id, "document_type": "other",
+              "description": "To provide the patient with the clinic's care instructions."},
+        files={"file": ("care.pdf", PDF, "application/pdf")},
+    )
+    assert worker_upload.status_code == 201, worker_upload.text
+    assert worker_upload.json()["uploaded_by_name"] == "Assigned Worker"
+    assert worker_upload.json()["uploaded_by_role"] == "healthcare_worker"
+    assert worker_upload.json()["created_at"]
+
+
 # ---------- history ----------
 def test_history_and_timeline(client):
     register_patient(client)
