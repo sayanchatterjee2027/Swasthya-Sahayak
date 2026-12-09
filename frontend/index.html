@@ -3077,8 +3077,8 @@ const V = {
       try { await api('/content', { method: 'POST', json: b }); toast('Published'); render(); } catch (x) { toast(x.message, 1); }
     };
   },
-  async dashboard() {
-    const reminders = await api('/reminders?patient_id='+me.id);
+  async dashboard(patientId=me.id, patientName=me.full_name, staffView=false) {
+    const reminders = await api('/reminders?patient_id='+patientId);
     const results = await Promise.all(reminders.map(async r => {
       try { return {reminder:r,logs:await api('/reminders/'+r.id+'/logs')}; }
       catch(e) { return {reminder:r,logs:[],error:e.message}; }
@@ -3103,7 +3103,7 @@ const V = {
       $('#dose-history-count').textContent=filtered.length+' records';
     };
     $('#main').innerHTML=`<section class="patient-dash">
-      <header class="patient-dash-head"><div><span class="patient-dash-kicker">MY HEALTH</span><h2>Hello, ${esc(me.full_name.split(' ')[0])}</h2><p>Your medication schedule and dose history in one place.</p></div><button type="button" class="dose-refresh" id="dose-refresh">↻ Refresh</button></header>
+      <header class="patient-dash-head"><div><span class="patient-dash-kicker">${staffView?'PATIENT RECORDS':'MY HEALTH'}</span><h2>${staffView?'Medication dashboard · '+esc(patientName):'Hello, '+esc(patientName.split(' ')[0])}</h2><p>${staffView?'Read-only medication schedule, adherence and dose history for this patient.':'Your medication schedule and dose history in one place.'}</p></div><div class="dose-history-actions">${staffView?'<button type="button" id="dose-back-record">← Back to patient record</button>':''}<button type="button" class="dose-refresh" id="dose-refresh">↻ Refresh</button></div></header>
       <div class="dose-stats">
         <article><span>Active reminders</span><strong>${active.length}</strong><small>Scheduled medicines</small></article>
         <article><span>Doses recorded</span><strong>${logs.length}</strong><small>All saved history</small></article>
@@ -3115,27 +3115,27 @@ const V = {
           <div class="dose-progress"><span style="width:${weeklyTotal?Math.round(weeklyTaken/weeklyTotal*100):0}%"></span></div>
           <div class="dose-legend"><span><i class="dose-dot taken"></i>${weeklyTaken} taken</span><span><i class="dose-dot skipped"></i>${count(weekly,'skipped')} skipped</span><span><i class="dose-dot missed"></i>${count(weekly,'missed')} missed</span></div>
         </section>
-        <section class="dose-panel"><div class="dose-panel-heading"><div><h3>My medicines</h3><p>Your saved reminder schedules.</p></div><button type="button" id="dose-go-reminders">Manage</button></div>
+        <section class="dose-panel"><div class="dose-panel-heading"><div><h3>${staffView?'Patient medicines':'My medicines'}</h3><p>Your saved reminder schedules.</p></div>${staffView?'':'<button type="button" id="dose-go-reminders">Manage</button>'}</div>
           ${active.length?'<div class="dose-medicine-list">'+active.map(r=>'<div class="dose-medicine-row"><span class="dose-medicine-icon">✚</span><div><b>'+esc(r.medicine_name)+'</b><small>'+esc(r.dosage||'Dose not specified')+'</small></div><strong>'+esc(r.reminder_time)+'</strong></div>').join('')+'</div>':'<p class="dose-empty-inline">No active medication reminders yet.</p>'}
         </section>
       </div>
       <section class="dose-panel dose-history-panel"><div class="dose-panel-heading"><div><h3>Medication history</h3><p>Every dose you mark as taken, skipped or missed is saved here.</p></div><div class="dose-history-actions"><span id="dose-history-count">${logs.length} records</span><button type="button" class="pri" id="dose-export">↓ Export CSV</button></div></div>
         <div class="dose-filters"><label>Status<select id="dose-filter-status"><option value="">All statuses</option><option value="taken">Taken</option><option value="skipped">Skipped</option><option value="missed">Missed</option></select></label><label>From<input id="dose-filter-from" type="date"></label><label>To<input id="dose-filter-to" type="date"></label><button type="button" id="dose-clear-filters">Clear filters</button></div>
         <div class="dose-table-wrap"><table class="dose-table"><thead><tr><th>Scheduled date</th><th>Medicine</th><th>Status</th><th>Marked at</th><th>Note</th></tr></thead><tbody id="dose-history-body">${renderHistory(logs)}</tbody></table></div>
-        ${logs.length?'':'<div class="dose-empty-state"><span>◷</span><b>No dose history yet</b><p>When you mark a reminder as Taken, Skipped or Missed, it will appear here.</p><button type="button" id="dose-empty-add">＋ Add medication reminder</button></div>'}
+        ${logs.length?'':'<div class="dose-empty-state"><span>◷</span><b>No dose history yet</b><p>${staffView?'No medication dose actions have been recorded for this patient.':'When you mark a reminder as Taken, Skipped or Missed, it will appear here.'}</p>${staffView?'':'<button type="button" id="dose-empty-add">＋ Add medication reminder</button>'}</div>'}
       </section>
       <p class="dose-dashboard-note">Medication records reflect the actions saved in your account. Follow your clinician’s prescription for medicine and dosage decisions.</p>
     </section>`;
     $('#dose-filter-status').onchange=render;$('#dose-filter-from').onchange=render;$('#dose-filter-to').onchange=render;
     $('#dose-clear-filters').onclick=()=>{$('#dose-filter-status').value='';$('#dose-filter-from').value='';$('#dose-filter-to').value='';render();};
-    $('#dose-go-reminders').onclick=()=>go('reminders');
-    $('#dose-empty-add')?.addEventListener('click',()=>go('reminders'));
-    $('#dose-refresh').onclick=()=>go('dashboard');
+    if(!staffView) $('#dose-go-reminders').onclick=()=>go('reminders');
+    if(!staffView) $('#dose-empty-add')?.addEventListener('click',()=>go('reminders'));
+    $('#dose-refresh').onclick=()=>staffView?openPatientMedicationDashboard(patientId,patientName):go('dashboard');\n    if(staffView) $('#dose-back-record').onclick=()=>go('patient');
     $('#dose-export').onclick=()=>{
       const header=['Scheduled date','Medicine','Dosage','Status','Marked at','Note'];
       const csv=[header,...logs.map(x=>[x.scheduled_for,x.medicine_name,x.dosage||'',x.status,x.created_at||'',x.note||''])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
       const url=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
-      const a=document.createElement('a');a.href=url;a.download='medication-history-'+me.id+'.csv';a.click();URL.revokeObjectURL(url);
+      const a=document.createElement('a');a.href=url;a.download='medication-history-'+patientId+'.csv';a.click();URL.revokeObjectURL(url);
     };
   },
   async profile() {
@@ -3216,7 +3216,7 @@ ${T('Age', age !== null ? age + ' years' : '')}${T('Gender', p.gender)}${T('Bloo
 ${T('Address', p.address, 'w2')}${T('Allergies', p.allergies, 'w2')}${T('Long-term Conditions', p.chronic_conditions, 'w2')}
 ${T('Emergency Contact', pair(p.emergency_contact_name, p.emergency_contact_phone))}${T('Caregiver', pair(p.caregiver_name, p.caregiver_phone))}</div>
 <h3 style="margin-bottom:12px">Health records</h3>
-<div class="tiles r3">${N('Prescriptions', rx.length, 'prescriptions')}${N('Discharge summaries', ds.length, 'discharge')}${N('Reports', rp.length, 'reports')}${N('Documents', dc.length, 'documents')}${N('Medical history', hs.length, 'history')}${N('Timeline', rx.length + ds.length + rp.length + dc.length + hs.length, 'timeline')}</div></div>
+<div class="tiles r3">${N('Prescriptions', rx.length, 'prescriptions')}${N('Discharge summaries', ds.length, 'discharge')}${N('Reports', rp.length, 'reports')}${N('Documents', dc.length, 'documents')}${N('Medical history', hs.length, 'history')}${N('Timeline', rx.length + ds.length + rp.length + dc.length + hs.length, 'timeline')}</div>\n<button class="pri" style="margin-top:14px" onclick="openPatientMedicationDashboard(${u.id},'${esc(u.full_name).replace(/'/g,"\\'")}')">Open medication dashboard</button></div>
 <div class="pi-side"><h3>${esc(u.full_name)}</h3><p class="sub">${esc(u.email || u.phone)}</p>
 <span class="role">${u.is_active ? 'Active account' : 'Inactive account'}</span>
 <div class="side-box"><b>Profile</b><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% of profile details filled in</small></div>
@@ -3303,7 +3303,7 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
   history: rec('history')
 };
 async function assignWorker(patientId, workerId) { try { await api('/admin/users/'+patientId+'/assign-worker?worker_id='+workerId,{method:'POST'}); toast('Patient allocation updated'); } catch(x){toast(x.message,1);} }
-function openP(id) { pid = id; go('patient'); }
+function openPatientMedicationDashboard(id,name) { V.dashboard(id,name,true).catch(e=>{ $('#main').innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }\nfunction openP(id) { pid = id; go('patient'); }
 async function rmP(id) { try { await api('/workers/me/patients/' + id, { method: 'DELETE' }); if (pid === id) pid = null; render(); } catch (x) { toast(x.message, 1); } }
 async function act(id, on) { try { await api(`/admin/users/${id}/active?is_active=${on}`, { method: 'PATCH' }); toast('Updated'); await loadPats(); render(); } catch (x) { toast(x.message, 1); } }
 async function delU(id) {
