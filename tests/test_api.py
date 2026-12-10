@@ -500,3 +500,24 @@ def test_personalized_recommendations_use_patient_dose_history(client):
     assert follow_up.status_code == 200, follow_up.text
     assert follow_up.json()["recommendations"][0]["type"] == "medication_follow_up"
     assert "missed" in follow_up.json()["recommendations"][0]["description"].lower()
+
+
+def test_recording_same_dose_occurrence_updates_existing_log(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    reminder = client.post(f"{API}/reminders", headers=h, json={
+        "medicine_name": "Paracetamol", "reminder_time": "08:30",
+        "start_date": "2026-12-01", "timezone_name": "UTC"
+    }).json()
+    occurrence = "2026-12-09T08:30:00+00:00"
+    first = client.post(f"{API}/reminders/{reminder['id']}/logs", headers=h, json={
+        "scheduled_for": occurrence, "status": "taken"
+    })
+    second = client.post(f"{API}/reminders/{reminder['id']}/logs", headers=h, json={
+        "scheduled_for": occurrence, "status": "skipped", "note": "Corrected by patient"
+    })
+    assert first.status_code == 201 and second.status_code == 201
+    logs = client.get(f"{API}/reminders/{reminder['id']}/logs", headers=h).json()
+    assert len(logs) == 1
+    assert logs[0]["status"] == "skipped"
+    assert logs[0]["note"] == "Corrected by patient"
