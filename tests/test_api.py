@@ -352,7 +352,9 @@ def test_content_repository(client):
 
 
 def test_health_endpoint(client):
-    assert client.get("/health").json() == {"status": "ok"}
+    health = client.get("/health").json()
+    assert health["status"] == "ok"
+    assert isinstance(health["database_configured"], bool)
 
 
 # ---------- Milestone 3: medication reminders and emergency information ----------
