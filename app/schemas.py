@@ -512,6 +512,73 @@ class MedicationReminderOut(ORMModel):
         return value
 
 
+class HealthcareFacilityCreate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
+    facility_type: Annotated[str, StringConstraints(pattern=r"^(hospital|phc|chc|clinic|health_center|diagnostic_center|pharmacy|ambulance)$")] = "hospital"
+    phone: Optional[Phone] = None
+    emergency_phone: Optional[Phone] = None
+    address: Optional[str] = None
+    village: Optional[str] = None
+    district: Optional[str] = None
+    state: Optional[str] = None
+    pin_code: Optional[Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]] = None
+    services: Optional[str] = None
+    opening_hours: Optional[str] = None
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    is_active: bool = True
+
+    @model_validator(mode="after")
+    def coordinates_together(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be supplied together")
+        return self
+
+
+class HealthcareFacilityUpdate(BaseModel):
+    name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]] = None
+    facility_type: Optional[Annotated[str, StringConstraints(pattern=r"^(hospital|phc|chc|clinic|health_center|diagnostic_center|pharmacy|ambulance)$")]] = None
+    phone: Optional[Phone] = None
+    emergency_phone: Optional[Phone] = None
+    address: Optional[str] = None
+    village: Optional[str] = None
+    district: Optional[str] = None
+    state: Optional[str] = None
+    pin_code: Optional[Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]] = None
+    services: Optional[str] = None
+    opening_hours: Optional[str] = None
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    is_active: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def coordinates_together(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be supplied together")
+        return self
+
+
+class HealthcareFacilityOut(ORMModel):
+    id: int
+    name: str
+    facility_type: str
+    phone: Optional[str] = None
+    emergency_phone: Optional[str] = None
+    address: Optional[str] = None
+    village: Optional[str] = None
+    district: Optional[str] = None
+    state: Optional[str] = None
+    pin_code: Optional[str] = None
+    services: Optional[str] = None
+    opening_hours: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    is_active: bool
+    created_by_id: Optional[int] = None
+    created_at: datetime
+    distance_km: Optional[float] = None
+
+
 class PushSubscriptionIn(BaseModel):
     endpoint: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=2048)]
     p256dh: Annotated[str, StringConstraints(min_length=16, max_length=255)]
