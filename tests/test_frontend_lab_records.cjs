@@ -1,8 +1,16 @@
 // Run with node tests/test_frontend_lab_records.cjs (no browser dependencies).
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=['frontend/nearby-labs.js','frontend/record-center.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
-const {labs,records}=vm.runInNewContext(source+'\n({labs:LabFinder,records:RecordCenter})');
+const {labs,records}=vm.runInNewContext(source+'\n({labs:LabFinder,records:RecordCenter})',{URLSearchParams});
 const origin={latitude:23,longitude:88};
+const embed=new URL(labs.embedURL(origin,10));
+assert.equal(embed.origin,'https://www.openstreetmap.org');
+assert.equal(embed.pathname,'/export/embed.html');
+assert.equal(embed.searchParams.get('marker'),'23,88');
+assert.equal(embed.searchParams.get('bbox').split(',').length,4);
+assert.ok(labs.buildQuery(origin,10).includes('around:10000,23,88'));
+assert.ok(labs.buildQuery(origin,10).includes('patholog'));
+assert.ok(source.includes('overpass.private.coffee'));
 const points=labs.fromOSM([{type:'node',id:1,lat:23.01,lon:88,tags:{name:'Lab A',healthcare:'laboratory'}},{type:'way',id:2,center:{lat:23.02,lon:88},tags:{name:'Lab B'}},{type:'node',id:3,lat:25,lon:88,tags:{name:'Far away'}},{type:'node',id:4,tags:{name:'No coordinates'}}],origin,10);
 assert.equal(points.length,2);
 assert.equal(points[0].name,'Lab A');

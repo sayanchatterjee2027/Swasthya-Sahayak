@@ -521,10 +521,12 @@ def personalized_health_recommendations(
     reminders = db.query(MedicationReminder).filter(
         MedicationReminder.patient_id == pid, MedicationReminder.is_active.is_(True)
     ).all()
-    since = datetime.now(timezone.utc) - timedelta(days=7)
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(days=7)
     logs = db.query(MedicationReminderLog).filter(
         MedicationReminderLog.patient_id == pid,
-        MedicationReminderLog.scheduled_for >= since
+        MedicationReminderLog.scheduled_for >= since,
+        MedicationReminderLog.scheduled_for <= now
     ).all()
     taken = sum(1 for item in logs if item.status == "taken")
     skipped = sum(1 for item in logs if item.status == "skipped")
@@ -541,7 +543,7 @@ def personalized_health_recommendations(
             "reason": "Recent medication dose records",
             "content": None,
         })
-    elif reminders:
+    elif reminders and not logs:
         recommendations.append({
             "type": "medication_support",
             "title": "Keep recording each dose",
@@ -549,19 +551,19 @@ def personalized_health_recommendations(
             "reason": "You have active medication reminders",
             "content": None,
         })
-    else:
-        recommendations.append({
-            "type": "medication_setup",
-            "title": "Set up medicine reminders",
-            "description": "If a clinician has prescribed regular medicine, add its exact schedule from the prescription to receive reminders.",
-            "reason": "No active medication reminders are saved",
-            "content": None,
-        })
+    # Empty profiles and a routine, fully recorded schedule need no dashboard prompt.
+    # Ignore common placeholders and explicitly negated entries rather than treating
+    # "none" or "no known allergies" as a positive medical record.
+    def recorded_entries(value):
+        placeholders = {"", "-", "none", "nil", "n/a", "na", "not applicable", "unknown",
+                        "not known", "not recorded", "normal", "healthy", "no", "nka", "nkda"}
+        entries = str(value or "").lower().replace(";", ",").replace("\n", ",").split(",")
+        return [p.strip() for p in entries if p.strip().rstrip(".") not in placeholders
+                and not p.strip().startswith(("no ", "none ", "not ", "negative for ", "denies "))]
 
-    health_context = " ".join([
-        (profile.chronic_conditions or "") if profile else "",
-        (profile.allergies or "") if profile else "",
-    ]).lower()
+    conditions = recorded_entries(profile.chronic_conditions if profile else None)
+    allergies = recorded_entries(profile.allergies if profile else None)
+    health_context = " ".join(conditions)
     topic_rules = [
         (("diabetes", "blood sugar"), ("diabetes", "blood sugar")),
         (("blood pressure", "hypertension"), ("blood pressure", "hypertension")),
@@ -573,26 +575,27 @@ def personalized_health_recommendations(
     for needles, terms in topic_rules:
         if any(term in health_context for term in needles):
             topics.extend(terms)
-    content_query = db.query(HealthContent).filter(HealthContent.is_published.is_(True))
-    content_rows = content_query.filter(HealthContent.language.in_([lang, "en"])).order_by(HealthContent.created_at.desc()).limit(100).all()
-    used_ids = set()
-    for row in content_rows:
-        haystack = ((row.title or "") + " " + (row.tags or "") + " " + (row.body or "")[:500]).lower()
-        if topics and not any(term in haystack for term in topics):
-            continue
-        if row.id in used_ids:
-            continue
-        used_ids.add(row.id)
-        recommendations.append({
-            "type": "health_education",
-            "title": row.title,
-            "description": (row.body or "")[:420],
-            "reason": "Related to health information saved in your profile" if topics else "General preventive health education",
-            "content": {"id": row.id, "title": row.title, "language": row.language},
-        })
-        if len([item for item in recommendations if item["type"] == "health_education"]) >= 3:
-            break
-    if profile and profile.allergies:
+    if topics:
+        content_query = db.query(HealthContent).filter(HealthContent.is_published.is_(True))
+        content_rows = content_query.filter(HealthContent.language.in_([lang, "en"])).order_by(HealthContent.created_at.desc()).limit(100).all()
+        used_ids = set()
+        for row in content_rows:
+            haystack = ((row.title or "") + " " + (row.tags or "") + " " + (row.body or "")[:500]).lower()
+            if not any(term in haystack for term in topics):
+                continue
+            if row.id in used_ids:
+                continue
+            used_ids.add(row.id)
+            recommendations.append({
+                "type": "health_education",
+                "title": row.title,
+                "description": (row.body or "")[:420],
+                "reason": "Related to health information saved in your profile",
+                "content": {"id": row.id, "title": row.title, "language": row.language},
+            })
+            if len([item for item in recommendations if item["type"] == "health_education"]) >= 3:
+                break
+    if allergies:
         recommendations.insert(0, {
             "type": "profile_safety",
             "title": "Keep your allergy information updated",

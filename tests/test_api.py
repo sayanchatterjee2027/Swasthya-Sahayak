@@ -555,25 +555,47 @@ def test_push_subscription_is_disabled_until_vapid_is_configured(client, monkeyp
 
 
 def test_personalized_recommendations_use_patient_dose_history(client):
+    from datetime import datetime, timedelta, timezone
+    yesterday = datetime.now(timezone.utc) - timedelta(days=1)
     register_patient(client)
     h = login(client, "9876543210")
     initial = client.get(f"{API}/ai/recommendations", headers=h)
     assert initial.status_code == 200, initial.text
-    assert initial.json()["recommendations"][0]["type"] == "medication_setup"
+    assert initial.json()["recommendations"] == []
 
     reminder = client.post(f"{API}/reminders", headers=h, json={
         "medicine_name": "Paracetamol", "reminder_time": "08:30",
-        "start_date": "2026-12-01", "timezone_name": "UTC"
+        "start_date": (yesterday - timedelta(days=1)).date().isoformat(), "timezone_name": "UTC"
     })
     assert reminder.status_code == 201, reminder.text
     logged = client.post(f"{API}/reminders/{reminder.json()['id']}/logs", headers=h, json={
-        "scheduled_for": "2026-12-09T08:30:00+00:00", "status": "missed"
+        "scheduled_for": yesterday.replace(hour=8, minute=30, second=0, microsecond=0).isoformat(), "status": "missed"
     })
     assert logged.status_code == 201, logged.text
     follow_up = client.get(f"{API}/ai/recommendations", headers=h)
     assert follow_up.status_code == 200, follow_up.text
     assert follow_up.json()["recommendations"][0]["type"] == "medication_follow_up"
     assert "missed" in follow_up.json()["recommendations"][0]["description"].lower()
+
+
+def test_follow_up_hides_generic_content_and_placeholder_profile_data(client):
+    register_patient(client, profile={"allergies": "No known allergies", "chronic_conditions": "None"})
+    h = login(client, "9876543210")
+    admin = login(client, "9000000000", "AdminPass123")
+    for title, tag in [("Handwashing basics", "hygiene"), ("Diabetes education", "diabetes")]:
+        result = client.post(f"{API}/content", headers=admin, json={
+            "title": title, "body": "General educational material.", "category": "preventive",
+            "language": "en", "tags": [tag],
+        })
+        assert result.status_code == 201, result.text
+    def suggestions():
+        return client.get(f"{API}/ai/recommendations", headers=h).json()["recommendations"]
+    assert suggestions() == []
+    assert client.put(f"{API}/patients/me/profile", headers=h, json={"allergies": "Penicillin", "chronic_conditions": "Diabetes"}).status_code == 200
+    items = suggestions()
+    assert any(item["type"] == "profile_safety" for item in items)
+    assert any(item["title"] == "Diabetes education" for item in items)
+    assert all(item["title"] != "Handwashing basics" for item in items)
 
 
 def test_recording_same_dose_occurrence_updates_existing_log(client):
