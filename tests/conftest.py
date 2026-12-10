@@ -35,7 +35,7 @@ def register_worker(client, phone="9123456780", name="Asha Worker"):
     if existing.status_code == 200:
         match = next((u for u in existing.json() if u["phone"] == phone), None)
         if match:
-            return client.get(f"{API}/users/me", headers=admin) if match["id"] == -1 else _worker_detail(client, match["id"], phone)
+            return _worker_detail(client, match["id"], phone)
     body = {"full_name": name, "phone": phone, "password": "Passw0rd!",
             "role": "healthcare_worker", "worker_type": "asha", "facility_name": "Serampore PHC",
             "permissions": ["view_own_records", "edit_own_profile", "view_assigned_patients",
@@ -63,13 +63,17 @@ def register_patient(client, phone="9876543210", name="Rina Das", lang="bn", **e
     if worker.status_code != 200:
         return worker
     worker_id = worker.json()["id"]
+    profile = extra.pop("profile", None)
     body = {"full_name": name, "phone": phone, "password": "Passw0rd!",
             "preferred_language": lang, "role": "patient", "worker_id": worker_id,
             "permissions": ["view_own_records", "edit_own_profile", "upload_own_documents", "use_ai_assistance"]}
-    if "profile" in extra:
-        body["profile"] = extra.pop("profile")
     body.update(extra)
-    return client.post(f"{API}/admin/accounts", json=body, headers=_admin_headers(client))
+    created = client.post(f"{API}/admin/accounts", json=body, headers=_admin_headers(client))
+    if created.status_code != 201 or not profile:
+        return created
+    patient_headers = login(client, phone)
+    updated = client.put(f"{API}/patients/me/profile", json=profile, headers=patient_headers)
+    return created if updated.status_code == 200 else updated
 
 
 def login(client, username, password="Passw0rd!"):
