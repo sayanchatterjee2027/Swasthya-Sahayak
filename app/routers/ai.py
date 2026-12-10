@@ -543,15 +543,7 @@ def personalized_health_recommendations(
             "reason": "Recent medication dose records",
             "content": None,
         })
-    elif reminders and not logs:
-        recommendations.append({
-            "type": "medication_support",
-            "title": "Keep recording each dose",
-            "description": "Mark each scheduled dose as taken, skipped or missed so your care team can review your progress.",
-            "reason": "You have active medication reminders",
-            "content": None,
-        })
-    # Empty profiles and a routine, fully recorded schedule need no dashboard prompt.
+    # An active reminder alone is not a follow-up issue. Empty profiles need no prompt.
     # Ignore common placeholders and explicitly negated entries rather than treating
     # "none" or "no known allergies" as a positive medical record.
     def recorded_entries(value):

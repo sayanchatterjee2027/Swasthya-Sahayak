@@ -5,6 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..constants import Role
 from ..database import get_db
 from ..deps import get_current_user, require_roles
@@ -80,6 +81,13 @@ def list_facilities(
         located.sort(key=lambda item: item[0])
         return [_out(row, distance) for distance, row in located]
     return [_out(row) for row in rows]
+
+
+@router.get("/map-config")
+def maps_config(_: User = Depends(get_current_user)):
+    """Return only a dedicated, referrer-restricted browser Maps Embed API key."""
+    key = (settings.GOOGLE_MAPS_EMBED_API_KEY or "").strip()
+    return {"embed_enabled": bool(key), "embed_key": key or None}
 
 
 @router.get("/{facility_id}", response_model=HealthcareFacilityOut)

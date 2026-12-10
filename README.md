@@ -42,6 +42,17 @@ uvicorn app.main:app --reload
 
 Tables are created automatically at startup, and the first admin is created from the `FIRST_ADMIN_*` settings. To start with a clean database, stop the server and delete `demo.db`.
 
+### Google Maps for Labs & Test Centres
+
+The app uses Google Maps search mode, with a key-free "Open in Google Maps" fallback.
+To enable the embedded search map:
+
+1. In Google Cloud Console, enable the **Maps Embed API** in a project with an enabled billing account. The Embed API itself is available at no charge.
+2. Make a dedicated browser API key. Restrict its API access to **Maps Embed API** and restrict website referrers to the app's actual origins (for example `http://localhost:8000/*` and your deployment domain).
+3. Add `GOOGLE_MAPS_EMBED_API_KEY=your-restricted-key` to your local `.env`, or the deployment environment, and restart/redeploy. Never commit an actual key. The browser necessarily receives this specific restricted key; do not reuse any private Google Cloud server key.
+
+Google Maps results, ratings, opening hours and place details are shown inside Google Maps. The app does not scrape or store those results; its optional staff directory is independent.
+
 ### Docker (API + PostgreSQL)
 ```bash
 docker compose up --build
