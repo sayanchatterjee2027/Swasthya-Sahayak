@@ -1898,7 +1898,10 @@ html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button
 .page-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:max-content;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--accent);font-size:.78rem;font-weight:650;white-space:nowrap;flex:none}
 .page-back:disabled{opacity:.45;cursor:default}
 #auth .panel>.page-back{margin:0 0 12px}
-#app .top>.page-back{margin:0}
+#app-navigation-back{max-width:1600px;margin:0 auto;padding:12px clamp(16px,3vw,38px) 0}
+#app-navigation-back[hidden],#auth-back[hidden]{display:none!important}
+#app-navigation-back .page-back{margin:0}
+#app-navigation-back:not([hidden])~#main{padding-top:14px}
 #auth #seg:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:14px 0}
 #auth #seg button{min-width:0;line-height:1.3;white-space:normal;padding:10px 6px}
 #auth #seg button svg{flex:none}
@@ -3156,6 +3159,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
 .record-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-top:14px}.record-card{border:1px solid var(--line);border-radius:12px;margin:0;padding:14px;min-width:0;box-shadow:none;overflow-wrap:anywhere}.record-title,.record-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.record-title{justify-content:space-between}.record-card small{display:block;margin:8px 0;color:var(--mute)}.record-snippet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-wrap}.record-rx-filter{display:block;margin:12px 0}.record-rx-filter input{max-width:420px}
 @media(max-width:600px){.record-form{grid-template-columns:1fr}.record-heading input{width:100%}}
 </style>
+<link rel="stylesheet" href="/app/admin-dashboard.css">
 </head>
 <body>
 <div id="auth">
@@ -3167,7 +3171,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
     <ul class="points"><li>Health guidance in your own language</li><li>Upload and keep medical documents</li><li>One timeline for the whole health history</li></ul>
   </div>
   <div class="panel">
-    <button type="button" class="page-back" id="auth-back" disabled aria-label="Go back">← Back</button>
+    <button type="button" class="page-back" id="auth-back" hidden aria-label="Go back">← Back</button>
     <h2 id="ph"></h2>
     <p id="ps" class="note"></p>
     <div class="seg" id="seg"></div>
@@ -3181,10 +3185,10 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
   <aside class="app-sidebar"><div class="sidebar-resize-handle" id="sidebar-resize" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" title="Drag to resize sidebar"></div><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav><div class="sidebar-actions"><a class="emergency-action" href="tel:108" aria-label="Call ambulance 108"><span class="action-icon">☎</span><span>108 Emergency call</span></a><button id="out" class="logout-action" type="button"><span class="action-icon">↪</span><span>Log out</span></button></div></aside>
   <div>
     <div class="top">
-      <button type="button" class="page-back" id="app-back" disabled aria-label="Go back">← Back</button>
       <div id="who"></div>
       <div class="r"><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install App</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><label class="top-language" style="margin:0"><select id="lang" aria-label="Choose language"></select></label><button class="theme" type="button"></button></div>
     </div>
+    <div id="app-navigation-back" hidden><button type="button" class="page-back" id="app-back" aria-label="Go back">← Back</button></div>
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
     <main id="main"></main>
   </div>
@@ -3201,6 +3205,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
 
 <script src="/app/nearby-labs.js"></script>
 <script src="/app/record-center.js"></script>
+<script src="/app/admin-dashboard.js"></script>
 <script>
 const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
 const $ = s => document.querySelector(s);
@@ -3369,7 +3374,7 @@ function selectRegistrationRole(role) {
   if(!['patient','healthcare_worker'].includes(role))return;
   isNew=true;registrationRole=role;authForm();
 }
-function updateAuthBack(){ $('#auth-back').disabled=!isNew && $('#reset-panel').hidden; }
+function updateAuthBack(){ $('#auth-back').hidden=!isNew && $('#reset-panel').hidden; }
 $('#auth-back').onclick=()=>{
   if(!$('#reset-panel').hidden){$('#reset-panel').hidden=true;$('#reset-message').textContent='';updateAuthBack();return;}
   if(isNew&&registrationRole){registrationRole=null;authForm();return;}
@@ -3603,7 +3608,7 @@ function go(v, goingBack=false) {
     if(navHistory.length>100)navHistory.shift();
   }
   navCurrent=next;
-  $('#app-back').disabled=!navHistory.length;
+  $('#app-navigation-back').hidden=!navHistory.length;
   if (view === 'voice' && v !== 'voice' && window.__stopSahayakVoice) { window.__stopSahayakVoice(); window.__stopSahayakVoice = null; }
   view = v;
   document.body.classList.toggle('voice-assistant-active', v === 'voice');
@@ -4718,7 +4723,7 @@ const V = {
       try { const patient=await api('/workers/me/patients',{method:'POST',json:body}); toast('Patient account created and assigned (ID '+patient.id+')'); await loadPats(); render(); } catch(x) { toast(x.message,1); }
     };
   },
-  async stats() { await staffOverview(true); },
+  async stats() { await AdminDashboard.render({main:$('#main'),api,esc,go,openPatient:openP,openWorker:openWorkerRecord,isCurrent:()=>view==='stats'&&me?.role==='admin',toast,langs,ico}); },
   async workerOverview() { await staffOverview(false); },
   async patient() {
     const [u, rx, ds, rp, dc, hs] = await Promise.all([api('/patients/' + pid), api('/prescriptions?patient_id=' + pid), api('/discharge-summaries?patient_id=' + pid), api('/medical-reports?patient_id=' + pid), api('/documents?patient_id=' + pid), api('/history/entries?patient_id=' + pid)]);

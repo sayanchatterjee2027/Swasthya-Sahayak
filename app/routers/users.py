@@ -2,7 +2,7 @@ from typing import List, Optional
 import json
 import secrets
 import string
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_
@@ -13,7 +13,11 @@ from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
+    Appointment,
+    ChatConversation,
     Document,
+    HealthcareFacility,
+    MedicationReminder,
     DischargeSummary,
     HealthContent,
     MedicalReport,
@@ -727,4 +731,97 @@ def admin_stats(db: Session = Depends(get_db), _: User = Depends(require_roles(R
             .group_by(User.preferred_language)
             .all()
         ),
+    }
+
+@router.get("/admin/dashboard", tags=["Admin"])
+def admin_dashboard(
+    days: int = Query(30, ge=1, le=365),
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles(Role.admin)),
+):
+    """Aggregate dashboard data, without loading every patient's clinical records."""
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(days=days)
+    patient_role, worker_role = Role.patient.value, Role.healthcare_worker.value
+
+    def count(model, *criteria):
+        return db.query(func.count(model.id)).filter(*criteria).scalar() or 0
+
+    def group(model, column, *criteria):
+        return dict(db.query(column, func.count(model.id)).filter(*criteria).group_by(column).all())
+
+    patients = count(User, User.role == patient_role)
+    workers = count(User, User.role == worker_role)
+    active_patients = count(User, User.role == patient_role, User.is_active.is_(True))
+    active_workers = count(User, User.role == worker_role, User.is_active.is_(True))
+    allocated = (db.query(func.count(func.distinct(PatientWorkerLink.patient_id)))
+                 .join(User, User.id == PatientWorkerLink.patient_id)
+                 .filter(User.role == patient_role).scalar() or 0)
+    worker_types = {str(kind or "other"): amount for kind, amount in
+                    db.query(WorkerProfile.worker_type, func.count(User.id))
+                    .select_from(User).outerjoin(WorkerProfile, WorkerProfile.user_id == User.id)
+                    .filter(User.role == worker_role).group_by(WorkerProfile.worker_type).all()}
+    # Profiles without a worker type and explicitly "other" are grouped together.
+    worker_types["other"] = workers - sum(v for k, v in worker_types.items() if k != "other")
+    verified = (db.query(func.count(User.id)).join(WorkerProfile, WorkerProfile.user_id == User.id)
+                .filter(User.role == worker_role, WorkerProfile.is_verified.is_(True)).scalar() or 0)
+    record_models = {
+        "prescriptions": Prescription, "medical_reports": MedicalReport,
+        "discharge_summaries": DischargeSummary, "documents": Document,
+        "reminders": MedicationReminder, "health_content": HealthContent,
+        "ai_conversations": ChatConversation,
+    }
+    totals = {key: count(model) for key, model in record_models.items()}
+    activity = {key: count(model, model.created_at >= since, model.created_at <= now)
+                for key, model in record_models.items()}
+    activity.update(
+        patients=count(User, User.role == patient_role, User.created_at >= since, User.created_at <= now),
+        workers=count(User, User.role == worker_role, User.created_at >= since, User.created_at <= now),
+        appointments=count(Appointment, Appointment.created_at >= since, Appointment.created_at <= now),
+    )
+    appointments = group(Appointment, Appointment.status)
+    pending = {
+        "patient_signups": count(PatientRegistrationRequest, PatientRegistrationRequest.status == "pending"),
+        "worker_signups": count(WorkerRegistrationRequest, WorkerRegistrationRequest.status == "pending"),
+        "worker_verification": workers - verified,
+        "password_resets": count(PasswordResetRequest, PasswordResetRequest.status == "pending"),
+        "appointment_requests": appointments.get("requested", 0),
+    }
+    # These are profile completeness indicators, not clinical assessments.
+    profiles = db.query(PatientProfile).join(User, User.id == PatientProfile.user_id).filter(User.role == patient_role)
+    with_conditions = profiles.filter(func.length(func.trim(PatientProfile.chronic_conditions)) > 0).count()
+    with_allergies = profiles.filter(func.length(func.trim(PatientProfile.allergies)) > 0).count()
+    with_emergency = profiles.filter(func.length(func.trim(PatientProfile.emergency_contact_phone)) > 0).count()
+    condition_counts = {}
+    for raw, amount in profiles.with_entities(PatientProfile.chronic_conditions, func.count(PatientProfile.id)).group_by(PatientProfile.chronic_conditions).all():
+        if not raw:
+            continue
+        unique = {" ".join(part.split()).casefold() for part in raw.replace(";", ",").replace("\n", ",").split(",") if part.strip()}
+        for condition in unique:
+            condition_counts[condition] = condition_counts.get(condition, 0) + amount
+
+    def recent(role):
+        rows = (db.query(User.id, User.full_name, User.is_active, User.preferred_language,
+                         User.created_at, WorkerProfile.worker_type, WorkerProfile.is_verified)
+                .outerjoin(WorkerProfile, WorkerProfile.user_id == User.id)
+                .filter(User.role == role).order_by(User.created_at.desc(), User.id.desc()).limit(5).all())
+        return [{"id": row.id, "name": row.full_name, "active": row.is_active,
+                 "language": row.preferred_language, "created_at": row.created_at,
+                 "worker_type": row.worker_type, "verified": row.is_verified} for row in rows]
+
+    return {
+        "generated_at": now, "days": days, "since": since,
+        "patients": {"total": patients, "active": active_patients, "allocated": allocated,
+                     "unallocated": patients - allocated, "with_conditions": with_conditions,
+                     "with_allergies": with_allergies, "with_emergency_contact": with_emergency},
+        "workers": {"total": workers, "active": active_workers, "verified": verified, "by_type": worker_types},
+        "appointments": {"total": sum(appointments.values()), "by_status": appointments,
+                         "upcoming_confirmed": count(Appointment, Appointment.status == "confirmed", Appointment.scheduled_at >= now)},
+        "facilities": {"active": count(HealthcareFacility, HealthcareFacility.is_active.is_(True)),
+                       "diagnostic_centres": count(HealthcareFacility, HealthcareFacility.is_active.is_(True),
+                                                   HealthcareFacility.facility_type == "diagnostic_center")},
+        "records": totals, "pending": pending, "activity": activity,
+        "languages": group(User, User.preferred_language, User.role == patient_role),
+        "conditions": dict(sorted(condition_counts.items(), key=lambda x: (-x[1], x[0]))[:6]),
+        "recent_patients": recent(patient_role), "recent_workers": recent(worker_role),
     }

@@ -1,0 +1,16 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const d=vm.runInNewContext(fs.readFileSync('frontend/admin-dashboard.js','utf8')+'\nAdminDashboard');
+assert.equal(d.pct(2,4),50);
+assert.equal(d.pct(0,0),0);
+const data={patients:{total:3,active:2,allocated:1},workers:{total:1,verified:0},appointments:{total:0},facilities:{active:1,diagnostic_centres:1},records:{documents:2},pending:{worker_signups:1},activity:{patients:1,documents:1},days:7};
+const csv=d.csv(data);
+assert.ok(csv.includes('"All time","Patients","3"'));
+assert.ok(csv.includes('"Last 7 days","New patients","1"'));
+assert.ok(csv.includes('"Current queue","worker signups","1"'));
+const index=fs.readFileSync('frontend/index.html','utf8');
+assert.ok(!index.match(/<div class="top">\s*<button[^>]*id="app-back"/));
+assert.ok(index.includes('id="app-navigation-back" hidden'));
+assert.ok(index.includes("$('#app-navigation-back').hidden=!navHistory.length;"));
+assert.ok(index.includes("$('#auth-back').hidden=!isNew"));
+assert.ok(index.includes('AdminDashboard.render'));
+console.log('Dashboard calculation, CSV and Back navigation checks passed.');
