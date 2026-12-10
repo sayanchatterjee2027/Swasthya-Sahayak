@@ -51,7 +51,7 @@ To enable the embedded search map:
 2. Make a dedicated browser API key. Restrict its API access to **Maps Embed API** and restrict website referrers to the app's actual origins (for example `http://localhost:8000/*` and your deployment domain).
 3. Add `GOOGLE_MAPS_EMBED_API_KEY=your-restricted-key` to your local `.env`, or the deployment environment, and restart/redeploy. Never commit an actual key. The browser necessarily receives this specific restricted key; do not reuse any private Google Cloud server key.
 
-Google Maps results, ratings, opening hours and place details are shown inside Google Maps. The app does not scrape or store those results; its optional staff directory is independent.
+Google Maps results, ratings, opening hours and place details are shown inside Google Maps. The app does not scrape or store those results; its optional staff directory is independent. The Map area selector sets the initial embedded map zoom for both typed locations and GPS searches; its kilometre values are approximate map views, not strict Google Maps search boundaries. For GPS searches, the staff directory applies the selected distance radius. When the embedded map is not configured, the radius selector works for GPS directory searches only; other map zoom controls are available directly in Google Maps.
 
 ### Docker (API + PostgreSQL)
 ```bash
