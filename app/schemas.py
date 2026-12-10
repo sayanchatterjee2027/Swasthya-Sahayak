@@ -21,6 +21,7 @@ from .constants import (
     DocumentType,
     Gender,
     HistoryType,
+    Role,
     WorkerType,
 )
 
@@ -428,11 +429,17 @@ class AdminUserOut(UserOut):
 
     password_hash_preview: str = ""
     worker_id: Optional[int] = None
+    is_verified: Optional[bool] = None
 
     @classmethod
     def from_user(cls, user):
         data = UserOut.model_validate(user).model_dump()
-        return cls(**data, password_hash_preview=(user.hashed_password or "")[:15] + "...")
+        verification = (
+            bool(user.worker_profile and user.worker_profile.is_verified)
+            if user.role == Role.healthcare_worker.value else None
+        )
+        return cls(**data, password_hash_preview=(user.hashed_password or "")[:15] + "...",
+                   is_verified=verification)
 
 
 class AdminCreate(UserBase):

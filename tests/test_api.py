@@ -81,13 +81,25 @@ def test_worker_registration_and_admin_verification(client):
     worker_id = r.json()["id"]
 
     admin = login(client, "9000000000", "AdminPass123")
+
+    def listed_worker():
+        response = client.get(f"{API}/admin/users", headers=admin)
+        assert response.status_code == 200, response.text
+        rows = response.json()
+        assert all(row["is_verified"] is None for row in rows if row["role"] != "healthcare_worker")
+        return next(row for row in rows if row["id"] == worker_id)
+
+    assert listed_worker()["is_verified"] is False
     v = client.patch(f"{API}/admin/workers/{worker_id}/verify", headers=admin)
     assert v.status_code == 200 and v.json()["is_verified"] is True
+    assert listed_worker()["is_verified"] is True
     assert client.get(f"{API}/admin/stats", headers=admin).json()["users"]["healthcare_workers"] == 1
 
     # non-admin cannot use admin endpoints
     wh = login(client, "9123456780")
     assert client.get(f"{API}/admin/stats", headers=wh).status_code == 403
+    assert client.patch(f"{API}/admin/workers/{worker_id}/verify", headers=wh).status_code == 403
+    assert listed_worker()["is_verified"] is True
 
 
 # ---------- prescriptions & access control ----------

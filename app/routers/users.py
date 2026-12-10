@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
@@ -443,7 +443,7 @@ def admin_list_users(
     db: Session = Depends(get_db),
     _: User = Depends(require_roles(Role.admin)),
 ):
-    query = db.query(User)
+    query = db.query(User).options(selectinload(User.worker_profile))
     if role:
         query = query.filter(User.role == role.value)
     if q:
