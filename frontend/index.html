@@ -3218,6 +3218,7 @@ $('#lang').onchange = async e => {
 
 $('#pick select').onchange = e => { pid = +e.target.value || null; render(); };
 function go(v) {
+  if (view === 'voice' && v !== 'voice' && window.__stopSahayakVoice) { window.__stopSahayakVoice(); window.__stopSahayakVoice = null; }
   view = v;
   document.body.classList.toggle('voice-assistant-active', v === 'voice');
   const sahajjoWidget = document.getElementById('sahajjo-widget');
@@ -3233,6 +3234,14 @@ function go(v) {
   if (staff) $('#pick select').innerHTML = '<option value="">Choose a patient</option>' + pats.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(p.full_name)} (ID ${p.id})</option>`).join('');
   render();
 }
+// Stop the microphone and any spoken response whenever the app loses visibility or focus.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && window.__stopSahayakVoice) window.__stopSahayakVoice();
+});
+window.addEventListener('blur', () => {
+  if (window.__stopSahayakVoice) window.__stopSahayakVoice();
+});
+
 async function render() {
   const m = $('#main');
   m.classList.remove('view-enter');
@@ -3767,6 +3776,7 @@ const V = {
       conversationActive=false;session++;busy=false;clearRecognition();stopVoiceOutput();
       setMode('');title.textContent='Conversation stopped';status.textContent='Tap Start conversation to begin again.';
     };
+    window.__stopSahayakVoice=stopConversation;
     mic.onclick=()=>{
       if(conversationActive){stopConversation();return;}
       if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
