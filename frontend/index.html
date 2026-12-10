@@ -4329,7 +4329,7 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
       ['view_reports','View reports and statistics'],['use_ai_assistance','Use AI and symptom guidance'],
       ['approve_patient_password_resets','Approve patient password resets'],['approve_staff_password_resets','Approve staff password resets']
     ];
-    const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
+    const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','approve_patient_password_resets','view_reports','manage_users','manage_health_content','manage_patient_assignments','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
     $('#main').innerHTML = `<h2>Users Authentication</h2>
       <details class="add user-create-box"><summary>Add user</summary><form id="account-form">
         <div class="account-fields">
