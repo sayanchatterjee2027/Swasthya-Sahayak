@@ -2917,10 +2917,26 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 @media(max-width:560px){.emergency-facility{flex-direction:column}.emergency-facility-actions{flex-wrap:wrap}}
 
 
-/* Patient Records: keep folder, full label and chevron visible on one line. */
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle{display:grid!important;grid-template-columns:20px max-content 14px!important;align-items:center!important;justify-content:start!important;column-gap:10px!important;width:max-content!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:12px 12px!important;white-space:nowrap!important;overflow:visible!important}
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle>span:nth-child(2){display:block!important;min-width:max-content!important;max-width:none!important;flex:none!important;white-space:nowrap!important;overflow:visible!important}
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-chevron{display:block!important;min-width:14px!important;width:14px!important;margin:0!important;text-align:center!important;justify-self:end!important}
+/* Patient Records toggle follows the exact alignment and sizing of the other main menu buttons. */
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;min-height:43px!important;
+  box-sizing:border-box!important;margin:0!important;padding:10px 14px!important;
+  gap:12px!important;border:1px solid transparent!important;border-radius:12px!important;
+  white-space:nowrap!important;overflow:hidden!important;
+}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-leading{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 20px!important;width:20px!important;
+}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle>span:nth-child(2){
+  display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;
+}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-chevron{
+  display:block!important;flex:0 0 auto!important;width:auto!important;min-width:12px!important;
+  margin-left:auto!important;text-align:center!important;justify-self:auto!important;
+}
 </style>
 </head>
 <body>
