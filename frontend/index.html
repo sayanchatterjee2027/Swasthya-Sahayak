@@ -3369,7 +3369,8 @@ async function boot() {
     : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : [['stats','Admin Dashboard'], ['users','Users Authentication'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
-  widget.hidden=false;
+  // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
+  widget.hidden=me.role==='admin';
   let sahajjoInitialized=false;
   const hideSahayak=()=>{document.body.classList.remove('sahajjo-popup-open');panel.classList.remove('is-open');panel.classList.add('is-closing');setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);};
   const openSahayak=async()=>{document.body.classList.add('sahajjo-popup-open');panel.hidden=false;panel.classList.remove('is-closing');requestAnimationFrame(()=>panel.classList.add('is-open'));launcher.setAttribute('aria-label','Sahayak AI is open');if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}};
