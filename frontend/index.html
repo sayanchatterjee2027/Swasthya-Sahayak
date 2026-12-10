@@ -369,35 +369,6 @@ table{display:block;overflow-x:auto}
 }
 
 
-/* Admin users table: keep every action button visible */
-.users-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:15px;background:var(--card);overscroll-behavior-x:contain;scrollbar-width:thin}
-.users-table-wrap .users{display:table;width:100%;min-width:1280px;border:0;border-radius:0;table-layout:auto}
-.users-table-wrap .users th,.users-table-wrap .users td{white-space:nowrap;vertical-align:middle}
-.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{min-width:360px;width:360px}
-.users-table-wrap .users td:last-child{white-space:normal}
-.users-table-wrap .users td:last-child button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin:3px 5px 3px 0;min-height:40px;padding:8px 13px;border-radius:10px}
-.users-table-wrap .users td:last-child button.del{color:#b45309}
-@media(min-width:1450px){.users-table-wrap .users{min-width:100%}.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{min-width:340px;width:340px}}
-@media(max-width:900px){.users-table-wrap .users{min-width:1280px}.users-table-wrap .users td:last-child{white-space:nowrap}}
-
-
-/* Compact admin users table so the full row fits on normal desktop screens */
-.users-table-wrap .users{min-width:0;width:100%;table-layout:auto;font-size:.82rem}
-.users-table-wrap .users th,.users-table-wrap .users td{padding:8px 9px;white-space:nowrap;font-size:.82rem}
-.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{width:260px;min-width:260px}
-.users-table-wrap .users td:last-child{white-space:nowrap}
-.users-table-wrap .users td:last-child button{min-height:32px;padding:6px 9px;margin:2px 3px 2px 0;font-size:.76rem;border-radius:8px}
-.users-table-wrap .users td:nth-child(1){width:42px}
-.users-table-wrap .users td:nth-child(2){min-width:125px}
-.users-table-wrap .users td:nth-child(3){min-width:112px}
-.users-table-wrap .users td:nth-child(4){min-width:145px}
-.users-table-wrap .users td:nth-child(5){min-width:75px}
-.users-table-wrap .users td:nth-child(6){min-width:125px}
-.users-table-wrap .users td:nth-child(7){max-width:115px}
-.users-table-wrap .users td:nth-child(7) code{display:inline-block;max-width:105px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-@media(max-width:1100px){.users-table-wrap .users{min-width:1050px}.users-table-wrap .users th,.users-table-wrap .users td{padding:7px 8px}}
-
-
 .reminder-list{display:grid;gap:12px;margin-top:18px}
 .reminder-card{border-left:4px solid #2563eb!important}
 .reminder-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -1891,20 +1862,32 @@ details[open]>summary{color:var(--accent)}
  #main details.user-create-box .permission-panel{width:100%}
 }
 
-/* Compact user directory: preserve account details without oversized rows */
-.users-table-wrap{max-width:100%;overflow-x:auto;overflow-y:hidden}
-.users-table-wrap .users{width:100%;min-width:1180px;table-layout:auto;font-size:.76rem;border-collapse:collapse}
-.users-table-wrap .users th,.users-table-wrap .users td{padding:6px 7px;white-space:nowrap;vertical-align:middle;line-height:1.25}
-.users-table-wrap .users th{font-size:.72rem}
-.users-table-wrap .users td code{display:inline-block;max-width:118px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-size:.7rem}
-.users-table-wrap .users .allocation-cell{display:flex;align-items:center;gap:4px}
-.users-table-wrap .users .allocation-cell select{width:125px;min-width:0;height:29px;padding:3px 6px;font-size:.72rem}
-.users-table-wrap .users .allocation-cell button,.users-table-wrap .users .user-actions button{min-height:28px;padding:4px 7px;margin:1px 2px;font-size:.7rem;border-radius:7px}
-.users-table-wrap .users .user-actions{min-width:190px;white-space:normal}
-.users-table-wrap .users .user-status{display:inline-block;padding:3px 7px;border-radius:12px;font-size:.69rem;font-weight:600}
-.users-table-wrap .users .user-status.active{background:#dcfce7;color:#166534}
-.users-table-wrap .users .user-status.inactive{background:#fee2e2;color:#991b1b}
-@media(max-width:900px){.users-table-wrap .users{min-width:1180px}}
+/* Compact admin user directory: keep all 11 columns, wrap long values and
+   actions, and allow horizontal scrolling only when the available space is small. */
+#app #main .users-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:15px;background:var(--card);overscroll-behavior-x:contain;scrollbar-width:thin}
+#app #main .users-table-wrap .users{display:table;width:100%;min-width:1040px;max-width:none;table-layout:fixed;border:0;border-radius:0;border-collapse:collapse;box-shadow:none}
+#app #main .users-table-wrap .users th,#app #main .users-table-wrap .users td{padding:7px 6px;font-size:.76rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+#app #main .users-table-wrap .users th{font-size:.73rem;font-weight:600}
+#app #main .users-table-wrap .users th:nth-child(1){width:3%}
+#app #main .users-table-wrap .users th:nth-child(2){width:11%}
+#app #main .users-table-wrap .users th:nth-child(3){width:9%}
+#app #main .users-table-wrap .users th:nth-child(4){width:14%}
+#app #main .users-table-wrap .users th:nth-child(5){width:8%}
+#app #main .users-table-wrap .users th:nth-child(6){width:6%}
+#app #main .users-table-wrap .users th:nth-child(7){width:9%}
+#app #main .users-table-wrap .users th:nth-child(8){width:13%}
+#app #main .users-table-wrap .users th:nth-child(9){width:8%}
+#app #main .users-table-wrap .users th:nth-child(10){width:7%}
+#app #main .users-table-wrap .users th:nth-child(11){width:12%}
+#app #main .users-table-wrap .users td code{display:inline;white-space:normal;overflow-wrap:anywhere;font-size:.7rem}
+#app #main .users-table-wrap .users .allocation-cell{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#app #main .users-table-wrap .users .allocation-cell select{flex:1 1 92px;width:100%;min-width:0;max-width:100%;height:29px;min-height:29px;padding:3px 4px;margin:0;font-size:.72rem;border-radius:7px}
+#app #main .users-table-wrap .users .allocation-cell button,#app #main .users-table-wrap .users .user-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:28px;max-width:100%;padding:4px 6px;margin:0;font-size:.7rem;line-height:1.2;white-space:nowrap;border-radius:7px}
+#app #main .users-table-wrap .users .user-actions button{margin:2px 3px 2px 0;vertical-align:middle}
+#app #main .users-table-wrap .users .user-actions button.del{color:var(--bad)}
+#app #main .users-table-wrap .users .user-status{display:inline-block;padding:3px 5px;border-radius:12px;font-size:.69rem;font-weight:600;white-space:nowrap}
+#app #main .users-table-wrap .users .user-status.active{background:#dcfce7;color:#166534}
+#app #main .users-table-wrap .users .user-status.inactive{background:#fee2e2;color:#991b1b}
 
 /* Group all health records under one expandable menu item */
 #nav .nav-group{display:block;width:100%;min-width:0}
