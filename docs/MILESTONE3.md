@@ -21,7 +21,9 @@
 
 ### Emergency information
 - `GET /api/v1/reminders/emergency` returns the authenticated patient's saved contact and health profile details; staff must have existing access to the selected patient.
-- The web screen presents a quick-reference card and click-to-call links for saved emergency/caregiver contacts.
+- The web screen presents a quick-reference card and click-to-call links for saved emergency/caregiver contacts, plus an ambulance call shortcut (108 for the India-focused app).
+- A staff-managed facility directory supports district/state search and optional GPS distance sorting. Only entries added by authorized admin/health-worker accounts are shown; no facility is invented or geocoded.
+- The emergency screen displays published `first_aid` health-content entries in the selected website language when available. Content must be clinician-reviewed before real-world use.
 - It does not dispatch emergency services. Users in immediate danger must contact local emergency services or attend an emergency department.
 
 ## API
@@ -36,6 +38,8 @@
 - `GET /reminders/cron`: protected all-patient scheduler dispatch; requires `REMINDER_CRON_SECRET`.
 - `GET /reminders/push/public-key`, `POST /reminders/push/subscriptions`, `DELETE /reminders/push/subscriptions`: manage a signed-in user's PWA push subscription.
 - `GET /reminders/emergency?patient_id=`: read saved emergency details.
+- `/facilities`: staff-managed create/update/deactivate API; authenticated directory search by district/state/text or GPS coordinates and radius.
+- `GET /content?category=first_aid&language=`: published first-aid guidance shown on the emergency page.
 - `GET /ai/recommendations?patient_id=&language=`: personalized non-diagnostic health education and medication follow-up prompts.
 
 All endpoints are under `/api/v1`.
@@ -63,4 +67,4 @@ All endpoints are under `/api/v1`.
 
 ## Database note
 
-The reminder and push subscription tables are registered through SQLAlchemy metadata. Existing PostgreSQL deployments need `migrations/20261207_add_reminder_notification_dedup.sql` and `migrations/20261210_add_push_and_reminder_idempotency.sql` applied. The latter creates `push_subscriptions` and a unique index for one dose log per scheduled occurrence. Existing patient, prescription, document and profile records are not intentionally modified.
+The reminder, push subscription and healthcare facility tables are registered through SQLAlchemy metadata. Existing PostgreSQL deployments need `migrations/20261207_add_reminder_notification_dedup.sql` and `migrations/20261210_add_push_and_reminder_idempotency.sql` and `migrations/20261210_add_healthcare_facilities.sql` applied. The latter creates `push_subscriptions` and a unique index for one dose log per scheduled occurrence. Existing patient, prescription, document and profile records are not intentionally modified.
