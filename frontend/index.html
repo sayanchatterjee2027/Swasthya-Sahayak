@@ -2124,7 +2124,7 @@ details[open]>summary{color:var(--accent)}
 #app:not(.mini) .app-sidebar #nav .nav-submenu[hidden]{display:none!important}
 #app:not(.mini) .sidebar-actions{flex:none}
 @media(max-width:800px){
- #app{display:grid!important;grid-template-columns:minmax(220px,240px) minmax(0,1fr)!important}
+ #app{display:grid!important;grid-template-columns:var(--sidebar-width,240px) minmax(0,1fr)!important}
  #app .app-sidebar{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important;padding:12px 8px!important}
  #app .app-sidebar .brand{display:grid!important;grid-template-columns:32px 34px minmax(0,1fr)!important;flex-direction:row!important;padding:2px 4px 16px!important}
  #app .app-sidebar .brand b{display:block!important;white-space:normal!important}
@@ -3053,12 +3053,11 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
     const nav=app.querySelector('.app-sidebar #nav');
     if(!nav)return;
     const submenu=nav.querySelector('.nav-submenu');
-    const expanded=!!submenu&&!submenu.hidden;
     const wasHidden=submenu?.hidden;
-    if(submenu&&wasHidden){submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';}
+    if(submenu&&wasHidden){submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';submenu.style.display='grid';}
     let required=0;
     const mainButtons=nav.querySelectorAll(':scope > button, :scope > .nav-group > .nav-group-toggle');
-    const submenuButtons=expanded?nav.querySelectorAll('.nav-submenu > button'):[];
+    const submenuButtons=submenu?nav.querySelectorAll('.nav-submenu > button'):[];
     [...mainButtons,...submenuButtons].forEach(button=>{
       const label=button.querySelector('span:not(.action-icon)');
       if(!label)return;
@@ -3067,10 +3066,12 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
       const icon=button.querySelector('svg,img');
       const iconWidth=icon?Math.max(icon.getBoundingClientRect().width,20):0;
       const arrow=button.classList.contains('nav-group-toggle')?22:0;
-      required=Math.max(required,label.scrollWidth+iconWidth+arrow+62);
+      const indent=button.closest('.nav-submenu')?42:0;
+      const buttonPadding=button.closest('.nav-submenu')?28:28;
+      required=Math.max(required,label.getBoundingClientRect().width+iconWidth+arrow+buttonPadding+indent+42);
       Object.assign(label.style,prior);
     });
-    if(submenu&&wasHidden){submenu.hidden=true;submenu.style.visibility='';submenu.style.position='';}
+    if(submenu&&wasHidden){submenu.hidden=true;submenu.style.visibility='';submenu.style.position='';submenu.style.display='';}
     saved=Math.min(360,Math.max(220,Math.ceil(required)));
     app.style.setProperty('--sidebar-width',saved+'px');
   };
