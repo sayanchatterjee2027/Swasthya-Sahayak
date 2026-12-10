@@ -1,4 +1,6 @@
 """Curated directory of healthcare facilities entered by authorized staff."""
+import httpx
+
 from math import asin, cos, radians, sin, sqrt
 from typing import Optional
 
@@ -9,6 +11,7 @@ from ..constants import Role
 from ..database import get_db
 from ..deps import get_current_user, require_roles
 from ..models import HealthcareFacility, User
+from ..public_maps import MapLookup, lookup
 from ..schemas import HealthcareFacilityCreate, HealthcareFacilityOut, HealthcareFacilityUpdate
 
 router = APIRouter(prefix="/facilities", tags=["Healthcare facility directory"])
@@ -82,6 +85,15 @@ def list_facilities(
         located.sort(key=lambda item: item[0])
         return [_out(row, distance) for distance, row in located]
     return [_out(row) for row in rows]
+
+
+@router.post("/public-map")
+def public_map(payload: MapLookup, _: User = Depends(get_current_user)):
+    """Same-origin access to public maps; no credentials are forwarded."""
+    try:
+        return lookup(payload)
+    except (httpx.HTTPError, RuntimeError, ValueError, AttributeError):
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Public map search service is temporarily unavailable. Retry shortly.")
 
 
 @router.get("/{facility_id}", response_model=HealthcareFacilityOut)

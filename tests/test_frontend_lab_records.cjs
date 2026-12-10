@@ -48,7 +48,7 @@ async function labPage(providerFails=false){
     const frame=s.get('#lab-map').frame;
     frame.onload();
     assert.equal(frame.contentWindow.data.radius,radius);
-    assert.ok(s.calls.at(-1).includes('radius_km='+radius));
+    assert.ok(s.calls.some(path=>path.includes('radius_km='+radius)));
     assert.equal(s.form.elements.radius.disabled,false);
   }
   assert.equal(s.requests.filter(r=>r.url.includes('photon')).length,1);
@@ -57,7 +57,7 @@ async function labPage(providerFails=false){
   fallback.form.elements.area.value='Bardhaman';fallback.form.elements.area.oninput();
   await fallback.form.elements.radius.onchange();
   assert.ok(fallback.get('#lab-results').innerHTML.includes('Staff lab'));
-  assert.ok(fallback.calls.at(-1).includes('q=Bardhaman'));
+  assert.ok(fallback.calls.some(path=>path.includes('q=Bardhaman')));
   fallback.gps();
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.ok(fallback.get('#lab-status').textContent.includes('Public listings temporarily unavailable'));
@@ -92,4 +92,22 @@ async function labPage(providerFails=false){
   assert.ok(combined.some(p=>p.name==='Example Pathology'));
   assert.ok(combined.some(p=>p.name==='Hospital'));
   console.log('Name-based diagnostic discovery, failover and radius-bound fallback tests passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+(async()=>{
+  const calls=[];
+  const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',{URLSearchParams,AbortController,setTimeout,clearTimeout,fetch:async()=>{throw Error('Browser cross-origin requests blocked');}});
+  const api=async(path,options)=>{
+    assert.equal(path,'/facilities/public-map');
+    assert.equal(options.method,'POST');
+    calls.push(options.json);
+    if(options.json.provider==='area')return {features:[{properties:{name:'Test city'},geometry:{coordinates:[88,23]}}]};
+    return {elements:[{type:'node',id:33,lat:23.01,lon:88,tags:{name:'Example Diagnostic Centre',healthcare:'laboratory'}}]};
+  };
+  const center=await finder.geocode('Test city',api);
+  const results=await finder.publicPlaces(center,5,'Diagnostic labs',api);
+  assert.equal(results.length,1);
+  assert.equal(results[0].name,'Example Diagnostic Centre');
+  assert.deepEqual(calls.map(c=>c.provider),['area','overpass']);
+  console.log('Same-origin public search works when browser cross-origin requests are blocked.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
