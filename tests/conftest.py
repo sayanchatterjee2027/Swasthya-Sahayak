@@ -4,7 +4,7 @@ import tempfile
 # Must be set BEFORE the app is imported so the app uses SQLite instead of PostgreSQL.
 os.environ["DATABASE_URL"] = "sqlite:///./test.db"
 os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="hc_uploads_")
-os.environ["SECRET_KEY"] = "test-secret"
+os.environ["SECRET_KEY"] = "test-only-signing-key-with-at-least-32-bytes"
 os.environ["FIRST_ADMIN_PHONE"] = "9000000000"
 os.environ["FIRST_ADMIN_PASSWORD"] = "AdminPass123"
 os.environ["FIRST_ADMIN_EMAIL"] = "admin@example.com"
