@@ -3058,6 +3058,12 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
  #main details.patient-create-box>form>button{grid-column:1}
  #main details.patient-create-box>form>button.pri{width:100%}
 }
+
+/* Hard-hide the floating Sahayak AI launcher for every admin-role variant. */
+body.system-admin-session #sahajjo-widget,
+body.system-admin-session .sahajjo-widget,
+body.system-admin-session #sahajjo-launcher,
+body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 </head>
 <body>
@@ -3370,7 +3376,10 @@ async function boot() {
     : [['stats','Admin Dashboard'], ['users','Users Authentication'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
-  widget.hidden=me.role==='admin';
+  const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
+  document.body.classList.toggle('system-admin-session',isSystemAdmin);
+  widget.hidden=isSystemAdmin;
+  if(isSystemAdmin){widget.style.setProperty('display','none','important');widget.setAttribute('aria-hidden','true');panel.hidden=true;}
   let sahajjoInitialized=false;
   const hideSahayak=()=>{document.body.classList.remove('sahajjo-popup-open');panel.classList.remove('is-open');panel.classList.add('is-closing');setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);};
   const openSahayak=async()=>{document.body.classList.add('sahajjo-popup-open');panel.hidden=false;panel.classList.remove('is-closing');requestAnimationFrame(()=>panel.classList.add('is-open'));launcher.setAttribute('aria-label','Sahayak AI is open');if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}};
