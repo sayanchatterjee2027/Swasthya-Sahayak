@@ -2917,25 +2917,36 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 @media(max-width:560px){.emergency-facility{flex-direction:column}.emergency-facility-actions{flex-wrap:wrap}}
 
 
-/* Patient Records toggle follows the exact alignment and sizing of the other main menu buttons. */
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  width:100%!important;min-width:0!important;max-width:100%!important;min-height:43px!important;
+/* Patient Records must occupy the same nav row geometry as every sibling item. */
+#app:not(.mini) .app-sidebar #nav>.nav-group{display:block!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;flex:0 0 auto!important}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle{
+  display:flex!important;position:relative!important;align-items:center!important;justify-content:flex-start!important;
+  width:100%!important;height:43px!important;min-height:43px!important;max-height:43px!important;
   box-sizing:border-box!important;margin:0!important;padding:10px 14px!important;
   gap:12px!important;border:1px solid transparent!important;border-radius:12px!important;
-  white-space:nowrap!important;overflow:hidden!important;
+  font:inherit!important;font-size:.9rem!important;font-weight:600!important;line-height:1.3!important;
+  color:inherit!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;
+  background:transparent!important;transform:none!important;box-shadow:none!important;
 }
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-leading{
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle .nav-group-leading{
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  flex:0 0 20px!important;width:20px!important;
+  flex:0 0 20px!important;width:20px!important;height:20px!important;margin:0!important;
 }
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle>span:nth-child(2){
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle>span:nth-child(2){
   display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+  margin:0!important;padding:0!important;line-height:1.3!important;
   white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;
 }
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-chevron{
-  display:block!important;flex:0 0 auto!important;width:auto!important;min-width:12px!important;
-  margin-left:auto!important;text-align:center!important;justify-self:auto!important;
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle .nav-group-chevron{
+  display:block!important;flex:0 0 12px!important;width:12px!important;min-width:12px!important;
+  margin:0 0 0 auto!important;padding:0!important;text-align:center!important;line-height:1!important;
+}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle:hover{
+  background:var(--card)!important;border-color:var(--line)!important;
+  box-shadow:0 5px 16px rgba(20,55,65,.09)!important;transform:translateY(-1px)!important;
+}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle[aria-expanded=true]{
+  background:var(--tint)!important;color:var(--teal)!important;
 }
 </style>
 </head>
