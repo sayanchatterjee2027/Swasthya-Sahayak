@@ -14,7 +14,7 @@ def sample_response():
             {"url": "https://example.test/lab", "title": "Lab directory"}
         ]}},
         {"type": "message", "content": [{"type": "output_text", "text": json.dumps({"places": [
-            {"name": "Example Lab", "address": "Example city", "phone": "", "details": "", "source_url": "https://example.test/lab"},
+            {"name": "Example Lab", "facility_type": "laboratory", "address": "Example city", "phone": "", "details": "", "source_url": "https://example.test/lab"},
             {"name": "Unfounded Lab", "address": "Example city", "phone": "", "details": "", "source_url": "https://invented.test/"}
         ]}), "annotations": []}]}
     ]}
@@ -59,3 +59,25 @@ def test_explicit_online_search_endpoint(client, monkeypatch):
         assert client.post(endpoint, json=body, headers=headers).status_code == 200
         assert upstream.post.call_count == 1
     CACHE.clear()
+
+
+def test_blood_test_search_excludes_hospitals_and_nonmatching_centres():
+    data = sample_response()
+    content = data["output"][1]["content"][0]
+    payload = json.loads(content["text"])
+    examples = [
+        ("District Hospital", "hospital", "Blood tests available"),
+        ("Example Nursing Home", "laboratory", "Pathology lab"),
+        ("Scan Point", "imaging_centre", "MRI"),
+        ("Generic Diagnostics", "diagnostic_centre", "Ultrasound"),
+        ("Blood Sample Point", "sample_collection", ""),
+        ("Pathology Diagnostics", "diagnostic_centre", "Clinical pathology"),
+    ]
+    for name, facility_type, details in examples:
+        payload["places"].append({"name": name, "facility_type": facility_type,
+                                  "address": "Example city", "details": details,
+                                  "source_url": "https://example.test/lab"})
+    content["text"] = json.dumps(payload)
+    for term in ("Blood test laboratory", "Pathology laboratory", "CBC"):
+        assert [p["name"] for p in parse_response(data, term)] == [
+            "Example Lab", "Blood Sample Point", "Pathology Diagnostics"]

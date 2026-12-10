@@ -50,6 +50,15 @@ const LabFinder = (() => {
   const IMAGING_WORDS=/medical.imaging|radiolog|x[- ]?ray|ultrasound|sonograph|mri|ct.scan|imaging|scan cent/;
   const HOSPITAL_WORDS=/hospital|clinic|nursing home|health.center|doctor|phc|chc/;
   const wordsFor=p=>[p.name,p.services,p.type,p.kind].filter(Boolean).join(' ').toLowerCase();
+  const bloodSearch=term=>/blood[ _-]*(test|check|collection)|patholog|haematolog|hematolog|clinical[ _-]*lab|\bcbc\b|প্যাথলজি|রক্ত পরীক্ষা/i.test(term);
+  const hospitalName=/\bhospitals?\b|\bclinics?\b|nursing[ _-]*homes?|polyclinic|health[ _-]*cent(?:re|er)|\bblood[ _-]*(bank|donation)\b|হাসপাতাল/i;
+  const bloodEvidence=/patholog|path[ _-]?labs?|laborator|\blabs?\b|sample[ _-]*collection|blood[ _-]*(test|check|collection)|thyrocare|haematolog|hematolog|প্যাথলজি|রক্ত পরীক্ষা/i;
+  const bloodFacility=p=>{
+    const types=[p.type,p.kind,p.facility_type].filter(Boolean).map(v=>v.toLowerCase());
+    if(types.some(t=>/^(hospital|clinic|doctor|phc|chc|health_center|nursing_home|medical_imaging|radiology|imaging_centre)$/.test(t))||hospitalName.test(p.name||''))return false;
+    if(types.some(t=>/^(laboratory|medical_laboratory|sample_collection)$/.test(t)))return true;
+    return bloodEvidence.test([p.name,p.services,p.details].filter(Boolean).join(' '))&&!/computer lab|chemistry lab|physics lab|photo lab|photographic lab|school lab|college lab/i.test(p.name||'');
+  };
   const diagnostic=p=>p.kind==='diagnostic_center'||LAB_WORDS.test(wordsFor(p))||IMAGING_WORDS.test(wordsFor(p));
   const nearbyCare=p=>HOSPITAL_WORDS.test(wordsFor(p));
   function overpassQuery(origin,radius){
@@ -80,7 +89,7 @@ const LabFinder = (() => {
     }
   }
   async function photonPlaces(origin,radius,term,api){
-    const query=/^(all labs|diagnostic labs|diagnostic centres|labs|test centres)$/i.test(term)?'diagnostic':/blood test|pathology/i.test(term)?'pathology':/x-ray|ultrasound|ct scan|mri/i.test(term)?'diagnostic imaging':term;
+    const query=/^(all labs|diagnostic labs|diagnostic centres|labs|test centres)$/i.test(term)?'diagnostic':bloodSearch(term)?'pathology':/x-ray|ultrasound|ct scan|mri/i.test(term)?'diagnostic imaging':term;
     const key=[origin.latitude,origin.longitude,radius,query.toLowerCase()].join(':');
     const old=cached(lookupCache,key,300000);if(old)return old;
     const dlat=radius/110.574,dlon=radius/(111.32*Math.max(.01,Math.cos(origin.latitude*Math.PI/180)));
@@ -107,7 +116,7 @@ const LabFinder = (() => {
     if(rows.some(p=>matches(p,term)))return rows;
     try{
       const extra=await photonPlaces(origin,radius,term,api);
-      if(!extra.length&&!rows.length&&!/hospital/i.test(term)){
+      if(!extra.length&&!rows.length&&!bloodSearch(term)&&!/hospital/i.test(term)){
         const nearby=await photonPlaces(origin,radius,'hospital',api).catch(()=>[]);
         if(nearby.length)return nearby;
       }
@@ -118,7 +127,7 @@ const LabFinder = (() => {
   const matches=(p,term)=>{
     const q=term.trim().toLowerCase(),words=wordsFor(p);
     if(/^(all labs|diagnostic labs|diagnostic centres|labs|test centres)$/.test(q))return diagnostic(p);
-    if(/blood test|pathology/.test(q))return LAB_WORDS.test(words);
+    if(bloodSearch(q))return bloodFacility(p);
     if(/x-ray|ultrasound|ct scan|mri/.test(q))return IMAGING_WORDS.test(words);
     if(/hospital/.test(q))return /hospital/.test(words);
     return q.split(/\s+/).every(word=>words.includes(word));
@@ -150,14 +159,14 @@ const LabFinder = (() => {
     }
     function show(points,position,term,radius,publicError,staffError){
       const filtered=points.filter(p=>matches(p,term)).sort((a,b)=>(a.distance_km??Infinity)-(b.distance_km??Infinity));
-      const related=filtered.length?[]:points.filter(p=>diagnostic(p)||nearbyCare(p)).sort((a,b)=>(a.distance_km??Infinity)-(b.distance_km??Infinity)).slice(0,20);
+      const related=filtered.length||bloodSearch(term)?[]:points.filter(p=>diagnostic(p)||nearbyCare(p)).sort((a,b)=>(a.distance_km??Infinity)-(b.distance_km??Infinity)).slice(0,20);
       const shown=filtered.length?filtered:related;
       el('#lab-count').textContent=' · '+filtered.length;
       el('#lab-map-caption').textContent=(located(position)?radius+' km search radius':'Area matches only; distance unavailable')+' · '+filtered.length+' matching listings'+(related.length?' · '+related.length+' related facilities':'');
       el('#lab-results').innerHTML=(related.length?'<p class="note"><b>No exact matches. Nearby healthcare facilities:</b> Confirm test availability before visiting.</p>':'')+(shown.map(p=>{
         const phone=String(p.phone||'').split(';')[0].replace(/[^+0-9]/g,'');
         return '<article class="lab-card"><b>'+esc(p.name)+'</b><p>'+esc(p.address||'Address not listed')+'</p><small>'+esc(p.source+(p.distance_km!=null?' · '+p.distance_km.toFixed(1)+' km away':''))+'</small><small>'+esc(p.services||(p.type==='unclassified'?'Test details not listed':p.type?.replace(/_/g,' '))||'Tests not listed')+'</small>'+(p.hours?'<small>'+esc(p.hours)+'</small>':'')+'<div class="lab-actions">'+(located(p)?'<button type="button" data-focus="'+esc(p.id)+'">Show on map</button><a target="_blank" rel="noopener noreferrer" href="'+esc(directionsURL(position,p))+'">'+(located(position)?'Directions':'Open map')+' ↗</a>':'')+(phone?'<a href="tel:'+esc(phone)+'">Call</a>':'')+'</div></article>';
-      }).join('')||'<p class="note">'+(publicError?'Public facility search is temporarily unavailable. Retry or try another area.':'No matching centres are listed in the selected radius. Try 25 km or another search term.')+'</p>');
+      }).join('')||'<p class="note">'+(publicError?'Public facility search is temporarily unavailable. Retry or try another area.':(bloodSearch(term)?'No blood-test laboratories or sample-collection centres found in this radius. Try 25 km or search another area.':'No matching centres are listed in the selected radius. Try 25 km or another search term.'))+'</p>');
       el('#lab-results').querySelectorAll('[data-focus]').forEach(button=>button.onclick=()=>frame?.contentWindow?.postMessage({type:'labs-focus',id:button.dataset.focus},location.origin));
       el('#lab-result-actions').hidden=filtered.length>0&&!publicError;
       el('#lab-widen').hidden=radius===25;
@@ -179,9 +188,9 @@ const LabFinder = (() => {
       try{
         const result=await api('/facilities/online-search',{method:'POST',json:input,timeout:75000});
         if(!active())return;
-        const places=Array.isArray(result?.places)?result.places:[];
+        const places=(Array.isArray(result?.places)?result.places:[]).filter(p=>!bloodSearch(term)||bloodFacility(p));
         el('#lab-count').textContent=' · '+places.length;
-        status.textContent=places.length?'Online search · '+places.length+' sourced listings near '+(area||'your approximate location'):'No sourced listings found. Try a different area or a wider radius.';
+        status.textContent=places.length?'Online search · '+places.length+' sourced listings near '+(area||'your approximate location'):(bloodSearch(term)?'No sourced blood-test laboratories or sample-collection centres found. Try another area or a wider radius.':'No sourced listings found. Try a different area or a wider radius.');
         el('#lab-results').innerHTML=places.map(p=>{
           const query=encodeURIComponent(p.name+', '+p.address);
           const maps='https://www.google.com/maps/search/?api=1&query='+query;

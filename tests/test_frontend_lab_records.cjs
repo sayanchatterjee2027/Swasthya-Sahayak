@@ -16,6 +16,23 @@ assert.equal(labs.normalizePublic({elements},origin,5).length,1);
 assert.ok(labs.matches(normalized[0],'Blood test laboratory'));
 assert.ok(labs.matches(normalized[1],'CT scan and MRI centre'));
 assert.ok(!labs.matches(normalized[0],'CT scan and MRI centre'));
+for(const term of ['Blood test laboratory','Pathology laboratory','CBC test']){
+  for(const facility of [
+    {name:'District Hospital',kind:'hospital',services:'Blood test laboratory'},
+    {name:'City Diagnostic Clinic',services:'Pathology'},
+    {name:'City Diagnostic Centre',kind:'diagnostic_center',services:'X-ray'},
+    {name:'City Scan Centre',kind:'medical_imaging',services:'Blood test'},
+    {name:'Example Hospital',facility_type:'hospital',details:'Blood tests'}
+  ])assert.equal(labs.matches(facility,term),false,facility.name);
+  for(const facility of [
+    {name:'City Pathology'},
+    {name:'Sample Point',kind:'sample_collection'},
+    {name:'City Diagnostic Centre',kind:'diagnostic_center',services:'Blood tests'},
+    {name:'City Diagnostics',facility_type:'laboratory'}
+  ])assert.ok(labs.matches(facility,term),facility.name);
+}
+assert.ok(labs.matches({name:'District Hospital',kind:'hospital'},'Hospitals'));
+
 assert.ok(fs.readFileSync('frontend/index.html','utf8').includes("filter(item=>!['medication_setup','medication_support'].includes(item.type))"));
 const result={text:'Sample OCR text',form:{doctor_name:'Dr. Sen',hospital_name:'Clinic'},entities:{follow_up_details:['Follow up']}};
 assert.equal(records.formValues('prescriptions',result).notes,result.text);
@@ -26,14 +43,14 @@ const form={elements:{doctor_name:{value:''}}};records.resetOCR(form,{textConten
 const esc=s=>String(s).replace(/</g,'&lt;');assert.ok(records.markup({text:'<script>'},esc).includes('&lt;script>'));
 console.log('Free map query, radius filtering, follow-up filter and OCR mapping checks passed.');
 
-async function labPage(providerFails=false){
+async function labPage(providerFails=false,staffRows=[{id:4,name:'Staff lab',latitude:23.01,longitude:88,services:'Pathology'}]){
   const controls={},calls=[],requests=[];
   const get=selector=>controls[selector]??={textContent:'',innerHTML:'',hidden:false,disabled:false,querySelectorAll:()=>[],replaceChildren(frame){this.frame=frame;}};
   const form=get('#lab-search');
   form.elements={area:{value:''},term:{value:'Diagnostic labs'},radius:{value:'10',disabled:false}};
   const page={isConnected:true,querySelector:get},main={innerHTML:'',querySelector:()=>page};
   let gpsSuccess;
-  const api=async path=>{calls.push(path);return [{id:4,name:'Staff lab',latitude:23.01,longitude:88,services:'Pathology'}];};
+  const api=async path=>{calls.push(path);return staffRows;};
   const fetch=async(url,options)=>{requests.push({url,options});if(providerFails)throw new Error('Unavailable');return {ok:true,json:async()=>url.includes('photon')?{features:[{properties:{name:'Bardhaman',countrycode:'IN'},geometry:{coordinates:[88,23]}}]}:{elements}};};
   const context={URLSearchParams,AbortController,setTimeout,clearTimeout,fetch,location:{origin:'https://example.test'},document:{createElement:()=>({contentWindow:{postMessage(data){this.data=data;}}})},navigator:{geolocation:{getCurrentPosition:fn=>gpsSuccess=fn}}};
   const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',context);
@@ -63,6 +80,12 @@ async function labPage(providerFails=false){
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.ok(fallback.get('#lab-status').textContent.includes('Public listings temporarily unavailable'));
   assert.ok(fallback.get('#lab-external').href.startsWith('https://www.openstreetmap.org/'));
+  const hospitalOnly=await labPage(true,[{id:5,name:'District Hospital',facility_type:'hospital',latitude:23.01,longitude:88,services:'Blood tests'}]);
+  hospitalOnly.form.elements.area.value='Bardhaman';
+  hospitalOnly.form.elements.term.value='Blood test laboratory';
+  await hospitalOnly.form.elements.radius.onchange();
+  assert.ok(!hospitalOnly.get('#lab-results').innerHTML.includes('District Hospital'));
+  assert.equal(hospitalOnly.get('#lab-count').textContent,' · 0');
   console.log('Repeated radius selection, cached public searches, GPS and staff fallback checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
@@ -92,6 +115,12 @@ async function labPage(providerFails=false){
   assert.equal(combined.length,2);
   assert.ok(combined.some(p=>p.name==='Example Pathology'));
   assert.ok(combined.some(p=>p.name==='Hospital'));
+  const blood=await photon.publicPlaces(origin,5,'Blood test laboratory');
+  assert.deepEqual(Array.from(blood.filter(p=>labs.matches(p,'Blood test laboratory')),p=>p.name),['Example Pathology']);
+  const fallbackQueries=[];
+  const empty=provider(async url=>{fallbackQueries.push(url);return jsonResponse(url.includes('overpass')?{elements:[]}:{features:[]});});
+  await empty.publicPlaces(origin,5,'Blood test laboratory');
+  assert.ok(!fallbackQueries.some(url=>url.includes('q=hospital')));
   console.log('Name-based diagnostic discovery, failover and radius-bound fallback tests passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
@@ -121,7 +150,7 @@ async function labPage(providerFails=false){
   const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',{URLSearchParams,AbortController,setTimeout,clearTimeout});
   await finder.render({innerHTML:'',querySelector:()=>page},async(path,options)=>{
     calls.push({path,options});
-    return {places:[{name:'Example Diagnostic',address:'Bardhaman, West Bengal',source_url:'https://example.test/lab',source_title:'Facility website',phone:'1234567890'}]};
+    return {places:[{name:'Example Diagnostic',address:'Bardhaman, West Bengal',source_url:'https://example.test/lab',source_title:'Facility website',phone:'1234567890'}, {name:'District Hospital',facility_type:'hospital',address:'Bardhaman',details:'Blood tests available'}, {name:'Dedicated Lab',facility_type:'laboratory',address:'Bardhaman'}]};
   },String);
   assert.equal(calls.length,0);
   await get('#lab-ai-search').onclick();
@@ -132,5 +161,10 @@ async function labPage(providerFails=false){
   assert.ok(get('#lab-results').innerHTML.includes('https://www.google.com/maps/search/?api=1&query=Example%20Diagnostic'));
   assert.ok(get('#lab-results').innerHTML.includes('https://example.test/lab'));
   assert.equal(get('#lab-ai-search').disabled,false);
+  form.elements.term.value='Blood test laboratory';
+  await get('#lab-ai-search').onclick();
+  assert.ok(get('#lab-results').innerHTML.includes('Dedicated Lab'));
+  assert.ok(!get('#lab-results').innerHTML.includes('District Hospital'));
+  assert.equal(get('#lab-count').textContent,' · 1');
   console.log('Explicit online search, sourced cards and Google Maps redirect checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

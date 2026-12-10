@@ -1,5 +1,6 @@
 """Explicit, source-backed OpenAI web search for public facility listings."""
 import json
+import re
 from threading import Lock
 from time import monotonic
 from typing import Literal, Optional
@@ -28,12 +29,28 @@ class OnlineFacilitySearch(BaseModel):
         return self
 
 
-FIELDS = ("name", "address", "phone", "details", "source_url")
+FACILITY_TYPES = ("laboratory", "sample_collection", "diagnostic_centre", "imaging_centre", "hospital", "clinic", "other")
+FIELDS = ("name", "address", "phone", "details", "source_url", "facility_type")
+BLOOD_SEARCH = re.compile(r"blood[ _-]*(test|check|collection)|patholog|haematolog|hematolog|clinical[ _-]*lab|\bcbc\b|প্যাথলজি|রক্ত পরীক্ষা", re.I)
+HOSPITAL_NAME = re.compile(r"\bhospitals?\b|\bclinics?\b|nursing[ _-]*homes?|polyclinic|health[ _-]*cent(?:re|er)|\bblood[ _-]*(bank|donation)\b|হাসপাতাল", re.I)
+BLOOD_EVIDENCE = re.compile(r"patholog|path[ _-]?labs?|laborator|\blabs?\b|sample[ _-]*collection|blood[ _-]*(test|check|collection)|thyrocare|haematolog|hematolog|প্যাথলজি|রক্ত পরীক্ষা", re.I)
+
+
+def blood_facility(item):
+    kind = item.get("facility_type")
+    name = str(item.get("name") or "")
+    if HOSPITAL_NAME.search(name) or kind not in ("laboratory", "sample_collection", "diagnostic_centre"):
+        return False
+    return kind in ("laboratory", "sample_collection") or bool(BLOOD_EVIDENCE.search(
+        name + " " + str(item.get("details") or "")))
+
+
 SCHEMA = {
     "type": "object",
     "properties": {"places": {"type": "array", "items": {
         "type": "object",
-        "properties": {key: {"type": "string"} for key in FIELDS},
+        "properties": {**{key: {"type": "string"} for key in FIELDS},
+                       "facility_type": {"type": "string", "enum": list(FACILITY_TYPES)}},
         "required": list(FIELDS), "additionalProperties": False,
     }}},
     "required": ["places"], "additionalProperties": False,
@@ -56,7 +73,7 @@ def google_maps_link(name, address):
     return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": f"{name}, {address}"})
 
 
-def parse_response(response):
+def parse_response(response, term="Diagnostic labs"):
     sources, text, searched = {}, [], False
     for item in response.get("output", []):
         if item.get("type") == "web_search_call" and item.get("status") == "completed":
@@ -91,9 +108,12 @@ def parse_response(response):
         key = (name.casefold(), address.casefold())
         if not name or not address or url not in sources or key in seen:
             continue
+        if BLOOD_SEARCH.search(term) and not blood_facility(item):
+            continue
         seen.add(key)
         places.append({"name": name, "address": address, "phone": str(item.get("phone") or "")[:80],
                        "details": str(item.get("details") or "")[:300], "source_url": url,
+                       "facility_type": str(item.get("facility_type") or "other"),
                        "source_title": str(sources[url])[:150], "maps_url": google_maps_link(name, address)})
         if len(places) == 10:
             break
@@ -126,8 +146,11 @@ def search_online(payload: OnlineFacilitySearch):
             "10 distinct facilities. Each MUST have a real name, published address or locality sufficient to identify "
             "the establishment, and a source_url exactly matching a web source supporting that specific facility. "
             "Do not invent places, addresses, phone numbers, available tests or distances. Leave phone or details "
-            "empty if not explicitly supported. Nearby alternatives may be included only when labelled as such in "
-            "details. Prefer the requested radius, but do not claim exact distances or service availability. "
+            "empty if not explicitly supported. Classify each establishment by its actual type. For blood-test, pathology, "
+            "CBC or blood-sample collection searches, return ONLY dedicated medical laboratories, pathology labs, "
+            "sample collection centres, or diagnostic centres with source-supported blood testing. Never return general "
+            "hospitals, clinics, nursing homes, blood donation banks or imaging-only centres for these searches, even as alternatives. "
+            "For other searches, label any nearby alternatives in details. Prefer the requested radius, but do not claim exact distances. "
             "Return an empty places array if nothing can be substantiated. No medical advice."
         ),
         "input": json.dumps(search, ensure_ascii=False),
@@ -138,7 +161,7 @@ def search_online(payload: OnlineFacilitySearch):
         response = client.post(settings.OPENAI_BASE_URL.rstrip("/") + "/responses",
                                headers={"Authorization": "Bearer " + settings.OPENAI_API_KEY}, json=request)
         response.raise_for_status()
-        result = parse_response(response.json())
+        result = parse_response(response.json(), payload.term)
     with LOCK:
         if len(CACHE) >= 100:
             CACHE.pop(next(iter(CACHE)))
