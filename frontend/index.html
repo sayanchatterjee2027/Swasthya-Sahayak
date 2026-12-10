@@ -2916,6 +2916,11 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 .first-aid-guide p{white-space:pre-wrap;line-height:1.55}
 @media(max-width:560px){.emergency-facility{flex-direction:column}.emergency-facility-actions{flex-wrap:wrap}}
 
+
+/* Patient Records: keep folder, full label and chevron visible on one line. */
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle{display:grid!important;grid-template-columns:20px max-content 14px!important;align-items:center!important;justify-content:start!important;column-gap:10px!important;width:max-content!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:12px 12px!important;white-space:nowrap!important;overflow:visible!important}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle>span:nth-child(2){display:block!important;min-width:max-content!important;max-width:none!important;flex:none!important;white-space:nowrap!important;overflow:visible!important}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-chevron{display:block!important;min-width:14px!important;width:14px!important;margin:0!important;text-align:center!important;justify-self:end!important}
 </style>
 </head>
 <body>
@@ -3029,7 +3034,7 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
     saved=Math.min(360,Math.max(220,Math.ceil(widest+72)));
     app.style.setProperty('--sidebar-width',saved+'px');
   };
-  fitSidebarToLabels();
+  window.fitSwasthyaSidebarToLabels=fitSidebarToLabels;
   window.addEventListener('resize',fitSidebarToLabels);
   const move=e=>{
     if(!dragging)return;
@@ -3223,6 +3228,7 @@ async function boot() {
   $('#nav').innerHTML = N.map(n => Array.isArray(n)
     ? `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`
     : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-records"><span class="nav-group-leading">${ico('folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-records" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
+  requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
   document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
   const recordToggle=$('#nav .nav-group-toggle'), recordSubmenu=$('#nav .nav-submenu');
   recordToggle.onclick=()=>{const expanded=recordToggle.getAttribute('aria-expanded')==='true';recordToggle.setAttribute('aria-expanded',String(!expanded));recordSubmenu.hidden=expanded;};
@@ -4388,13 +4394,3 @@ if (tok) boot();
 </body>
 </html>
 
-
-/* Keep the Patient Records group label and expand arrow inside the sidebar. */
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle{
-  display:flex!important;align-items:center!important;width:100%!important;min-width:0!important;
-  box-sizing:border-box!important;padding-left:14px!important;padding-right:12px!important;gap:12px!important;
-  overflow:hidden!important;white-space:nowrap!important;
-}
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-leading{flex:0 0 20px!important;width:20px!important}
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle>span:nth-child(2){display:block!important;flex:1 1 0!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
-#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-chevron{display:block!important;flex:0 0 auto!important;min-width:12px!important;margin-left:0!important;line-height:1!important}
