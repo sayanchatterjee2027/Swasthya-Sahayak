@@ -4387,3 +4387,14 @@ if (tok) boot();
 <script src="/app/i18n.js" defer></script>
 </body>
 </html>
+
+
+/* Keep the Patient Records group label and expand arrow inside the sidebar. */
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle{
+  display:flex!important;align-items:center!important;width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;padding-left:14px!important;padding-right:12px!important;gap:12px!important;
+  overflow:hidden!important;white-space:nowrap!important;
+}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-leading{flex:0 0 20px!important;width:20px!important}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle>span:nth-child(2){display:block!important;flex:1 1 0!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+#app:not(.mini) .app-sidebar #nav .nav-group>.nav-group-toggle .nav-group-chevron{display:block!important;flex:0 0 auto!important;min-width:12px!important;margin-left:0!important;line-height:1!important}
