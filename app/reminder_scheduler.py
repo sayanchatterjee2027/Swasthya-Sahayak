@@ -1,0 +1,42 @@
+"""Always-on process scheduler for medication reminders.
+
+Vercel/serverless deployments must invoke the protected /reminders/cron endpoint
+from an external scheduler because serverless instances do not stay alive.
+"""
+from datetime import datetime, timezone
+
+from apscheduler.schedulers.background import BackgroundScheduler
+
+from .database import SessionLocal
+from .models import MedicationReminder
+from .routers.reminders import _dispatch_due_for_patient
+
+
+def dispatch_due_reminders() -> dict:
+    db = SessionLocal()
+    try:
+        patient_ids = [row[0] for row in db.query(MedicationReminder.patient_id)
+                       .filter(MedicationReminder.is_active.is_(True)).distinct().all()]
+        now = datetime.now(timezone.utc)
+        sent = 0
+        for patient_id in patient_ids:
+            sent += len(_dispatch_due_for_patient(db, patient_id, now))
+        return {"patients_checked": len(patient_ids), "notifications": sent}
+    finally:
+        db.close()
+
+
+def start_reminder_scheduler() -> BackgroundScheduler:
+    scheduler = BackgroundScheduler(timezone="UTC")
+    scheduler.add_job(
+        dispatch_due_reminders,
+        trigger="interval",
+        minutes=1,
+        id="medication-reminder-dispatch",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=30,
+    )
+    scheduler.start()
+    return scheduler
