@@ -3134,6 +3134,27 @@ body.system-admin-session #sahajjo-widget,
 body.system-admin-session .sahajjo-widget,
 body.system-admin-session #sahajjo-launcher,
 body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+.lab-page{display:grid;gap:14px}.lab-page h2,.lab-page h3{margin:0 0 8px}
+.lab-panel{border:1px solid var(--line);background:var(--card);border-radius:15px;padding:16px;min-width:0}
+.lab-search{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end;gap:10px;margin-bottom:10px}
+.lab-search label{margin:0}.lab-search input,.lab-search select,.lab-panel input{width:100%;min-width:0;box-sizing:border-box}
+.lab-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.35fr);gap:14px;align-items:start}
+.lab-card{padding:12px 0;border-bottom:1px solid var(--line);margin:0;box-shadow:none;border-radius:0;background:transparent}
+.lab-card-top,.lab-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lab-card small{display:block;margin:4px 0}.lab-card p{margin:5px 0;overflow-wrap:anywhere}
+.lab-source{font-size:.72rem;color:var(--mute);border:1px solid var(--line);border-radius:12px;padding:3px 7px}
+.lab-actions a{padding:7px 5px}.lab-map-panel iframe{width:100%;height:450px;border:0;border-radius:12px}
+@media(max-width:820px){.lab-layout{grid-template-columns:1fr}.lab-map-panel iframe{height:350px}}
+
+.record-center{display:grid;gap:14px}.record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.record-heading h2,.record-heading h3{margin:0}.record-heading p{margin:5px 0}
+.record-count,.record-tag{font-size:.78rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.record-panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}.record-add summary{font-weight:700;cursor:pointer}.record-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.record-form label{min-width:0;margin:0}.record-form input,.record-form textarea,.record-form select{box-sizing:border-box;width:100%;min-width:0}
+.record-wide,.record-form label:has(textarea),.record-upload,.record-ocr-button{grid-column:1/-1}
+.record-upload{border:1px dashed var(--line);border-radius:12px;padding:16px;background:var(--bg);display:grid;gap:7px}.record-upload small{color:var(--mute)}
+.record-ocr-button{font-weight:700;color:var(--ink)}.record-ocr-preview{border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0;background:var(--card)}.record-ocr-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font:inherit;font-size:.86rem;line-height:1.5}
+.record-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-top:14px}.record-card{border:1px solid var(--line);border-radius:12px;margin:0;padding:14px;min-width:0;box-shadow:none;overflow-wrap:anywhere}.record-title,.record-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.record-title{justify-content:space-between}.record-card small{display:block;margin:8px 0;color:var(--mute)}.record-snippet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-wrap}.record-rx-filter{display:block;margin:12px 0}.record-rx-filter input{max-width:420px}
+@media(max-width:600px){.record-form{grid-template-columns:1fr}.record-heading input{width:100%}}
 </style>
 </head>
 <body>
@@ -3178,6 +3199,8 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
 <div id="viewer" hidden><div class="vbox"><div class="vhead"><b id="vname"></b><span><button id="vdl" type="button">Download</button> <button type="button" onclick="closeV()">Close</button></span></div><div id="vbody"></div></div></div>
 <div id="toast" role="status"></div>
 
+<script src="/app/nearby-labs.js"></script>
+<script src="/app/record-center.js"></script>
 <script>
 const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
 const $ = s => document.querySelector(s);
@@ -3332,7 +3355,7 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
-const NAVI = { appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
+const NAVI = { labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
@@ -3502,9 +3525,9 @@ async function boot() {
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:[['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']]};
   const voice = ['voice','Voice assistant'];
-  const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['appointments','Appointments'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], ['appointments','Appointment requests'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : [['stats','Admin Dashboard'], ['users','Users Authentication'], ['appointments','Appointment requests'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+  const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['appointments','Appointments'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : [['stats','Admin Dashboard'], ['users','Users Authentication'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
   const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
@@ -4080,7 +4103,12 @@ async function renderAppointments(){
 }
 
 /* ---------- screens ---------- */
+function openRecordCenter(kind){
+  const patientId=pid;
+  return RecordCenter.render(kind,{main:$('#main'),api,esc,toast,patientId,staff:me.role!=='patient',fld,viewDoc,explain,showHtml,refresh:render,isCurrent:()=>view===kind&&pid===patientId,attach});
+}
 const V = {
+  async labs() { await LabFinder.render($('#main'), api, esc); },
   async appointments() { await renderAppointments(); },
   async sahajjo(target='#main',compact=false) {
     let conversations=[],activeId=null,sending=false,currentLanguage=me.preferred_language||'en',recognition=null;
@@ -4107,17 +4135,19 @@ const V = {
   },
 
   async prescriptions() {
-    const rows = await api('/prescriptions?patient_id=' + pid);
+    const entryPatient=pid;const rows = await api('/prescriptions?patient_id=' + entryPatient);
+    if(view!=='prescriptions'||pid!==entryPatient)return;
     let selected = null, language = me.preferred_language || 'en', objectUrl = null, currentExplanation = null;
     const deletePrescription=async id=>{if(!confirm('Delete this prescription? This action cannot be undone.'))return;try{await api('/prescriptions/'+id,{method:'DELETE'});if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}selected=null;const index=rows.findIndex(x=>x.id===id);if(index>=0)rows.splice(index,1);toast('Prescription deleted');main();}catch(error){toast(error.message,1);}};
     const quick = ['en','hi','te','ta'];
     const langLabel = code => ({en:'English',hi:'हिन्दी',te:'తెలుగు',ta:'தமிழ்'}[code] || (langs.find(x=>x.code===code)?.name || code));
     const makeLangs = () => '<div class="rx-langbar"><label class="rx-language-label" for="rx-language-select">Language</label><select id="rx-language-select" aria-label="Choose prescription language">'+langs.map(x=>'<option value="'+x.code+'" '+(x.code===language?'selected':'')+'>'+esc(lname(x))+'</option>').join('')+'</select></div>';
     const main = () => {
-      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar rx-heading-row"><h2>Prescriptions</h2></div>'
-        + '<details class="add"><summary>Add / upload prescription</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label class="rx-upload-drop" for="rx-prescription-file"><input id="rx-prescription-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><span class="rx-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M17 48h31a11 11 0 0 0 1-22A18 18 0 0 0 15 22a13 13 0 0 0 2 26Z" fill="currentColor"/><path d="M32 43V23m0 0-9 9m9-9 9 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rx-upload-copy"><strong>Upload prescription</strong><small>Drag a file here or <em>browse files</em></small><small class="rx-upload-types">PDF, JPG, PNG or WebP · Optional</small><small class="rx-upload-filename" id="rx-upload-filename">No file selected</small></span></label><label>Purpose of upload '+(me.role !== 'patient' ? '<i class="req">*</i>' : '(optional)')+'<input name="description" placeholder="Why is this prescription being added?" '+(me.role !== 'patient' ? 'required' : '')+'></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button class="pri">Save prescription</button></form></details>'
+      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar rx-heading-row record-heading"><div><h2>Prescriptions</h2><p class="note">Scan prescriptions, review text and understand instructions in your language.</p></div><span class="record-count">'+rows.length+' saved</span></div>'
+        + '<details class="add"><summary>Add / upload prescription</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label class="rx-upload-drop" for="rx-prescription-file"><input id="rx-prescription-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><span class="rx-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M17 48h31a11 11 0 0 0 1-22A18 18 0 0 0 15 22a13 13 0 0 0 2 26Z" fill="currentColor"/><path d="M32 43V23m0 0-9 9m9-9 9 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rx-upload-copy"><strong>Upload prescription</strong><small>Drag a file here or <em>browse files</em></small><small class="rx-upload-types">PDF, JPG, PNG or WebP · Optional</small><small class="rx-upload-filename" id="rx-upload-filename">No file selected</small></span></label><label>Purpose of upload '+(me.role !== 'patient' ? '<i class="req">*</i>' : '(optional)')+'<input name="description" placeholder="Why is this prescription being added?" '+(me.role !== 'patient' ? 'required' : '')+'></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button type="submit" class="pri">Save prescription</button></form></details>'
         + (selected?'<div class="rx-selected-menu rx-after-add"><label for="rx-switcher">All prescriptions</label><select id="rx-switcher" aria-label="Switch prescription">'+rows.map(x=>'<option value="'+x.id+'" '+(x.id===selected.id?'selected':'')+'>'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||'Date not recorded')+' · '+(x.doctor_name||'Doctor not recorded'))+'</option>').join('')+'</select><button type="button" id="rx-back">← List view</button><button type="button" class="del" id="rx-delete-selected">Delete prescription</button></div>': '')
-        + (selected ? '<div class="rx-toolbar rx-language-row">'+makeLangs()+'</div><div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Loading original prescription…</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" class="listen-control" type="button" title="Read the complete prescription explanation aloud"><svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg><span>Listen</span></button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div>' : (rows.length ? '<div class="rx-selection-grid">'+rows.map(x=>'<article class="rx-selection-card"><button type="button" class="rx-selection-open" data-rxselect="'+x.id+'"><strong>'+esc(x.diagnosis||'Prescription')+'</strong><span>'+esc(x.prescribed_date||'Date not recorded')+'</span><small>'+esc(x.doctor_name?'Dr. '+x.doctor_name:'Doctor not recorded')+' · '+(x.items||[]).length+' medicines</small><em>View prescription →</em></button><button type="button" class="del" data-rxdelete="'+x.id+'">Delete</button></article>').join('')+'</div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>'))+'</div>';
+        + (selected ? '<div class="rx-toolbar rx-language-row">'+makeLangs()+'</div><div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Loading original prescription…</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" class="listen-control" type="button" title="Read the complete prescription explanation aloud"><svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg><span>Listen</span></button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div>' : (rows.length ? '<label class="record-rx-filter">Search prescriptions<input id="rx-search" type="search" placeholder="Doctor, diagnosis or date"></label><div class="rx-selection-grid">'+rows.map(x=>'<article class="rx-selection-card"><button type="button" class="rx-selection-open" data-rxselect="'+x.id+'"><strong>'+esc(x.diagnosis||'Prescription')+'</strong><span>'+esc(x.prescribed_date||'Date not recorded')+'</span><small>'+esc(x.doctor_name?'Dr. '+x.doctor_name:'Doctor not recorded')+' · '+(x.items||[]).length+' medicines</small><em>View prescription →</em></button><button type="button" class="del" data-rxdelete="'+x.id+'">Delete</button></article>').join('')+'</div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>'))+'</div>';
+      $('#rx-search')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.rx-selection-card').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));});
       $('#rx-back')?.addEventListener('click',()=>{selected=null;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}main();});
       $('#rx-delete-selected')?.addEventListener('click',()=>deletePrescription(selected.id));
       document.querySelectorAll('[data-rxdelete]').forEach(button=>button.addEventListener('click',()=>deletePrescription(+button.dataset.rxdelete)));
@@ -4125,17 +4155,29 @@ const V = {
       document.querySelectorAll('[data-rxselect]').forEach(b=>b.addEventListener('click',()=>{selected=rows.find(x=>x.id===+b.dataset.rxselect)||null;main();loadSelected();}));
       $('#rx-language-select')?.addEventListener('change',e=>{language=e.target.value;loadExplanation();});
       $('#rx-speak')?.addEventListener('click',()=>{if(activeSpeech||activeAudio||('speechSynthesis'in window&&window.speechSynthesis.speaking)){stopVoiceOutput();return;}const text=$('#rx-translated')?.innerText||'';if(text)speakReminder(text);});
-      const form=$('#rf');let pendingDoc=null;
+      const form=$('#rf'),patientId=pid;
       const uploadInput=$('#rx-prescription-file');
-      uploadInput?.addEventListener('change',()=>{const name=uploadInput.files?.[0]?.name||'No file selected';const nameEl=$('#rx-upload-filename');if(nameEl)nameEl.textContent=name;});
-      $('#rx-ocr')?.addEventListener('click',async()=>{const file=form.querySelector('[name=file]').files[0];if(!file)return toast('Choose a prescription file first',1);try{toast('Reading prescription…');const fd=new FormData();fd.append('file',file);fd.append('patient_id',pid);fd.append('document_type','prescription');fd.append('description',form.elements.description?.value||'');pendingDoc=(await api('/documents',{method:'POST',body:fd})).id;const got=await api('/ai/documents/'+pendingDoc+'/read',{method:'POST'});for(const key of ['doctor_name','diagnosis','prescribed_date','items'])if(got.form[key]&&form.elements[key])form.elements[key].value=got.form[key];$('#rx-ocr-result').innerHTML='<details open><summary>Text extracted from file</summary><pre>'+esc(got.text||'(No readable text found)')+'</pre></details>';toast('OCR complete. Please verify all details.');}catch(e){toast(e.message,1);}});
-      form?.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),file=fd.get('file'),body={patient_id:pid},purpose=fd.get('description')||'';fd.delete('file');fd.delete('description');for(const [k,v] of fd)if(v!=='')body[k]=v;try{if(pendingDoc)body.document_id=pendingDoc;else if(file?.size){const up=new FormData();up.append('file',file);up.append('patient_id',pid);up.append('document_type','prescription');up.append('description',purpose);body.document_id=(await api('/documents',{method:'POST',body:up})).id;}body.items=(body.items||'').split('\n').filter(x=>x.trim()).map(line=>{const [medicine_name,dosage,frequency,duration_days,timing]=line.split('|').map(v=>v.trim());return {medicine_name,dosage:dosage||null,frequency:frequency||null,duration_days:duration_days?+duration_days:null,timing:timing||null};});await api('/prescriptions',{method:'POST',json:body});toast('Prescription saved');render();}catch(err){toast(err.message,1);}});
+      uploadInput?.addEventListener('change',()=>{const name=uploadInput.files?.[0]?.name||'No file selected';const nameEl=$('#rx-upload-filename');if(nameEl)nameEl.textContent=name;RecordCenter.resetOCR(form,$('#rx-ocr-result'));});
+      $('#rx-ocr')?.addEventListener('click',()=>RecordCenter.preview({form,button:$('#rx-ocr'),result:$('#rx-ocr-result'),kind:'prescriptions',patientId,api,esc,toast}));
+      form?.addEventListener('submit',async e=>{
+        e.preventDefault();const button=form.querySelector('button.pri');if(button.disabled)return;
+        const fd=new FormData(form),file=fd.get('file'),body={patient_id:patientId},purpose=fd.get('description')||'';
+        fd.delete('file');fd.delete('description');for(const [k,v] of fd)if(v!=='')body[k]=v;
+        let docId=null;button.disabled=true;$('#rx-ocr').disabled=true;
+        try{
+          body.items=(body.items||'').split('\n').filter(x=>x.trim()).map(line=>{const [medicine_name,dosage,frequency,duration_days,timing]=line.split('|').map(v=>v.trim());return {medicine_name,dosage:dosage||null,frequency:frequency||null,duration_days:duration_days?+duration_days:null,timing:timing||null};});
+          if(file?.size){const up=new FormData();up.append('file',file);up.append('patient_id',patientId);up.append('document_type','prescription');up.append('description',purpose);docId=(await api('/documents',{method:'POST',body:up})).id;body.document_id=docId;}
+          await api('/prescriptions',{method:'POST',json:body});toast('Prescription saved');if(view==='prescriptions'&&pid===patientId)render();
+        }catch(err){if(docId)await api('/documents/'+docId,{method:'DELETE'}).catch(()=>{});toast(err.message,1);}
+        finally{button.disabled=false;form.querySelector('#rx-ocr').disabled=false;}
+      });
     };
     const loadSelected=async()=>{
       if(!selected)return;
       if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
       const source=$('#rx-source');source.innerHTML='<div class="rx-source-placeholder">Loading original file…</div>';
       $('#rx-source-text').innerHTML='<p class="note">Doctor: '+esc(selected.doctor_name||'Not recorded')+' · Date: '+esc(selected.prescribed_date||'Not recorded')+' · Diagnosis: '+esc(selected.diagnosis||'Not recorded')+'</p><ul>'+selected.items.map(i=>'<li>'+esc(i.medicine_name)+' '+esc(i.dosage||'')+' · '+esc(i.frequency||'')+' '+(i.duration_days?'· '+i.duration_days+' days':'')+' '+esc(i.timing||'')+'</li>').join('')+'</ul>';
+      if(selected.document_id){const btn=document.createElement('button');btn.type='button';btn.textContent='Read original text (OCR)';const docId=selected.document_id;btn.onclick=()=>RecordCenter.readSaved(docId,api,esc,showHtml,toast,()=>btn.isConnected&&view==='prescriptions');$('#rx-source-text').append(btn);}
       if(selected.document_id){try{const response=await fetch(API+'/documents/'+selected.document_id+'/download',{headers:{Authorization:'Bearer '+tok}});if(!response.ok)throw new Error('File not available');objectUrl=URL.createObjectURL(await response.blob());const meta=await api('/documents/'+selected.document_id);source.innerHTML=meta.content_type.startsWith('image/')?'<img src="'+objectUrl+'" alt="Original prescription">':'<iframe src="'+objectUrl+'" title="Original prescription"></iframe>';}catch(e){source.innerHTML='<div class="rx-source-placeholder">The original file could not be displayed. You can still read the saved prescription details on the right.</div>';}}else{source.innerHTML='<div class="rx-source-placeholder"><strong>No original file attached</strong>This prescription was entered manually. Its saved medicine details are shown below.</div>';}
       await loadExplanation();
     };
@@ -4519,15 +4561,7 @@ const V = {
     const t = await api('/history/timeline?patient_id=' + pid);
     $('#main').innerHTML = '<h2>Timeline</h2>' + (t.length ? '<ol class="tl">' + t.map(i => `<li><time>${i.date || ''}</time><b>${esc(i.title)}</b>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}</li>`).join('') + '</ol>' : '<p class="empty">No records yet. Add a prescription, report or document to start the timeline.</p>');
   },
-  async documents() {
-    const d = window.D = await api('/documents?patient_id=' + pid);
-    $('#main').innerHTML = `<h2>Documents</h2><details class="add" open><summary>Upload a document</summary><form id="df"><label>File (PDF, JPG, PNG or WEBP, up to 10 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label><label>Type<select name="document_type">${opt(['prescription','discharge_summary','medical_report','other'])}</select></label><label>Purpose of upload ${me.role !== 'patient' ? '<i class="req">*</i>' : '(optional)'}<textarea name="description" rows="2" placeholder="Why is this document being added to the patient's records?" ${me.role !== 'patient' ? 'required' : ''}></textarea></label><button class="pri">Upload</button></form></details>`
-      + (d.length ? d.map(x => `<article><b>${esc(x.original_filename)}</b><small>${x.document_type.replace('_', ' ')}, ${Math.max(1, Math.round(x.size_bytes / 1024))} KB · ${new Date(x.created_at).toLocaleString()}</small><p><b>Added by:</b> ${esc(x.uploaded_by_name || 'Account holder')}${x.uploaded_by_role ? ' · '+esc(x.uploaded_by_role.replace('_',' ')) : ''}</p><p><b>Purpose:</b> ${esc(x.description || 'Not recorded')}</p><button onclick="viewDoc(${x.id})">View</button> <button onclick="dl(${x.id})">Download</button><button class="del" onclick="del('documents',${x.id})">Delete</button></article>`).join('') : '<p class="empty">No documents yet. Upload a prescription or report above.</p>');
-    $('#df').onsubmit = async e => {
-      e.preventDefault(); const f = new FormData(e.target); f.append('patient_id', pid);
-      try { await api('/documents', { method: 'POST', body: f }); toast('Uploaded'); render(); } catch (x) { toast(x.message, 1); }
-    };
-  },
+  async documents() { await openRecordCenter('documents'); },
   async content() {
     const rows = await api('/content?' + new URLSearchParams(Object.fromEntries(Object.entries(cf).filter(e => e[1]))));
     const staff = me.role !== 'patient';
@@ -4828,8 +4862,8 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
        finally{accountSubmit.disabled=false;accountSubmit.textContent='Create account';}
      };
   },
-  discharge: rec('discharge'),
-  reports: rec('reports'),
+  discharge: () => openRecordCenter('discharge'),
+  reports: () => openRecordCenter('reports'),
   history: rec('history')
 };
 async function assignWorker(patientId, workerId) { try { await api('/admin/users/'+patientId+'/assign-worker?worker_id='+workerId,{method:'POST'}); toast('Patient allocation updated'); } catch(x){toast(x.message,1);} }

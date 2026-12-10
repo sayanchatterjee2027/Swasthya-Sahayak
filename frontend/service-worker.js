@@ -3,13 +3,16 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v4';
+const CACHE_NAME = 'swasthya-app-shell-v5';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
   '/app/icons/icon-192.svg',
   '/app/icons/icon-512.svg',
-  '/app/i18n.js'
+  '/app/i18n.js',
+  '/app/nearby-labs.js',
+  '/app/record-center.js',
+  '/app/lab-map.html'
 ];
 
 self.addEventListener('install', event => {

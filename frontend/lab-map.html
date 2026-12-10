@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnostic centres map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<style>html,body,#map{height:100%;margin:0}#status{font:14px system-ui;padding:12px;margin:0} .leaflet-container{font:14px system-ui}</style></head><body><div id="map" aria-label="Diagnostic centre locations"></div><p id="status" hidden>Map unavailable; use the directions links.</p>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+let map,layer,markers=new Map();
+const valid=x=>x&&Number.isFinite(x.latitude)&&Number.isFinite(x.longitude)&&Math.abs(x.latitude)<=90&&Math.abs(x.longitude)<=180;
+if(!window.L){document.getElementById('map').hidden=true;document.getElementById('status').hidden=false;}
+else window.addEventListener('message',e=>{
+ if(e.source!==parent||!e.data)return;
+ const d=e.data;
+ if(d.type==='labs-data'){
+  const points=(Array.isArray(d.points)?d.points:[]).filter(valid),origin=valid(d.origin)?d.origin:null;
+  if(!points.length&&!origin)return;
+  if(!map){map=L.map('map',{scrollWheelZoom:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}).addTo(map);layer=L.layerGroup().addTo(map);}
+  layer.clearLayers();markers.clear();const bounds=[];
+  for(const p of points){const xy=[p.latitude,p.longitude],label=document.createElement('span');label.textContent=String(p.name);const m=L.marker(xy).bindPopup(label).addTo(layer);markers.set(String(p.id),m);bounds.push(xy);}
+  if(origin){const xy=[origin.latitude,origin.longitude];L.circleMarker(xy,{radius:8,color:'#1565c0',fillOpacity:.7}).bindPopup('Approximate search location').addTo(layer);bounds.push(xy);}
+  map.fitBounds(bounds,{padding:[25,25],maxZoom:14});
+ }else if(d.type==='labs-focus'&&markers.has(d.id)){const m=markers.get(d.id);map.setView(m.getLatLng(),16);m.openPopup();}
+});
+</script></body></html>

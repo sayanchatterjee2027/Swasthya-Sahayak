@@ -9,20 +9,21 @@ import httpx
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..ai_models import AiExplanation
 from ..config import settings
-from ..constants import SUPPORTED_LANGUAGES, Role
+from ..constants import ALLOWED_UPLOADS, SUPPORTED_LANGUAGES, DocumentType, Role
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, get_record_for_user, require_roles, resolve_patient_id
+from ..deps import get_accessible_patient, get_current_user, get_record_for_user, require_roles, resolve_patient_id, user_has_permission
 from ..models import (DischargeSummary, Document, HealthContent, MedicalReport, Prescription, User,
                       PatientProfile, MedicationReminder, MedicationReminderLog)
 from ..nlp import llm, nlp_engine, ocr, simplifier, translator
 from ..nlp.seed_data import SEED
+from .documents import _signature_ok, MAX_BYTES
 
 router = APIRouter(prefix="/ai", tags=["AI: OCR, NLP, Translation, Symptom Guide"])
 
@@ -106,24 +107,49 @@ def extract_from_text(payload: TextIn, _: User = Depends(get_current_user)):
     return {"provider": used, "entities": entities, "form": _form_fields(entities)}
 
 
+def _recognize_document(data: bytes, suffix: str, content_type: str) -> dict:
+    with tempfile.TemporaryDirectory() as temp_dir:
+        temp_path = Path(temp_dir) / f"document{suffix}"
+        temp_path.write_bytes(data)
+        text, method = _ai_call(ocr.read_text, temp_path, content_type)
+    if not text.strip():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No readable text found. Try a clearer file.")
+    entities, used = _ai_call(nlp_engine.extract, text)
+    return {"method": method, "provider": used, "text": text, "entities": entities, "form": _form_fields(entities)}
+
+
+@router.post("/documents/preview")
+def preview_document(
+    file: UploadFile = File(...),
+    patient_id: Optional[int] = Form(None),
+    document_type: DocumentType = Form(DocumentType.other),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Read a temporary upload without creating a medical document or record."""
+    pid = resolve_patient_id(user, patient_id)
+    get_accessible_patient(db, user, pid)
+    if user.role == Role.healthcare_worker.value and not user_has_permission(db, user, "upload_patient_documents"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to upload patient documents")
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in ALLOWED_UPLOADS or file.content_type not in ALLOWED_UPLOADS[suffix]:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose a supported PDF or image")
+    data = file.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "File too large")
+    if not data or not _signature_ok(suffix, data[:16]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "File content does not match its type")
+    return _recognize_document(data, suffix, file.content_type)
+
+
 @router.post("/documents/{document_id}/read")
 def read_document(document_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """OCR an uploaded prescription or report, then extract the medicines from the text."""
+    """OCR a saved document, within the same patient access rules as viewing it."""
     doc = get_record_for_user(db, Document, document_id, user)
     if doc.file_data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File content is unavailable; please upload this document again")
     suffix = Path(doc.original_filename).suffix or ".bin"
-    try:
-        # Windows does not allow reopening a NamedTemporaryFile while its handle is open.
-        # Write into a temporary directory so the file is closed before OCR reads it.
-        with tempfile.TemporaryDirectory() as temp_dir:
-            temp_path = Path(temp_dir) / f"document{suffix}"
-            temp_path.write_bytes(doc.file_data)
-            text, method = _ai_call(ocr.read_text, temp_path, doc.content_type)
-    except ocr.OCRError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
-    entities, used = _ai_call(nlp_engine.extract, text)
-    return {"method": method, "provider": used, "text": text, "entities": entities, "form": _form_fields(entities)}
+    return _recognize_document(doc.file_data, suffix, doc.content_type)
 
 
 # ---------- Modules 1, 2, 3: explain a record in the patient's language ----------
