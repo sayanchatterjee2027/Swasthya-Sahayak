@@ -37,9 +37,19 @@
 
 All endpoints are under `/api/v1`.
 
+### Background notification delivery added on development
+- Always-on local/Docker deployments run an APScheduler job every minute and dispatch due reminders without requiring the reminder page to stay open.
+- Serverless deployments do not keep a process alive. They must call `GET /api/v1/reminders/cron` from an external scheduler with `Authorization: Bearer <REMINDER_CRON_SECRET>`. The endpoint returns 503 until the secret is configured and 401 for an invalid token.
+- PWA Web Push support is implemented through authenticated subscription endpoints and service-worker `push` / `notificationclick` handlers. Configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`; users must grant notification permission and subscribe each device.
+- The foreground reminder-page poll remains as a fallback. Dose outcomes are idempotent per scheduled occurrence; corrections update the existing occurrence instead of creating another log.
+- A new `/api/v1/ai/recommendations` endpoint returns non-diagnostic follow-up prompts from the patient's own saved profile and recent dose log. Patient and authorized staff access rules are enforced.
+- Voice Assistant accepts explicit requests such as “read the health guide about fever” and searches published symptom/health education content in the selected voice language before speaking it.
+
 ## Important limitations — not production-complete
 
-- Due reminders are polled by the browser only while the reminder screen is open and authenticated. This is not a background scheduler; alerts are not guaranteed when the app is closed, suspended, offline or the device blocks notifications.
+- Background scheduling is automatic only for an always-on local/Docker process. Vercel/serverless needs an external scheduled caller for `/reminders/cron`; a Preview deployment does not run a persistent worker.
+- Web Push and caregiver SMS require deployment credentials. No credentials or Vercel environment settings are created or changed by the code commit. Until VAPID is configured, only foreground browser notifications are available. Until Twilio is configured, caregiver SMS is not sent.
+- End-to-end delivery must be verified with real HTTPS browser subscriptions and configured VAPID/Twilio credentials before describing notifications as production-ready.
 - Browser notifications require permission. In-page alerts are available while the reminder screen remains open.
 - Caregiver SMS is optional and uses Twilio only when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured. The user must enable the caregiver-alert preference and have a saved caregiver/emergency phone. Without credentials, no SMS is sent. WhatsApp/email/push are not implemented.
 - Missed-dose detection runs when the due endpoint is polled; it records an unconfirmed occurrence as missed after 60 minutes. It is not a clinical assessment and can be delayed if the app is not open.
