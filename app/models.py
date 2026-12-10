@@ -233,6 +233,7 @@ class MedicationReminder(Base):
 class MedicationReminderLog(Base):
     """Dose outcome recorded by a user or by the reminder grace-period detector."""
     __tablename__ = "medication_reminder_logs"
+    __table_args__ = (UniqueConstraint("reminder_id", "scheduled_for", name="uq_medication_reminder_occurrence"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     reminder_id: Mapped[int] = mapped_column(ForeignKey("medication_reminders.id", ondelete="CASCADE"), index=True)
