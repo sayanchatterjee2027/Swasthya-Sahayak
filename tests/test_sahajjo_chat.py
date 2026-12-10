@@ -1,10 +1,9 @@
 from app.routers import chats
+from .conftest import register_patient
 
 
 def _register_patient(client, phone, name):
-    return client.post("/api/v1/auth/register/patient", json={
-        "full_name": name, "phone": phone, "password": "Passw0rd!", "preferred_language": "en"
-    })
+    return register_patient(client, phone=phone, name=name, lang="en")
 
 
 def _login_headers(client, phone):
