@@ -3801,9 +3801,10 @@ const V = {
       title.textContent='Let me think about that.';status.textContent='Finding clear, reliable health guidance…';setMode('is-thinking');
       const turn=session;
       try{
-        const guideIntent=/\b(?:health education|health guide|symptom guide|read (?:the )?guide|open (?:the )?guide|show (?:me )?(?:the )?guide)\b/i.test(q);
+        const guideIntent=/\b(?:health education|health guide|symptom guide|first aid|preventive health|maternal health|child health|elderly care|read (?:the )?guide|open (?:the )?guide|show (?:me )?(?:the )?guide)\b/i.test(q);
         if(guideIntent){
-          const topic=q.replace(/\b(?:please|can you|could you|read|open|show|me|the|health|education|symptom|guide|about|on|for|to)\b/gi,' ').replace(/\s+/g,' ').trim();
+          let topic=q.replace(/\b(?:please|can you|could you|read|open|show|me|the|health|education|symptom|guide|guidance|first|aid|preventive|maternal|child|elderly|care|about|on|for|to)\b/gi,' ').replace(/\s+/g,' ').trim();
+          if(!topic){if(/first aid/i.test(q))topic='danger signs';else if(/maternal/i.test(q))topic='pregnancy';else if(/child/i.test(q))topic='child';else if(/elderly/i.test(q))topic='older people';else if(/preventive/i.test(q))topic='prevention';}
           const params=new URLSearchParams({topics:'all',language:voiceLanguage});if(topic)params.set('q',topic);
           const guideData=await api('/ai/symptoms?'+params.toString());
           if(turn!==session||!conversationActive)return;
