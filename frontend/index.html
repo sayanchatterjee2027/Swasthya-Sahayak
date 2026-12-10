@@ -2900,6 +2900,22 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 .dose-recommendation p{margin:0 0 8px;line-height:1.5;overflow-wrap:anywhere}
 .dose-recommendation small{color:var(--mute)}
 
+
+.emergency-call-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.emergency-ambulance{background:#c74343;color:#fff!important}
+.emergency-facility-search{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.emergency-facility-search input,.emergency-facility-form input,.emergency-facility-form select,.emergency-facility-form textarea{min-width:0;width:100%}
+.emergency-facility{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.emergency-facility span,.emergency-facility small{display:block;color:var(--mute);margin-top:4px}
+.emergency-facility p{margin:6px 0}
+.emergency-facility-actions{display:flex;gap:10px;align-items:center;white-space:nowrap}
+.emergency-facility-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding-top:14px}
+.emergency-facility-form label{display:grid;gap:5px}
+.emergency-facility-wide{grid-column:1/-1}
+.first-aid-guide{padding:10px 0;border-bottom:1px solid var(--line)}
+.first-aid-guide p{white-space:pre-wrap;line-height:1.55}
+@media(max-width:560px){.emergency-facility{flex-direction:column}.emergency-facility-actions{flex-wrap:wrap}}
+
 </style>
 </head>
 <body>
@@ -3955,8 +3971,41 @@ const V = {
   },
   async emergency() {
     const e=await api('/reminders/emergency?patient_id='+pid);
+    const lang=me?.preferred_language||'en';
+    const [firstAid, initialFacilities]=await Promise.all([
+      api('/content?category=first_aid&language='+encodeURIComponent(lang)).catch(()=>[]),
+      api('/facilities?district='+encodeURIComponent(e.district||'')+'&state='+encodeURIComponent(e.state||'')).catch(()=>[])
+    ]);
     const rows=[['Patient',e.full_name],['Patient ID',e.patient_id],['Phone',e.phone],['Blood group',e.blood_group],['Allergies',e.allergies],['Long-term conditions',e.chronic_conditions],['Address',[e.address,e.village,e.district,e.state].filter(Boolean).join(', ')],['Emergency contact',e.emergency_contact_name],['Emergency phone',e.emergency_contact_phone],['Caregiver',e.caregiver_name],['Caregiver phone',e.caregiver_phone]];
-    $('#main').innerHTML=`<h2>Emergency information</h2><p class="note">Quick reference to details already saved in this patient's profile. This is not an emergency dispatch service. If someone is in immediate danger, contact local emergency services or go to the nearest emergency department.</p><section class="emergency-panel"><div class="emergency-title">Patient emergency card</div><div class="emergency-grid">${rows.map(([k,v])=>`<div class="emergency-item"><small>${k}</small><b>${v?esc(String(v)):'Not provided'}</b></div>`).join('')}</div>${e.emergency_contact_phone?`<a class="pri emergency-call" href="tel:${esc(e.emergency_contact_phone)}">Call emergency contact</a>`:''}${e.caregiver_phone?`<a class="emergency-call" href="tel:${esc(e.caregiver_phone)}">Call caregiver</a>`:''}</section>`;
+    const facilityCards=list=>list.length?list.map(f=>'<article class="emergency-facility"><div><b>'+esc(f.name)+'</b><span>'+esc((f.facility_type||'facility').replace(/_/g,' '))+(f.distance_km!=null?' · '+f.distance_km+' km away':'')+'</span><p>'+esc([f.address,f.village,f.district,f.state,f.pin_code].filter(Boolean).join(', '))+'</p><small>'+esc(f.services||'Services not listed')+(f.opening_hours?' · '+esc(f.opening_hours):'')+'</small></div><div class="emergency-facility-actions">'+(f.phone?'<a href="tel:'+esc(f.phone)+'">Call</a>':'')+(f.emergency_phone?'<a href="tel:'+esc(f.emergency_phone)+'">Emergency</a>':'')+'</div></article>').join(''):'<p class="empty">No verified facilities match this area yet. Ask an administrator or healthcare worker to add a verified facility.</p>';
+    $('#main').innerHTML='<h2>Emergency information</h2><p class="note">Quick access to saved patient details and staff-listed local services. This page does not dispatch emergency services. For immediate danger, contact local emergency services now.</p><section class="emergency-panel"><div class="emergency-title">Patient emergency card</div><div class="emergency-grid">'+rows.map(([k,v])=>'<div class="emergency-item"><small>'+k+'</small><b>'+(v?esc(String(v)):'Not provided')+'</b></div>').join('')+'</div><div class="emergency-call-actions">'+(e.emergency_contact_phone?'<a class="emergency-call" href="tel:'+esc(e.emergency_contact_phone)+'">Call emergency contact</a>':'')+(e.caregiver_phone?'<a class="emergency-call" href="tel:'+esc(e.caregiver_phone)+'">Call caregiver</a>':'')+'<a class="emergency-call emergency-ambulance" href="tel:108">Call ambulance · 108</a></div></section>'+
+      '<section class="emergency-panel emergency-facilities-panel"><div class="emergency-title">Nearby healthcare facilities</div><p class="note">Directory entries are added by authorized staff. Distance search uses the device location only after you choose it.</p><form id="facility-search" class="emergency-facility-search"><input name="q" placeholder="Facility or service"><input name="district" placeholder="District" value="'+esc(e.district||'')+'"><input name="state" placeholder="State" value="'+esc(e.state||'')+'"><button type="submit">Search</button><button type="button" id="facility-nearby">Use my location</button></form><div id="facility-results">'+facilityCards(initialFacilities)+'</div></section>'+
+      (me.role!=='patient'?'<section class="emergency-panel"><details><summary class="emergency-title">Add a verified facility</summary><form id="facility-add" class="emergency-facility-form"><label>Facility name*<input name="name" required maxlength="200"></label><label>Type<select name="facility_type"><option value="hospital">Hospital</option><option value="phc">Primary Health Centre</option><option value="chc">Community Health Centre</option><option value="clinic">Clinic</option><option value="health_center">Health centre</option><option value="diagnostic_center">Diagnostic centre</option><option value="pharmacy">Pharmacy</option><option value="ambulance">Ambulance service</option></select></label><label>Phone<input name="phone" type="tel"></label><label>Emergency phone<input name="emergency_phone" type="tel"></label><label>Village / locality<input name="village"></label><label>District<input name="district" value="'+esc(e.district||'')+'"></label><label>State<input name="state" value="'+esc(e.state||'')+'"></label><label>PIN code<input name="pin_code" inputmode="numeric" maxlength="6"></label><label class="emergency-facility-wide">Address<input name="address"></label><label class="emergency-facility-wide">Services<textarea name="services" rows="2"></textarea></label><label>Opening hours<input name="opening_hours" placeholder="e.g. 24 hours"></label><label>Latitude<input name="latitude" type="number" step="any" min="-90" max="90"></label><label>Longitude<input name="longitude" type="number" step="any" min="-180" max="180"></label><button class="pri emergency-facility-wide" type="submit">Save facility</button></form></details></section>':'')+
+      '<section class="emergency-panel"><div class="emergency-title">First-aid guidance</div><p class="note">Published health education only. For severe injury or sudden illness, call emergency services and seek professional care.</p>'+(firstAid.length?firstAid.map(item=>'<details class="first-aid-guide"><summary>'+esc(item.title)+'</summary><p>'+esc(item.body)+'</p></details>').join(''):'<p class="empty">No published first-aid guides are available in this language yet. Ask an administrator or healthcare worker to publish clinician-reviewed guidance.</p>')+'</section>';
+    const searchFacilities=async params=>{
+      try{const list=await api('/facilities?'+params.toString());$('#facility-results').innerHTML=facilityCards(list);}
+      catch(error){toast(error.message,1);}
+    };
+    $('#facility-search').onsubmit=async event=>{
+      event.preventDefault();const data=new FormData(event.currentTarget);const params=new URLSearchParams();
+      for(const key of ['q','district','state'])if(String(data.get(key)||'').trim())params.set(key,String(data.get(key)).trim());
+      await searchFacilities(params);
+    };
+    $('#facility-nearby').onclick=()=>{
+      if(!navigator.geolocation){toast('Location search is not supported by this browser.',1);return;}
+      toast('Requesting your location…');
+      navigator.geolocation.getCurrentPosition(async position=>{
+        const params=new URLSearchParams({latitude:String(position.coords.latitude),longitude:String(position.coords.longitude),radius_km:'50'});
+        await searchFacilities(params);
+      },()=>toast('Location was not shared. Search by district and state instead.',1),{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+    };
+    $('#facility-add')?.addEventListener('submit',async event=>{
+      event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
+      for(const key of ['latitude','longitude'])data[key]=data[key]?Number(data[key]):null;
+      for(const key of ['phone','emergency_phone','pin_code','address','village','district','state','services','opening_hours'])if(!data[key])data[key]=null;
+      try{await api('/facilities',{method:'POST',json:data});toast('Facility added to the directory');event.currentTarget.reset();const params=new URLSearchParams();if(e.district)params.set('district',e.district);if(e.state)params.set('state',e.state);await searchFacilities(params);}
+      catch(error){toast(error.message,1);}
+    });
   },
   async timeline() {
     const t = await api('/history/timeline?patient_id=' + pid);
