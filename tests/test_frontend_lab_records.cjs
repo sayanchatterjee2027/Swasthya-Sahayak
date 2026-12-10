@@ -64,3 +64,32 @@ async function labPage(providerFails=false){
   assert.ok(fallback.get('#lab-external').href.startsWith('https://www.openstreetmap.org/'));
   console.log('Repeated radius selection, cached public searches, GPS and staff fallback checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+(async()=>{
+  function provider(fetch){
+    return vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',{URLSearchParams,AbortController,setTimeout,clearTimeout,fetch});
+  }
+  const jsonResponse=(data)=>({ok:true,json:async()=>data});
+  const named={type:'node',id:10,lat:23.01,lon:88,tags:{name:'Example Diagnostic Centre'}};
+  assert.ok(labs.overpassQuery(origin,5).includes('["name"~'));
+  assert.ok(labs.matches(labs.normalizePublic({elements:[named]},origin,5)[0],'Diagnostic labs'));
+  assert.equal(labs.matches(labs.normalizePublic({elements:[{...named,tags:{name:'Example Road'}}]},origin,5)[0],'Diagnostic labs'),false);
+  const calls=[];
+  const mirror=provider(async url=>{calls.push(url);if(url.includes('overpass-api.de'))throw Error('timeout');return jsonResponse({elements:[named]});});
+  const results=await mirror.publicPlaces(origin,5);
+  assert.equal(results[0].name,'Example Diagnostic Centre');
+  assert.equal(calls.length,2);
+  assert.ok(calls[1].includes('overpass.private.coffee'));
+
+  const hospital={type:'node',id:11,lat:23.01,lon:88,tags:{name:'Hospital',amenity:'hospital'}};
+  const photon=provider(async url=>url.includes('overpass')?jsonResponse({elements:[hospital]}):jsonResponse({features:[
+    {properties:{name:'Example Pathology',osm_type:'N',osm_id:12,osm_key:'healthcare',osm_value:'laboratory'},geometry:{coordinates:[88,23.02]}},
+    {properties:{name:'Unrelated Road',osm_type:'W',osm_id:13,osm_key:'highway',osm_value:'residential'},geometry:{coordinates:[88,23.01]}},
+    {properties:{name:'Far Diagnostic',osm_type:'N',osm_id:14},geometry:{coordinates:[88,24]}}
+  ]}));
+  const combined=await photon.publicPlaces(origin,5);
+  assert.equal(combined.length,2);
+  assert.ok(combined.some(p=>p.name==='Example Pathology'));
+  assert.ok(combined.some(p=>p.name==='Hospital'));
+  console.log('Name-based diagnostic discovery, failover and radius-bound fallback tests passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

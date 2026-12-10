@@ -10,7 +10,7 @@ const LabFinder = (() => {
   const directionsURL = (a,b) => located(a)&&located(b)
     ? 'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+encodeURIComponent(a.latitude+','+a.longitude+';'+b.latitude+','+b.longitude)
     : mapURL(b);
-  const areaCache=new Map(), pointCache=new Map();
+  const areaCache=new Map(), pointCache=new Map(), lookupCache=new Map();
   function cached(cache,key,ttl){const entry=cache.get(key);return entry&&Date.now()-entry.time<ttl?entry.value:null;}
   function remember(cache,key,value){if(cache.size>=30)cache.delete(cache.keys().next().value);cache.set(key,{time:Date.now(),value});return value;}
   async function json(url,options={},timeout=12000){
@@ -32,36 +32,80 @@ const LabFinder = (() => {
     if(!rows.length)throw Error('Area not found. Try a city, district, PIN code or use your location.');
     return remember(areaCache,key,rows.find(p=>p.country==='IN')||rows[0]);
   }
+  const NAME_PATTERN='diagnostic|patholog|path[ -]?labs?|medical lab|medical laborator|clinical lab|blood test|blood collection|x[- ]?ray|ultrasound|sonograph|radiolog|imaging cent|scan cent|thyrocare|nursing home|polyclinic|(^|[[:space:]])lab(s)?([[:space:]]|$)|ডায়াগনস্টিক|প্যাথলজি';
+  const LAB_WORDS=/diagnostic|patholog|path[ -]?labs?|laborator|\blab[s]?\b|sample.collection|blood.test|blood.check|blood.collection|thyrocare|ডায়াগনস্টিক|প্যাথলজি/;
+  const IMAGING_WORDS=/medical.imaging|radiolog|x[- ]?ray|ultrasound|sonograph|mri|ct.scan|imaging|scan cent/;
+  const HOSPITAL_WORDS=/hospital|clinic|nursing home|health.center|phc|chc/;
+  const wordsFor=p=>[p.name,p.services,p.type,p.kind].filter(Boolean).join(' ').toLowerCase();
+  const diagnostic=p=>p.kind==='diagnostic_center'||LAB_WORDS.test(wordsFor(p))||IMAGING_WORDS.test(wordsFor(p));
+  const nearbyCare=p=>HOSPITAL_WORDS.test(wordsFor(p));
   function overpassQuery(origin,radius){
     if(!located(origin)||![5,10,25].includes(radius))throw Error('Invalid search area');
     const around='(around:'+radius*1000+','+origin.latitude+','+origin.longitude+')';
-    return '[out:json][timeout:15];(nwr'+around+'["healthcare"~"^(laboratory|sample_collection|medical_imaging|hospital|clinic)$"];nwr'+around+'["amenity"~"^(hospital|clinic)$"];nwr'+around+'["healthcare:speciality"~"clinical_pathology|radiology|blood_check|diagnostic"];);out center;';
+    // Local businesses are often mapped by name rather than by healthcare tags.
+    return '[out:json][timeout:14];(nwr'+around+'["healthcare"~"^(laboratory|sample_collection|medical_imaging|medical_laboratory|diagnostic|radiology|hospital|clinic)$"];nwr'+around+'["amenity"~"^(hospital|clinic)$"];nwr'+around+'["healthcare:speciality"~"clinical_pathology|radiology|blood_check|diagnostic"];nwr'+around+'["name"~"'+NAME_PATTERN+'",i]["name"!~"computer lab|chemistry lab|physics lab|photographic lab|photo lab|school lab|college lab",i];);out center;';
   }
   function normalizePublic(data,origin,radius){
     return (Array.isArray(data.elements)?data.elements:[]).map(e=>{
-      const tags=e.tags||{},type=tags.healthcare||tags.amenity||'diagnostic',latitude=e.lat??e.center?.lat,longitude=e.lon??e.center?.lon;
+      const tags=e.tags||{},type=tags.healthcare||tags.amenity||'unclassified',latitude=e.lat??e.center?.lat,longitude=e.lon??e.center?.lon;
       const name=tags.name||tags['name:en']||tags.brand||tags.operator||'Unnamed '+type.replace(/_/g,' ');
       return {id:'osm-'+e.type+'-'+e.id,name,latitude,longitude,type,source:'OpenStreetMap',phone:tags['contact:phone']||tags.phone||'',address:[tags['addr:housenumber'],tags['addr:street'],tags['addr:city'],tags['addr:postcode']].filter(Boolean).join(', '),services:tags['healthcare:speciality']||'',hours:tags.opening_hours||'',kind:tags.healthcare||tags.amenity||''};
     }).filter(located).map(p=>({...p,distance_km:distance(origin,p)})).filter(p=>p.distance_km<=radius).sort((a,b)=>a.distance_km-b.distance_km);
   }
-  async function publicPlaces(origin,radius){
+  async function overpassPlaces(origin,radius){
     const base=origin.latitude+','+origin.longitude;
     for(const size of [25,10,5])if(size>=radius){const old=cached(pointCache,base+':'+size,300000);if(old)return old.filter(p=>p.distance_km<=radius);}
-    const result=await json('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:overpassQuery(origin,radius)})},20000);
-    if(result.remark)throw Error('Public facility search did not finish.');
-    return remember(pointCache,base+':'+radius,normalizePublic(result,origin,radius));
+    // Try a second public instance only if the first cannot return valid data.
+    for(const url of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){
+      try{
+        const result=await json(url,{method:'POST',body:new URLSearchParams({data:overpassQuery(origin,radius)})},18000);
+        if(result.remark||!Array.isArray(result.elements))throw Error('Public facility search did not finish.');
+        return remember(pointCache,base+':'+radius,normalizePublic(result,origin,radius));
+      }catch(error){if(url.includes('private.coffee'))throw error;}
+    }
+  }
+  async function photonPlaces(origin,radius,term){
+    const query=/^(all labs|diagnostic labs|diagnostic centres|labs|test centres)$/i.test(term)?'diagnostic':/blood test|pathology/i.test(term)?'pathology':/x-ray|ultrasound|ct scan|mri/i.test(term)?'diagnostic imaging':term;
+    const key=[origin.latitude,origin.longitude,radius,query.toLowerCase()].join(':');
+    const old=cached(lookupCache,key,300000);if(old)return old;
+    const dlat=radius/110.574,dlon=radius/(111.32*Math.max(.01,Math.cos(origin.latitude*Math.PI/180)));
+    const bbox=[Math.max(-180,origin.longitude-dlon),Math.max(-90,origin.latitude-dlat),Math.min(180,origin.longitude+dlon),Math.min(90,origin.latitude+dlat)].join(',');
+    const result=await json('https://photon.komoot.io/api/?'+new URLSearchParams({q:query,lat:origin.latitude,lon:origin.longitude,bbox,limit:20,lang:'en'}));
+    if(!Array.isArray(result.features))throw Error('Public place lookup unavailable');
+    const elements=result.features.map(f=>{
+      const p=f.properties||{},c=f.geometry?.coordinates||[],key=p.osm_key;
+      if(!p.osm_id||!p.name)return null;
+      const tags={name:p.name,'addr:street':p.street,'addr:city':p.city,'addr:postcode':p.postcode};
+      if(key==='healthcare'||key==='amenity')tags[key]=p.osm_value;
+      return {type:({N:'node',W:'way',R:'relation'})[p.osm_type]||p.osm_type,id:p.osm_id,lat:c[1],lon:c[0],tags};
+    }).filter(Boolean);
+    return remember(lookupCache,key,normalizePublic({elements},origin,radius).filter(p=>diagnostic(p)||nearbyCare(p)));
+  }
+  function mergePlaces(primary,extra){
+    const seen=new Set(primary.map(p=>p.id));
+    return [...primary,...extra.filter(p=>!seen.has(p.id)&&seen.add(p.id))].sort((a,b)=>a.distance_km-b.distance_km);
+  }
+  async function publicPlaces(origin,radius,term='Diagnostic labs'){
+    let rows=[],failed=false;
+    try{rows=await overpassPlaces(origin,radius);}catch(_){failed=true;}
+    if(rows.some(p=>matches(p,term)))return rows;
+    try{
+      const extra=await photonPlaces(origin,radius,term);
+      if(failed&&!extra.length)throw Error('Public facility search unavailable');
+      return mergePlaces(rows,extra);
+    }catch(error){if(failed)throw error;return rows;}
   }
   const matches=(p,term)=>{
-    const q=term.trim().toLowerCase(), words=[p.name,p.services,p.type,p.kind].filter(Boolean).join(' ').toLowerCase();
-    if(/^(all labs|diagnostic labs|diagnostic centres|labs|test centres)$/.test(q))return p.source==='Staff directory'||!/^(hospital|clinic)$/.test(p.kind)||/lab|diagnostic|patholog|radiolog/.test(words);
-    if(/blood test|pathology/.test(q))return /laboratory|sample_collection|patholog|blood|lab/.test(words);
-    if(/x-ray|ultrasound|ct scan|mri/.test(q))return /medical_imaging|radiolog|x-ray|ultrasound|mri|ct scan|imaging/.test(words);
+    const q=term.trim().toLowerCase(),words=wordsFor(p);
+    if(/^(all labs|diagnostic labs|diagnostic centres|labs|test centres)$/.test(q))return diagnostic(p);
+    if(/blood test|pathology/.test(q))return LAB_WORDS.test(words);
+    if(/x-ray|ultrasound|ct scan|mri/.test(q))return IMAGING_WORDS.test(words);
     if(/hospital/.test(q))return /hospital/.test(words);
     return q.split(/\s+/).every(word=>words.includes(word));
   };
   function staffPlaces(rows,origin,radius){
-    return rows.map(p=>({...p,id:'staff-'+p.id,type:'diagnostic',source:'Staff directory',address:[p.address,p.village,p.district,p.state,p.pin_code].filter(Boolean).join(', ')}))
-      .filter(p=>!located(origin)||located(p)&&distance(origin,p)<=radius)
+    return rows.map(p=>({...p,id:'staff-'+p.id,type:p.facility_type||'diagnostic_center',kind:p.facility_type||'diagnostic_center',source:'Staff directory',hours:p.opening_hours||'',address:[p.address,p.village,p.district,p.state,p.pin_code].filter(Boolean).join(', ')}))
+      .filter(p=>(diagnostic(p)||nearbyCare(p))&&(!located(origin)||located(p)&&distance(origin,p)<=radius))
       .map(p=>({...p,distance_km:located(origin)&&located(p)?distance(origin,p):null}));
   }
   async function render(main,api,esc){
@@ -86,14 +130,16 @@ const LabFinder = (() => {
     }
     function show(points,position,term,radius,publicError,staffError){
       const filtered=points.filter(p=>matches(p,term)).sort((a,b)=>(a.distance_km??Infinity)-(b.distance_km??Infinity));
+      const related=filtered.length?[]:points.filter(p=>diagnostic(p)||nearbyCare(p)).sort((a,b)=>(a.distance_km??Infinity)-(b.distance_km??Infinity)).slice(0,20);
+      const shown=filtered.length?filtered:related;
       el('#lab-count').textContent=' · '+filtered.length;
-      el('#lab-map-caption').textContent=(located(position)?radius+' km search radius':'Area matches only; distance unavailable')+' · '+filtered.length+' matching listings';
-      el('#lab-results').innerHTML=filtered.map(p=>{
+      el('#lab-map-caption').textContent=(located(position)?radius+' km search radius':'Area matches only; distance unavailable')+' · '+filtered.length+' matching listings'+(related.length?' · '+related.length+' related facilities':'');
+      el('#lab-results').innerHTML=(related.length?'<p class="note"><b>No exact matches. Nearby healthcare facilities:</b> Confirm test availability before visiting.</p>':'')+(shown.map(p=>{
         const phone=String(p.phone||'').split(';')[0].replace(/[^+0-9]/g,'');
-        return '<article class="lab-card"><b>'+esc(p.name)+'</b><p>'+esc(p.address||'Address not listed')+'</p><small>'+esc(p.source+(p.distance_km!=null?' · '+p.distance_km.toFixed(1)+' km away':''))+'</small><small>'+esc(p.services||p.type?.replace(/_/g,' ')||'Tests not listed')+'</small>'+(p.hours?'<small>'+esc(p.hours)+'</small>':'')+'<div class="lab-actions">'+(located(p)?'<button type="button" data-focus="'+esc(p.id)+'">Show on map</button><a target="_blank" rel="noopener noreferrer" href="'+esc(directionsURL(position,p))+'">'+(located(position)?'Directions':'Open map')+' ↗</a>':'')+(phone?'<a href="tel:'+esc(phone)+'">Call</a>':'')+'</div></article>';
-      }).join('')||'<p class="note">'+(publicError&&staffError?'Search services are unavailable. Try again later.':'No matching listed centres. Try a wider area or another search term.')+'</p>';
+        return '<article class="lab-card"><b>'+esc(p.name)+'</b><p>'+esc(p.address||'Address not listed')+'</p><small>'+esc(p.source+(p.distance_km!=null?' · '+p.distance_km.toFixed(1)+' km away':''))+'</small><small>'+esc(p.services||(p.type==='unclassified'?'Test details not listed':p.type?.replace(/_/g,' '))||'Tests not listed')+'</small>'+(p.hours?'<small>'+esc(p.hours)+'</small>':'')+'<div class="lab-actions">'+(located(p)?'<button type="button" data-focus="'+esc(p.id)+'">Show on map</button><a target="_blank" rel="noopener noreferrer" href="'+esc(directionsURL(position,p))+'">'+(located(position)?'Directions':'Open map')+' ↗</a>':'')+(phone?'<a href="tel:'+esc(phone)+'">Call</a>':'')+'</div></article>';
+      }).join('')||'<p class="note">'+(publicError?'Public facility search is temporarily unavailable. Retry or try another area.':'No matching centres are listed in the selected radius. Try 25 km or another search term.')+'</p>');
       el('#lab-results').querySelectorAll('[data-focus]').forEach(button=>button.onclick=()=>frame?.contentWindow?.postMessage({type:'labs-focus',id:button.dataset.focus},location.origin));
-      updateMap(position,filtered,radius);
+      updateMap(position,shown,radius);
     }
     async function search(){
       gps.disabled=false;
@@ -105,10 +151,17 @@ const LabFinder = (() => {
       if(area){try{position=await geocode(area);}catch(e){geoError=e.message;}}
       if(!active())return;
       if(position)updateMap(position,[],radius);
-      const params=new URLSearchParams({facility_type:'diagnostic_center'});
+      const params=new URLSearchParams();
       if(position){params.set('latitude',position.latitude);params.set('longitude',position.longitude);params.set('radius_km',radius);}
       else params.set('q',area);
-      const [pub,staff]=await Promise.allSettled([position?publicPlaces(position,radius):Promise.reject(Error('Location lookup unavailable')),api('/facilities?'+params,{timeout:10000})]);
+      const staffRequest=api('/facilities?'+params,{timeout:10000}).then(rows=>{
+        if(active()&&Array.isArray(rows)&&rows.length){
+          const saved=staffPlaces(rows,position,radius);
+          if(saved.length){show(saved,position,term,radius,false,false);status.textContent='Staff directory results found · searching public listings…';}
+        }
+        return rows;
+      });
+      const [pub,staff]=await Promise.allSettled([position?publicPlaces(position,radius,term):Promise.reject(Error('Location lookup unavailable')),staffRequest]);
       if(!active())return;
       const publicError=pub.status==='rejected',staffError=staff.status==='rejected';
       const points=[...(publicError?[]:pub.value),...(staffError?[]:staffPlaces(staff.value,position,radius))];
@@ -116,7 +169,7 @@ const LabFinder = (() => {
       show(points,position,term,radius,publicError,staffError);
       status.textContent=(position?.label||area||'Near your location')+(position?' · '+radius+' km':'')+(geoError?' · '+geoError:publicError?' · Public listings temporarily unavailable. Staff listings shown where available.':'')+(staffError?' · Staff directory unavailable.':'');
     }
-    function selectTerm(){gps.disabled=false;const term=form.elements.term.value.trim()||'Diagnostic labs';if(prior&&prior.area===form.elements.area.value.trim()&&prior.radius===Number(form.elements.radius.value)){request++;show(prior.points,prior.position,term,prior.radius,prior.publicError,prior.staffError);return;}return search();}
+    function selectTerm(){gps.disabled=false;const term=form.elements.term.value.trim()||'Diagnostic labs';if(prior&&prior.area===form.elements.area.value.trim()&&prior.radius===Number(form.elements.radius.value)&&!prior.publicError&&prior.points.some(p=>matches(p,term))){request++;show(prior.points,prior.position,term,prior.radius,prior.publicError,prior.staffError);return;}return search();}
     form.onsubmit=e=>{e.preventDefault();gps.disabled=false;return search();};
     form.elements.area.oninput=()=>{origin=null;prior=null;request++;gps.disabled=false;};
     gps.onclick=()=>{if(!navigator.geolocation){status.textContent='Location unavailable. Enter an area instead.';return;}const id=++request;gps.disabled=true;status.textContent='Waiting for location permission…';navigator.geolocation.getCurrentPosition(p=>{if(id!==request||!page.isConnected)return;gps.disabled=false;form.elements.area.value='';prior=null;origin={latitude:Number(p.coords.latitude.toFixed(3)),longitude:Number(p.coords.longitude.toFixed(3))};search();},()=>{if(id!==request||!page.isConnected)return;gps.disabled=false;status.textContent='Location was not shared. Enter an area instead.';},{enableHighAccuracy:false,timeout:12000,maximumAge:300000});};
