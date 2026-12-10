@@ -3258,7 +3258,7 @@ async function render() {
 }
 
 const VOICE_LOCALES={en:'en-IN',hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'ta-IN',gu:'gu-IN',ur:'ur-IN',kn:'kn-IN',or:'or-IN',ml:'ml-IN',pa:'pa-IN',as:'as-IN',brx:'hi-IN',doi:'hi-IN',ks:'ks-IN',kok:'kok-IN',mai:'hi-IN',mni:'mni-IN',ne:'ne-NP',sa:'sa-IN',sat:'sat-IN',sd:'sd-IN'};
-let voiceLanguage=me?.preferred_language||'en';
+let voiceLanguage=localStorage.getItem('sahayak_voice_language')||me?.preferred_language||'en';
 function voiceLocale(){return VOICE_LOCALES[voiceLanguage]||'en-IN';}
 let activeSpeech=null;
 let activeAudio=null;
@@ -3792,12 +3792,11 @@ const V = {
     const voiceLanguageSelect=$('#voice-language');
     voiceLanguageSelect.innerHTML=langs.map(l=>'<option value="'+esc(l.code)+'">'+esc(lname(l))+'</option>').join('');
     voiceLanguageSelect.value=voiceLanguage;
-    voiceLanguageSelect.onchange=async e=>{
-      const language=e.target.value;
-      syncPageLanguages(language);
-      const globalLanguage=$('#lang');if(globalLanguage)globalLanguage.value=language;
-      try{await api('/users/me/language',{method:'PUT',json:{preferred_language:language}});toast('Voice language updated');}
-      catch(error){toast(error.message,1);}
+    voiceLanguageSelect.onchange=e=>{
+      voiceLanguage=e.target.value;
+      localStorage.setItem('sahayak_voice_language',voiceLanguage);
+      if(conversationActive&&!busy){clearRecognition();startListening();}
+      toast('Voice assistant language updated');
     };
 
     setMode('');
