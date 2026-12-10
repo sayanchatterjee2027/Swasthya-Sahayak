@@ -3,6 +3,7 @@ import hashlib
 import json
 import tempfile
 import base64
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from pathlib import Path
@@ -494,7 +495,7 @@ def personalized_health_recommendations(
     reminders = db.query(MedicationReminder).filter(
         MedicationReminder.patient_id == pid, MedicationReminder.is_active.is_(True)
     ).all()
-    since = __import__("datetime").datetime.now(__import__("datetime").timezone.utc) - __import__("datetime").timedelta(days=7)
+    since = datetime.now(timezone.utc) - timedelta(days=7)
     logs = db.query(MedicationReminderLog).filter(
         MedicationReminderLog.patient_id == pid,
         MedicationReminderLog.scheduled_for >= since
