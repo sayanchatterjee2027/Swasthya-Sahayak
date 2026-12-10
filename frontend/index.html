@@ -3016,9 +3016,21 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
   const app=$('#app'), handle=$('#sidebar-resize');
   if(!app||!handle)return;
   let saved=240,dragging=false,startX=0,startWidth=240;
-  try{const n=Number(localStorage.getItem('sidebarWidthV2'));if(n>=220)saved=Math.min(360,Math.max(220,n));}catch(e){}
-  app.style.setProperty('--sidebar-width',saved+'px');
-  try{localStorage.setItem('sidebarWidthV2',String(saved));}catch(e){}
+  // Fit the opening sidebar to the widest complete menu label.
+  const fitSidebarToLabels=()=>{
+    const labels=[...app.querySelectorAll('.app-sidebar #nav button span:not(.action-icon)')];
+    let widest=0;
+    labels.forEach(el=>{
+      const oldWhite=el.style.whiteSpace,oldFlex=el.style.flex,oldMax=el.style.maxWidth;
+      el.style.whiteSpace='nowrap';el.style.flex='0 0 auto';el.style.maxWidth='none';
+      widest=Math.max(widest,el.scrollWidth);
+      el.style.whiteSpace=oldWhite;el.style.flex=oldFlex;el.style.maxWidth=oldMax;
+    });
+    saved=Math.min(360,Math.max(220,Math.ceil(widest+72)));
+    app.style.setProperty('--sidebar-width',saved+'px');
+  };
+  fitSidebarToLabels();
+  window.addEventListener('resize',fitSidebarToLabels);
   const move=e=>{
     if(!dragging)return;
     const next=Math.max(220,Math.min(360,startWidth+e.clientX-startX));
