@@ -12,6 +12,8 @@ from ..database import get_db
 from ..deps import get_current_user, require_roles
 from ..models import HealthcareFacility, User
 from ..public_maps import MapLookup, lookup
+from ..online_facilities import OnlineFacilitySearch, search_online
+from ..config import settings
 from ..schemas import HealthcareFacilityCreate, HealthcareFacilityOut, HealthcareFacilityUpdate
 
 router = APIRouter(prefix="/facilities", tags=["Healthcare facility directory"])
@@ -94,6 +96,17 @@ def public_map(payload: MapLookup, _: User = Depends(get_current_user)):
         return lookup(payload)
     except (httpx.HTTPError, RuntimeError, ValueError, AttributeError):
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Public map search service is temporarily unavailable. Retry shortly.")
+
+
+@router.post("/online-search")
+def online_search(payload: OnlineFacilitySearch, _: User = Depends(get_current_user)):
+    """Search public listings on explicit request. Never forward patient records or credentials."""
+    if not settings.OPENAI_API_KEY:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "OpenAI web search is not configured on this server.")
+    try:
+        return {"places": search_online(payload)}
+    except (httpx.HTTPError, RuntimeError, ValueError, AttributeError, TypeError):
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "OpenAI web search could not complete. Check API access, billing and search model configuration.")
 
 
 @router.get("/{facility_id}", response_model=HealthcareFacilityOut)

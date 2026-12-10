@@ -129,12 +129,12 @@ const LabFinder = (() => {
       .map(p=>({...p,distance_km:located(origin)&&located(p)?distance(origin,p):null}));
   }
   async function render(main,api,esc){
-    main.innerHTML=`<section class="lab-page google-lab-page"><header><h2>Labs &amp; Test Centres</h2><p class="note">Search for labs, diagnostic centres and nearby hospitals on a free interactive map.</p></header>
-      <section class="lab-panel"><form id="lab-search" class="google-lab-search"><label>Find a lab or test<input name="term" type="search" value="Diagnostic labs" placeholder="Search labs, pathology, X-ray…" maxlength="120" required></label><label>Location or area<input name="area" type="search" placeholder="City, district or PIN code" maxlength="120"></label><label>Map area<select name="radius"><option value="5">Nearby · 5 km</option><option value="10" selected>Local · 10 km</option><option value="25">Wider · 25 km</option></select></label><button class="pri" type="submit">Search</button><button type="button" id="lab-gps">Use my location</button></form>
+    main.innerHTML=`<section class="lab-page google-lab-page"><header><h2>Labs &amp; Test Centres</h2><p class="note">Search for labs, diagnostic centres and nearby hospitals using the free map or online web search.</p></header>
+      <section class="lab-panel"><form id="lab-search" class="google-lab-search"><label>Find a lab or test<input name="term" type="search" value="Diagnostic labs" placeholder="Search labs, pathology, X-ray…" maxlength="120" required></label><label>Location or area<input name="area" type="search" placeholder="City, district or PIN code" maxlength="120"></label><label>Map area<select name="radius"><option value="5">Nearby · 5 km</option><option value="10" selected>Local · 10 km</option><option value="25">Wider · 25 km</option></select></label><button class="pri" type="submit">Free map search</button><button type="button" id="lab-gps">Use my location</button></form><div class="lab-actions" style="margin-bottom:12px"><button class="pri" type="button" id="lab-ai-search">Search online (AI)</button><small class="note">Uses OpenAI web search; API charges may apply.</small></div>
       <div class="lab-actions" id="lab-categories">${['Diagnostic labs','Blood test laboratory','Pathology laboratory','X-ray centre','Ultrasound centre','CT scan and MRI centre','Hospitals'].map((term,i)=>'<button type="button" data-term="'+term+'">'+['All labs','Blood tests','Pathology','X-ray','Ultrasound','CT / MRI','Hospitals'][i]+'</button>').join('')}</div><p class="note" id="lab-status" role="status" aria-live="polite">Enter a location or use GPS to start.</p></section>
       <div class="lab-layout"><section class="lab-panel"><h3>Results <span id="lab-count"></span></h3><div id="lab-results"><p class="note">Search to view nearby centres.</p></div><div class="lab-actions" id="lab-result-actions" hidden><button type="button" id="lab-retry">Retry search</button><button type="button" id="lab-widen">Search 25 km</button></div></section><section class="lab-panel lab-map-panel"><div class="google-map-heading"><div><h3>Interactive map</h3><p class="note" id="lab-map-caption">Map area filters results by straight-line distance.</p></div><a id="lab-external" hidden target="_blank" rel="noopener noreferrer">Open map ↗</a></div><div id="lab-map" class="google-lab-map"><p class="note">Choose an area or share your approximate location.</p></div></section></div><p class="note">Public listings use OpenStreetMap data and may be incomplete. Confirm the test, availability and opening hours with the centre. Map tiles by OpenFreeMap.</p></section>`;
     const page=main.querySelector('.lab-page'),el=s=>page.querySelector(s),form=el('#lab-search'),status=el('#lab-status'),gps=el('#lab-gps'),map=el('#lab-map'),external=el('#lab-external');
-    let origin=null,request=0,frame=null,payload=null,prior=null;
+    let origin=null,request=0,frame=null,payload=null,prior=null,aiBusy=false;
     function updateMap(position,points,radius){
       if(!located(position)&&!points.some(located)){
         frame=null;payload=null;external.hidden=true;map.innerHTML='<p class="note">No mapped location available. Try another area or use GPS.</p>';return;
@@ -162,6 +162,37 @@ const LabFinder = (() => {
       el('#lab-result-actions').hidden=filtered.length>0&&!publicError;
       el('#lab-widen').hidden=radius===25;
       updateMap(position,shown,radius);
+    }
+    async function aiSearch(){
+      if(aiBusy)return;
+      const term=form.elements.term.value.trim()||'Diagnostic labs',area=form.elements.area.value.trim(),radius=Number(form.elements.radius.value);
+      if(!area&&!located(origin)){status.textContent='Enter a city, district or PIN code, or use your location first.';return;}
+      const id=++request,button=el('#lab-ai-search');prior=null;aiBusy=true;button.disabled=true;gps.disabled=false;
+      const active=()=>id===request&&page.isConnected;
+      status.textContent='Searching online for sourced healthcare facilities…';
+      el('#lab-count').textContent='';el('#lab-result-actions').hidden=true;
+      el('#lab-results').innerHTML='<p class="note">OpenAI is looking up public facility listings. This may take a moment.</p>';
+      frame=null;payload=null;external.hidden=true;
+      map.innerHTML='<p class="note">Online results will have a Google Maps link for each place.</p>';
+      el('#lab-map-caption').textContent='Online search · exact distances and test availability are not independently confirmed.';
+      const input={term,area,radius,...(!area&&located(origin)?{latitude:origin.latitude,longitude:origin.longitude}:{})};
+      try{
+        const result=await api('/facilities/online-search',{method:'POST',json:input,timeout:75000});
+        if(!active())return;
+        const places=Array.isArray(result?.places)?result.places:[];
+        el('#lab-count').textContent=' · '+places.length;
+        status.textContent=places.length?'Online search · '+places.length+' sourced listings near '+(area||'your approximate location'):'No sourced listings found. Try a different area or a wider radius.';
+        el('#lab-results').innerHTML=places.map(p=>{
+          const query=encodeURIComponent(p.name+', '+p.address);
+          const maps='https://www.google.com/maps/search/?api=1&query='+query;
+          const phone=String(p.phone||'').split(';')[0].replace(/[^+0-9]/g,'');
+          const source=/^https?:\/\//i.test(p.source_url||'')?'<a target="_blank" rel="noopener noreferrer" href="'+esc(p.source_url)+'">Source: '+esc(p.source_title||'Web listing')+' ↗</a>':'';
+          return '<article class="lab-card"><b>'+esc(p.name)+'</b><p>'+esc(p.address)+'</p>'+(p.details?'<small>'+esc(p.details)+'</small>':'')+(p.phone?'<small>'+esc(p.phone)+'</small>':'')+'<div class="lab-actions"><a class="google-map-launch" target="_blank" rel="noopener noreferrer" href="'+esc(maps)+'">Open Google Maps ↗</a>'+(phone?'<a href="tel:'+esc(phone)+'">Call</a>':'')+source+'</div></article>';
+        }).join('')||'<p class="note">No listings with a supporting web source were returned.</p>';
+        map.innerHTML='<div class="google-map-fallback"><h3>View a facility on Google Maps</h3><p>Select Open Google Maps on any search result to see its location and directions.</p><small>Search radius is a preference, not a verified distance filter for web listings.</small></div>';
+      }catch(error){
+        if(active()){status.textContent='Online search unavailable.';el('#lab-results').innerHTML='<p class="note">'+esc(error.message||'Search could not complete.')+'</p>';}
+      }finally{aiBusy=false;button.disabled=false;}
     }
     async function search(){
       gps.disabled=false;
@@ -192,6 +223,7 @@ const LabFinder = (() => {
       status.textContent=(position?.label||area||'Near your location')+(position?' · '+radius+' km':'')+(geoError?' · '+geoError:publicError?' · Public listings temporarily unavailable. Staff listings shown where available.':'')+(staffError?' · Staff directory unavailable.':'')+(!points.length&&!publicError?' · No public or staff-listed facilities found.':'');
     }
     function selectTerm(){gps.disabled=false;const term=form.elements.term.value.trim()||'Diagnostic labs';if(prior&&prior.area===form.elements.area.value.trim()&&prior.radius===Number(form.elements.radius.value)&&!prior.publicError&&prior.points.some(p=>matches(p,term))){request++;show(prior.points,prior.position,term,prior.radius,prior.publicError,prior.staffError);return;}return search();}
+    el('#lab-ai-search').onclick=()=>aiSearch();
     el('#lab-retry').onclick=()=>search();
     el('#lab-widen').onclick=()=>{form.elements.radius.value='25';return search();};
     form.onsubmit=e=>{e.preventDefault();gps.disabled=false;return search();};

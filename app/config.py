@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     AI_PROVIDER: str = "auto"
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_MODEL: str = "gpt-4o-mini"
+    OPENAI_SEARCH_MODEL: str = "gpt-5.4-mini"
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
     # Optional local Indic-Speak service; leave empty to use browser speech fallback.
     INDIC_SPEAK_URL: Optional[str] = "http://127.0.0.1:8765/synthesize"

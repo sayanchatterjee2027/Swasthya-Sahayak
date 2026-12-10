@@ -48,6 +48,10 @@ The app uses MapLibre GL JS and OpenFreeMap tiles, Photon geocoding for typed pl
 
 Public lookups first use the authenticated same-origin API (/facilities/public-map), avoiding browser CORS problems; older deployments can fall back to browser requests. The server uses a fixed bounding-box query and a bounded in-memory cache. Public endpoints are best-effort services intended for modest usage; they may be throttled or unavailable. The app keeps the staff directory and external OpenStreetMap links usable when public search or map tiles fail. Large deployments should host their own geocoder/Overpass or arrange appropriate service access. OpenStreetMap listings may be incomplete or outdated; confirm test availability directly with the centre. Location and search area are sent to the relevant public mapping services, not patient records.
 
+#### Optional OpenAI online facility search
+
+Choose **Search online (AI)** to look up public healthcare facility listings through OpenAI web search. It uses the existing server-side `OPENAI_API_KEY`, configured `OPENAI_BASE_URL`, and optional `OPENAI_SEARCH_MODEL` (defaults to `gpt-5.4-mini`). Search is explicit, not automatic, because model and web-search usage may incur charges. Results must have a supporting web source; each result links to its source and opens a standard Google Maps search URL for the facility name and address without a Google API key. Online search radius is a preference, not a verified distance filter. No patient records or account identifiers are sent to OpenAI.
+
 ### Docker (API + PostgreSQL)
 ```bash
 docker compose up --build

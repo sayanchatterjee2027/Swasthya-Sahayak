@@ -7,7 +7,8 @@ assert.ok(labs.overpassQuery(origin,5).includes('around:5000,23,88'));
 assert.throws(()=>labs.overpassQuery(origin,100));
 assert.ok(labs.mapURL(origin).startsWith('https://www.openstreetmap.org/'));
 assert.ok(labs.directionsURL(origin,{latitude:23.1,longitude:88}).includes('route='));
-assert.ok(!source.includes('google.com/maps'));
+assert.ok(source.includes('https://www.google.com/maps/search/?api=1&query='));
+assert.ok(!source.includes('google.com/maps/embed'));
 const elements=[{type:'node',id:1,lat:23.01,lon:88,tags:{name:'Lab',healthcare:'laboratory'}},{type:'way',id:2,center:{lat:23.1,lon:88},tags:{name:'Scan',healthcare:'medical_imaging'}},{type:'node',id:3,lat:24,lon:88,tags:{healthcare:'laboratory'}}];
 const normalized=labs.normalizePublic({elements},origin,25);
 assert.equal(normalized.length,2);
@@ -110,4 +111,26 @@ async function labPage(providerFails=false){
   assert.equal(results[0].name,'Example Diagnostic Centre');
   assert.deepEqual(calls.map(c=>c.provider),['area','overpass']);
   console.log('Same-origin public search works when browser cross-origin requests are blocked.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+(async()=>{
+  const controls={}, calls=[];
+  const get=selector=>controls[selector]??={textContent:'',innerHTML:'',hidden:false,disabled:false,querySelectorAll:()=>[],replaceChildren(){}};
+  const form=get('#lab-search');form.elements={area:{value:'Bardhaman'},term:{value:'Diagnostic labs'},radius:{value:'10'}};
+  const page={isConnected:true,querySelector:get};
+  const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',{URLSearchParams,AbortController,setTimeout,clearTimeout});
+  await finder.render({innerHTML:'',querySelector:()=>page},async(path,options)=>{
+    calls.push({path,options});
+    return {places:[{name:'Example Diagnostic',address:'Bardhaman, West Bengal',source_url:'https://example.test/lab',source_title:'Facility website',phone:'1234567890'}]};
+  },String);
+  assert.equal(calls.length,0);
+  await get('#lab-ai-search').onclick();
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].path,'/facilities/online-search');
+  assert.equal(calls[0].options.json.area,'Bardhaman');
+  assert.ok(get('#lab-results').innerHTML.includes('Example Diagnostic'));
+  assert.ok(get('#lab-results').innerHTML.includes('https://www.google.com/maps/search/?api=1&query=Example%20Diagnostic'));
+  assert.ok(get('#lab-results').innerHTML.includes('https://example.test/lab'));
+  assert.equal(get('#lab-ai-search').disabled,false);
+  console.log('Explicit online search, sourced cards and Google Maps redirect checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v16';
+const CACHE_NAME = 'swasthya-app-shell-v17';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
