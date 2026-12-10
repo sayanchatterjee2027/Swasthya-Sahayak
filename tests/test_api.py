@@ -521,3 +521,50 @@ def test_recording_same_dose_occurrence_updates_existing_log(client):
     assert len(logs) == 1
     assert logs[0]["status"] == "skipped"
     assert logs[0]["note"] == "Corrected by patient"
+
+
+def test_staff_managed_facility_directory_and_distance_search(client):
+    register_worker(client)
+    worker = login(client, "9123456780")
+    payload = {
+        "name": "Serampore Primary Health Centre",
+        "facility_type": "phc",
+        "phone": "9000012345",
+        "emergency_phone": "9000012346",
+        "district": "Hooghly",
+        "state": "West Bengal",
+        "village": "Serampore",
+        "address": "Main Road",
+        "services": "Outpatient and maternal health",
+        "opening_hours": "24 hours",
+        "latitude": 22.75,
+        "longitude": 88.34,
+    }
+    created = client.post(f"{API}/facilities", headers=worker, json=payload)
+    assert created.status_code == 201, created.text
+    facility_id = created.json()["id"]
+
+    register_patient(client)
+    patient = login(client, "9876543210")
+    listed = client.get(f"{API}/facilities?district=Hooghly&state=West%20Bengal", headers=patient)
+    assert listed.status_code == 200 and len(listed.json()) == 1
+    assert listed.json()[0]["name"] == payload["name"]
+
+    nearby = client.get(f"{API}/facilities?latitude=22.75&longitude=88.34&radius_km=10", headers=patient)
+    assert nearby.status_code == 200 and nearby.json()[0]["distance_km"] == 0.0
+
+    changed = client.put(f"{API}/facilities/{facility_id}", headers=worker,
+                         json={"opening_hours": "08:00–16:00"})
+    assert changed.status_code == 200
+    assert changed.json()["opening_hours"] == "08:00–16:00"
+    assert client.delete(f"{API}/facilities/{facility_id}", headers=worker).status_code == 204
+    assert client.get(f"{API}/facilities", headers=patient).json() == []
+
+
+def test_patients_cannot_create_facility_directory_entries(client):
+    register_patient(client)
+    patient = login(client, "9876543210")
+    response = client.post(f"{API}/facilities", headers=patient, json={
+        "name": "Unverified Clinic", "facility_type": "clinic"
+    })
+    assert response.status_code == 403
