@@ -58,6 +58,7 @@ def _seed_admin() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    reminder_scheduler = None
     if ON_VERCEL:
         # Vercel's filesystem is ephemeral. Use it only for temporary upload
         # processing; configure durable object storage before relying on files.
@@ -69,7 +70,14 @@ async def lifespan(app: FastAPI):
         Base.metadata.create_all(bind=engine)
         Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
         _seed_admin()
-    yield
+    if not ON_VERCEL:
+        from .reminder_scheduler import start_reminder_scheduler
+        reminder_scheduler = start_reminder_scheduler()
+    try:
+        yield
+    finally:
+        if reminder_scheduler is not None:
+            reminder_scheduler.shutdown(wait=False)
 
 
 app = FastAPI(
