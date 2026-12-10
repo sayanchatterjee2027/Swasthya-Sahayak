@@ -3199,8 +3199,7 @@ async function loadPats() {
 }
 const syncPageLanguages = language => {
   me.preferred_language = language;
-  voiceLanguage = language;
-  ['sahajjo-language','rx-language-select','voice-language','sl'].forEach(id => {
+  ['sahajjo-language','rx-language-select','sl'].forEach(id => {
     const control = document.getElementById(id);
     if (!control || ![...control.options].some(option => option.value === language)) return;
     if (control.value !== language) {
@@ -3778,6 +3777,22 @@ const V = {
       title.textContent='Let me think about that.';status.textContent='Finding clear, reliable health guidance…';setMode('is-thinking');
       const turn=session;
       try{
+        const guideIntent=/\\b(?:health education|health guide|symptom guide|read (?:the )?guide|open (?:the )?guide|show (?:me )?(?:the )?guide)\\b/i.test(q);
+        if(guideIntent){
+          const topic=q.replace(/\\b(?:please|can you|could you|read|open|show|me|the|health|education|symptom|guide|about|on|for|to)\\b/gi,' ').replace(/\\s+/g,' ').trim();
+          const params=new URLSearchParams({topics:'all',language:voiceLanguage});if(topic)params.set('q',topic);
+          const guideData=await api('/ai/symptoms?'+params.toString());
+          if(turn!==session||!conversationActive)return;
+          const guides=(guideData.items||[]).slice(0,topic?1:3);
+          let guideAnswer=guides.length?guides.map(item=>item.title+'. '+item.body).join('\\n\\n'):'I could not find a published guide for that topic. Try asking for a guide about fever, cough, pregnancy, child health or prevention.';
+          if(guideData.language!==voiceLanguage&&voiceLanguage!=='en'){
+            try{const translated=await api('/ai/translate',{method:'POST',json:{text:guideAnswer,target_language:voiceLanguage}});if(translated.translation)guideAnswer=translated.translation;}catch(_){}
+          }
+          conversation.push({role:'assistant',content:guideAnswer});
+          addMessage('assistant',guideAnswer,guides.map(item=>({title:item.title,category:item.category})));
+          await speakAnswer(guideAnswer,turn);
+          return;
+        }
         const recent=conversation.slice(-8);
         const context=recent.slice(0,-1).map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.content).join('\n');
         const prompt=context?'Continue this conversation using the recent context below. Answer the latest user message, and understand follow-up questions in context.\n\n'+context+'\n\nUser: '+q:q;
@@ -3969,6 +3984,8 @@ const V = {
   },
   async dashboard(patientId=me.id, patientName=me.full_name, staffView=false) {
     const reminders=await api('/reminders?patient_id='+patientId);
+    const recommendationData=await api('/ai/recommendations?patient_id='+patientId).catch(()=>({recommendations:[]}));
+    const recommendations=Array.isArray(recommendationData.recommendations)?recommendationData.recommendations:[];
     // Dashboard activity is reserved for care-team uploads. Patient self-uploads
     // remain available in My Records > Documents, but are not shown as staff activity.
     const allRecordDocs=await api('/documents?patient_id='+patientId).catch(()=>[]);
@@ -3996,11 +4013,12 @@ const V = {
       $('#dose-history-count').textContent=filtered.length+' records';
     };
     const pct=weeklyTotal?Math.round(weeklyTaken/weeklyTotal*100):0;
+    const recommendationPanel=recommendations.length?'<section class="dose-panel dose-recommendations"><div class="dose-panel-heading"><div><h3>Health follow-up suggestions</h3><p>General education based on saved health details and recent dose records.</p></div></div><div class="dose-recommendation-list">'+recommendations.map(item=>'<article class="dose-recommendation"><b>'+esc(item.title||'Health suggestion')+'</b><p>'+esc(item.description||'')+'</p><small>'+esc(item.reason||'General health education')+'</small></article>').join('')+'</div><p class="dose-dashboard-note">'+esc(recommendationData.disclaimer||'For health education only. Ask a healthcare professional about medical decisions.')+'</p></section>':'';
     const recordActivity=recordDocs.length?'<section class="dose-panel record-activity-panel"><div class="dose-panel-heading"><div><h3>Recent record activity</h3><p>New documents shared by your admin or healthcare team.</p></div><span>'+recordDocs.length+' team uploads</span></div><div class="record-activity-list">'+recordDocs.slice(0,8).map(doc=>'<article class="record-activity-row"><div class="record-activity-icon">▤</div><div class="record-activity-copy"><b>'+esc(doc.original_filename)+'</b><small>Added by '+esc(doc.uploaded_by_name||'Account holder')+(doc.uploaded_by_role?' · '+esc(doc.uploaded_by_role.replace('_',' ')):'')+' · '+esc(dateLabel(doc.created_at))+'</small><p><strong>Purpose:</strong> '+esc(doc.description||'Purpose not recorded')+'</p><span class="record-activity-type">'+esc(doc.document_type.replace(/_/g,' '))+'</span></div><button type="button" onclick="viewDoc('+doc.id+')">View</button></article>').join('')+'</div><div class="record-activity-footer"><button type="button" id="record-activity-all">View all documents</button></div></section>':'';
     $('#main').innerHTML='<section class="patient-dash">'+
       '<header class="patient-dash-head"><div><span class="patient-dash-kicker">'+(staffView?'PATIENT RECORDS':'MY HEALTH')+'</span><h2>'+(staffView?'Medication dashboard · '+esc(patientName):'Hello, '+esc((patientName||'').split(' ')[0]))+'</h2><p>'+(staffView?'Read-only medication schedule, adherence and dose history for this patient.':'Your medication schedule and dose history in one place.')+'</p></div><div class="dose-history-actions">'+backButton+'<button type="button" class="dose-refresh" id="dose-refresh">↻ Refresh</button></div></header>'+
       '<div class="dose-stats"><article><span>Active reminders</span><strong>'+active.length+'</strong><small>Scheduled medicines</small></article><article><span>Doses recorded</span><strong>'+logs.length+'</strong><small>All saved history</small></article><article><span>Taken</span><strong>'+taken+'</strong><small>Confirmed doses</small></article><article><span>Missed</span><strong>'+missed+'</strong><small>Missed dose records</small></article></div>'+
-      recordActivity+
+      recordActivity+recommendationPanel+
       '<div class="dose-overview-grid"><section class="dose-panel dose-adherence"><div class="dose-panel-heading"><div><h3>Weekly adherence</h3><p>Based on dose records from the last 7 days.</p></div><b>'+pct+'%</b></div><div class="dose-progress"><span style="width:'+pct+'%"></span></div><div class="dose-legend"><span><i class="dose-dot taken"></i>'+weeklyTaken+' taken</span><span><i class="dose-dot skipped"></i>'+count(weekly,'skipped')+' skipped</span><span><i class="dose-dot missed"></i>'+count(weekly,'missed')+' missed</span></div></section>'+
       '<section class="dose-panel"><div class="dose-panel-heading"><div><h3>'+(staffView?'Patient medicines':'My medicines')+'</h3><p>Saved reminder schedules.</p></div>'+manageButton+'</div>'+medicines+'</section></div>'+
       '<section class="dose-panel dose-history-panel"><div class="dose-panel-heading"><div><h3>Medication history</h3><p>Every dose marked as taken, skipped or missed is saved here.</p></div><div class="dose-history-actions"><span id="dose-history-count">'+logs.length+' records</span><button type="button" class="pri" id="dose-export">↓ Export CSV</button></div></div>'+
