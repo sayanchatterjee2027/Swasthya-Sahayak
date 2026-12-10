@@ -3155,7 +3155,7 @@ async function rejectPatientRegistration(id) {
 }
 
 async function approveReset(id) {
-  try { const result=await api('/password-reset-requests/'+id+'/approve',{method:'POST'}); alert('Temporary password (shown once):\\n\\n'+result.temporary_password+'\\n\\nShare it securely with the account owner.'); toast('Password reset approved'); render(); }
+  try { const result=await api('/password-reset-requests/'+id+'/approve',{method:'POST'}); alert('Temporary password (shown once):\n\n'+result.temporary_password+'\n\nShare it securely with the account owner.'); toast('Password reset approved'); render(); }
   catch(x){toast(x.message,1);}
 }
 
@@ -3166,7 +3166,7 @@ $('#out').onclick = out;
 async function boot() {
   try { me = await api('/auth/me'); } catch (e) { return out(); }
   $('#auth').hidden = true; $('#app').hidden = false;
-  const initials = String(me.full_name || 'U').trim().split(/\\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
+  const initials = String(me.full_name || 'U').trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
   $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
@@ -3519,7 +3519,7 @@ async function staffOverview(isAdmin=false) {
   const conditionCounts = new Map();
   patients.forEach(patient => {
     const raw=String(profileOf(patient).chronic_conditions || '');
-    const unique=[...new Set(raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/\\s+/g,' ')))];
+    const unique=[...new Set(raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/\s+/g,' ')))];
     unique.forEach(condition=>conditionCounts.set(condition,(conditionCounts.get(condition)||0)+1));
   });
   const conditions=[...conditionCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -3616,7 +3616,7 @@ const V = {
         const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});
         currentExplanation=data;
         const sectionLabels=data.section_labels||{};
-        const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').replace(/^\\s*\\d+\\s*\\\\?[.)]\\s*/, '').trim()).filter(Boolean):[];
+        const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').replace(/^\s*\\d+\s*\\\\?[.)]\s*/, '').trim()).filter(Boolean):[];
         const section=(key,values)=>{
           const entries=lines(values);if(!entries.length)return '';
           const heading=sectionLabels[key]||({medicine_lines:'Original medicine directions',tests:'Tests and investigations',test_results:'Test results',vitals:'Vital signs',allergies:'Allergies',advice:"Doctor's advice",precautions:'Precautions and warnings',follow_up_details:'Follow-up instructions',referrals:'Referrals',other_details:'Other prescription details',details:'Other prescription details'}[key]||key);
@@ -3777,14 +3777,14 @@ const V = {
       title.textContent='Let me think about that.';status.textContent='Finding clear, reliable health guidance…';setMode('is-thinking');
       const turn=session;
       try{
-        const guideIntent=/\\b(?:health education|health guide|symptom guide|read (?:the )?guide|open (?:the )?guide|show (?:me )?(?:the )?guide)\\b/i.test(q);
+        const guideIntent=/\b(?:health education|health guide|symptom guide|read (?:the )?guide|open (?:the )?guide|show (?:me )?(?:the )?guide)\b/i.test(q);
         if(guideIntent){
-          const topic=q.replace(/\\b(?:please|can you|could you|read|open|show|me|the|health|education|symptom|guide|about|on|for|to)\\b/gi,' ').replace(/\\s+/g,' ').trim();
+          const topic=q.replace(/\b(?:please|can you|could you|read|open|show|me|the|health|education|symptom|guide|about|on|for|to)\b/gi,' ').replace(/\s+/g,' ').trim();
           const params=new URLSearchParams({topics:'all',language:voiceLanguage});if(topic)params.set('q',topic);
           const guideData=await api('/ai/symptoms?'+params.toString());
           if(turn!==session||!conversationActive)return;
           const guides=(guideData.items||[]).slice(0,topic?1:3);
-          let guideAnswer=guides.length?guides.map(item=>item.title+'. '+item.body).join('\\n\\n'):'I could not find a published guide for that topic. Try asking for a guide about fever, cough, pregnancy, child health or prevention.';
+          let guideAnswer=guides.length?guides.map(item=>item.title+'. '+item.body).join('\n\n'):'I could not find a published guide for that topic. Try asking for a guide about fever, cough, pregnancy, child health or prevention.';
           if(guideData.language!==voiceLanguage&&voiceLanguage!=='en'){
             try{const translated=await api('/ai/translate',{method:'POST',json:{text:guideAnswer,target_language:voiceLanguage}});if(translated.translation)guideAnswer=translated.translation;}catch(_){}
           }
