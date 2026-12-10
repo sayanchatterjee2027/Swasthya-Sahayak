@@ -102,6 +102,57 @@ def test_worker_registration_and_admin_verification(client):
     assert listed_worker()["is_verified"] is True
 
 
+def test_admin_worker_records_and_permission_editing(client):
+    worker = register_worker(client)
+    assert worker.status_code == 200, worker.text
+    worker_id = worker.json()["id"]
+    other_worker = register_worker(client, phone="9123456781", name="Second Worker")
+    assert other_worker.status_code == 200, other_worker.text
+    patient = register_patient(client)
+    assert patient.status_code == 201, patient.text
+    patient_id = patient.json()["id"]
+    admin = login(client, "9000000000", "AdminPass123")
+    path = f"{API}/admin/workers/{worker_id}/records"
+    response = client.get(path, headers=admin)
+    assert response.status_code == 200, response.text
+    records = response.json()
+    assert records["worker"]["id"] == worker_id
+    assert records["worker"]["worker_profile"]["facility_name"] == "Serampore PHC"
+    assert records["worker"]["worker_profile"]["is_verified"] is False
+    assert [p["id"] for p in records["patients"]] == [patient_id]
+    assert client.get(f"{API}/admin/workers/{other_worker.json()['id']}/records", headers=admin).json()["patients"] == []
+    assert records["can_edit_permissions"] is True
+    assert "view_assigned_patients" in records["permissions"]
+    assert "manage_users" not in records["permissions"]
+    assert "hashed_password" not in records["worker"]
+    assert "password_hash_preview" not in records["worker"]
+
+    selected = ["view_own_records", "view_assigned_patients"]
+    update = f"{API}/admin/users/{worker_id}/permissions"
+    assert client.put(update, headers=admin, json={"permissions": selected}).status_code == 200
+    assert client.get(path, headers=admin).json()["permissions"] == sorted(selected)
+    assert client.put(update, headers=admin, json={"permissions": []}).status_code == 200
+    assert client.get(path, headers=admin).json()["permissions"] == []
+    assert client.put(update, headers=admin, json={"permissions": ["unknown"]}).status_code == 400
+    assert client.get(path, headers=admin).json()["permissions"] == []
+    assert client.get(f"{API}/admin/workers/{patient_id}/records", headers=admin).status_code == 404
+
+    worker_headers = login(client, "9123456780")
+    assert client.get(path, headers=worker_headers).status_code == 403
+    assert client.put(update, headers=worker_headers, json={"permissions": selected}).status_code == 403
+
+    restricted = client.post(f"{API}/admin/accounts", headers=admin, json={
+        "full_name": "Restricted Admin", "phone": "9123456782", "password": "Passw0rd!",
+        "role": "admin", "permissions": ["view_reports"]
+    })
+    assert restricted.status_code == 201, restricted.text
+    restricted_headers = login(client, "9123456782")
+    restricted_records = client.get(path, headers=restricted_headers).json()
+    assert restricted_records["can_edit_permissions"] is False
+    assert restricted_records["permissions"] is None
+    assert client.put(update, headers=restricted_headers, json={"permissions": selected}).status_code == 403
+
+
 # ---------- prescriptions & access control ----------
 def _rx_body(**extra):
     return {

@@ -160,6 +160,13 @@ class UserDetailOut(UserOut):
     worker_profile: Optional[WorkerProfileOut] = None
 
 
+class AdminWorkerRecordsOut(BaseModel):
+    worker: UserDetailOut
+    patients: List[UserOut]
+    permissions: Optional[List[str]] = None
+    can_edit_permissions: bool
+
+
 class UserUpdate(BaseModel):
     full_name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]] = None
     phone: Optional[Phone] = None

@@ -1894,6 +1894,36 @@ details[open]>summary{color:var(--accent)}
 html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button.worker-verify{background:#422d17;color:#fcd34d;border-color:#80541f}
 html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button.worker-verify:hover{background:#54391c}
 
+/* Admin healthcare worker records */
+#main .worker-records{display:grid;gap:14px;min-width:0}
+#main .worker-records h2{margin:0}
+#main .worker-records .worker-record-panel{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);min-width:0}
+#main .worker-records .worker-record-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#main .worker-records .worker-record-header h3{font-size:1.05rem}
+#main .worker-records .worker-record-filter{margin:0;max-width:390px;min-width:0;width:100%}
+#main .worker-records .worker-record-filter :is(input,select){min-height:38px;padding:7px 10px;margin:5px 0 0;font-size:.84rem}
+#main .worker-records .worker-record-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+#main .worker-records .worker-record-card{display:grid;gap:9px;padding:14px;margin:0;min-width:0}
+#main .worker-records .worker-record-card b{font-size:.96rem;overflow-wrap:anywhere}
+#main .worker-records .worker-record-card small{overflow-wrap:anywhere}
+#main .worker-records .worker-record-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#main .worker-records .worker-record-actions button{min-height:34px;margin:0;padding:6px 10px;font-size:.76rem;border-radius:8px}
+#main .worker-records .worker-record-status{display:inline-block;width:max-content;border-radius:20px;padding:3px 8px;font-size:.72rem;font-weight:650;background:var(--tint);color:var(--accent)}
+#main .worker-records .worker-record-status.pending{background:#fff7ed;color:#92400e}
+#main .worker-records .worker-record-status.inactive{background:#fee2e2;color:#991b1b}
+#main .worker-records .worker-record-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:12px 0 0}
+#main .worker-records .worker-record-field{padding:10px;background:var(--bg);border-radius:9px;min-width:0}
+#main .worker-records .worker-record-field dt{font-size:.73rem;color:var(--mute);margin:0 0 4px}
+#main .worker-records .worker-record-field dd{margin:0;overflow-wrap:anywhere;font-size:.86rem}
+#main .worker-records .worker-record-patients{display:grid;gap:8px;margin-top:12px}
+#main .worker-records .worker-record-patient{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:10px}
+#main .worker-records .worker-record-patient>div{min-width:0;overflow-wrap:anywhere}
+#main .worker-records .worker-record-patient small{display:block;color:var(--mute)}
+#main .worker-records .worker-record-permissions .permission-list{max-height:none;overflow:visible}
+#main .worker-records .worker-record-permissions fieldset{border:0;padding:0;margin:0;min-width:0}
+#main .worker-records .worker-record-permissions .worker-record-actions{padding:12px 16px;border-top:1px solid var(--line)}
+#main .worker-records .worker-record-permissions .permission-check input{padding:0;min-height:0;margin:0}
+
 /* Group all health records under one expandable menu item */
 #nav .nav-group{display:block;width:100%;min-width:0}
 #nav .nav-group-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
@@ -3099,6 +3129,17 @@ const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/a
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tok = sessionStorage.getItem('t'), me = null, pid = null, view = null, pats = [], langs = [], mode = 'login', cf = {};
+let workerRecordId = null;
+const MANAGED_PERMISSION_ITEMS = [
+      ['view_own_records','View own health records'],['edit_own_profile','Edit own profile'],['upload_own_documents','Upload own medical documents'],
+      ['view_assigned_patients','View assigned patients'],['edit_assigned_patient_profiles','Edit assigned patient profiles'],['upload_patient_documents','Upload patient documents'],
+      ['manage_prescriptions','Manage prescriptions'],['manage_reminders','Manage medication reminders'],['create_patient_accounts','Create patient accounts'],
+      ['create_health_worker_accounts','Create Health Worker accounts'],['create_admin_accounts','Create Admin accounts'],['manage_patient_assignments','Allocate and reassign patients'],
+      ['verify_health_workers','Verify Health Workers'],['manage_users','Activate, deactivate and manage users'],['manage_health_content','Manage health content'],
+      ['view_reports','View reports and statistics'],['use_ai_assistance','Use AI and symptom guidance'],
+      ['approve_patient_password_resets','Approve patient password resets'],['approve_staff_password_resets','Approve staff password resets']
+    ];
+
 const REC = ['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 const CATS = ['preventive','maternal','child','elderly','disease','first_aid','nutrition','faq','general'];
 const WT = ['asha','anm','nurse','doctor','pharmacist','other'];
@@ -3156,14 +3197,13 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
   const fitSidebarToLabels=()=>{
     const nav=app.querySelector('.app-sidebar #nav');
     if(!nav)return;
-    const submenu=nav.querySelector('.nav-submenu');
-    const wasHidden=submenu?.hidden;
-    if(submenu&&wasHidden){submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';submenu.style.display='grid';}
+    const hiddenSubmenus=[...nav.querySelectorAll('.nav-submenu[hidden]')];
+    hiddenSubmenus.forEach(submenu=>{submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';submenu.style.display='grid';});
     let required=0;
     const mainButtons=nav.querySelectorAll(':scope > button, :scope > .nav-group > .nav-group-toggle');
-    const submenuButtons=submenu?nav.querySelectorAll('.nav-submenu > button'):[];
+    const submenuButtons=nav.querySelectorAll('.nav-submenu > button');
     [...mainButtons,...submenuButtons].forEach(button=>{
-      const label=button.querySelector('span:not(.action-icon)');
+      const label=button.classList.contains('nav-group-toggle')?button.children[1]:button.querySelector('span:not(.action-icon)');
       if(!label)return;
       const prior={whiteSpace:label.style.whiteSpace,flex:label.style.flex,minWidth:label.style.minWidth,maxWidth:label.style.maxWidth,overflow:label.style.overflow};
       label.style.whiteSpace='nowrap';label.style.flex='0 0 auto';label.style.minWidth='max-content';label.style.maxWidth='none';label.style.overflow='visible';
@@ -3172,10 +3212,10 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
       const arrow=button.classList.contains('nav-group-toggle')?22:0;
       const indent=button.closest('.nav-submenu')?42:0;
       const buttonPadding=button.closest('.nav-submenu')?28:28;
-      required=Math.max(required,label.getBoundingClientRect().width+iconWidth+arrow+buttonPadding+indent+42);
+      required=Math.max(required,Math.max(label.getBoundingClientRect().width,label.scrollWidth)+iconWidth+arrow+buttonPadding+indent+42);
       Object.assign(label.style,prior);
     });
-    if(submenu&&wasHidden){submenu.hidden=true;submenu.style.visibility='';submenu.style.position='';submenu.style.display='';}
+    hiddenSubmenus.forEach(submenu=>{submenu.hidden=true;submenu.style.visibility='';submenu.style.position='';submenu.style.display='';});
     saved=Math.min(360,Math.max(220,Math.ceil(required)));
     app.style.setProperty('--sidebar-width',saved+'px');
   };
@@ -3236,7 +3276,7 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
-const NAVI = { workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
+const NAVI = { workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
@@ -3358,10 +3398,11 @@ async function boot() {
   const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
   if (me.role !== 'patient') records.push(['medicationProgress','Medication & progress']);
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
+  const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:[['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']]};
   const voice = ['voice','Voice assistant'];
   const N = me.role === 'patient' ? [['dashboard','Dashboard'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : [['stats','Admin Dashboard'], ['users','Users Authentication'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+    : [['stats','Admin Dashboard'], ['users','Users Authentication'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
   const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
@@ -3376,16 +3417,22 @@ async function boot() {
   document.getElementById('sahajjo-panel-close').onclick=hideSahayak;
   $('#nav').innerHTML = N.map(n => Array.isArray(n)
     ? `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`
-    : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-records"><span class="nav-group-leading">${ico('folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-records" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
+    : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-${n.group}" title="${n.label}"><span class="nav-group-leading">${ico(n.group==='worker-records'?'users':'folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-${n.group}" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
   requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
   document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
-  const recordToggle=$('#nav .nav-group-toggle'), recordSubmenu=$('#nav .nav-submenu');
-  recordToggle.onclick=()=>{
-    const expanded=recordToggle.getAttribute('aria-expanded')==='true';
-    recordToggle.setAttribute('aria-expanded',String(!expanded));
-    recordSubmenu.hidden=expanded;
-    requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
-  };
+  document.querySelectorAll('#nav .nav-group-toggle').forEach(toggle=>{
+    const submenu=document.getElementById(toggle.getAttribute('aria-controls'));
+    toggle.onclick=()=>{
+      const wasMini=$('#app').classList.contains('mini');
+      if(wasMini) $('#app').classList.remove('mini');
+      const expanded=!wasMini && toggle.getAttribute('aria-expanded')==='true';
+      toggle.setAttribute('aria-expanded',String(!expanded));
+      submenu.hidden=expanded;
+      requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
+    };
+  });
+  workerRecordId = null;
+  workerPermissionsEditRequested = false;
   pid = me.role === 'patient' ? me.id : null;
   await loadPats(); go(N.find(n=>Array.isArray(n))?.[0] || N[0][0]);
 }
@@ -3428,6 +3475,9 @@ function go(v) {
     if (sahajjoPanel) { sahajjoPanel.hidden = true; sahajjoPanel.classList.remove('is-open','is-closing'); }
   }
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
+  const activeMenu = document.querySelector('#nav button.on');
+  const activeSubmenu = activeMenu?.closest('.nav-submenu');
+  if(activeSubmenu){activeSubmenu.hidden=false;activeSubmenu.previousElementSibling.setAttribute('aria-expanded','true');}
   const staff = me.role !== 'patient' && REC.includes(v);
   $('#pick').hidden = !staff;
   if (staff) $('#pick select').innerHTML = '<option value="">Choose a patient</option>' + pats.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(p.full_name)} (ID ${p.id})</option>`).join('');
@@ -3745,6 +3795,92 @@ async function staffOverview(isAdmin=false) {
   $('#overview-refresh').onclick=()=>render();
   $('#overview-patients').onclick=()=>go(isAdmin?'users':'patients');
 }
+// The selected worker is shared between the four admin-only record screens.
+let workerPermissionsEditRequested = false;
+function openWorkerRecord(id, screen, edit=false) {
+  workerRecordId=Number(id);
+  workerPermissionsEditRequested=edit;
+  go(screen);
+}
+function workerRecordBadges(worker, verified=worker.is_verified) {
+  return `<span class="worker-record-status ${worker.is_active?'':'inactive'}">${worker.is_active?'Active':'Inactive'}</span> <span class="worker-record-status ${verified?'':'pending'}">${verified?'✓ Verified':'Not verified'}</span>`;
+}
+function workerRecordFields(fields) {
+  return `<dl class="worker-record-fields">${fields.map(([label,value])=>`<div class="worker-record-field"><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>`;
+}
+async function getWorkerDirectory() {
+  const workers=[];
+  for(let skip=0;;skip+=200){
+    const page=await api('/admin/users?role=healthcare_worker&limit=200&skip='+skip);
+    workers.push(...page);
+    if(page.length<200) return workers;
+  }
+}
+async function renderWorkerRecords(screen) {
+  if(me.role!=='admin') throw new Error('Administrator access required.');
+  const m=$('#main');
+  const workers=await getWorkerDirectory();
+  if(view!==screen) return;
+  const headings={workerDirectory:'Worker directory',workerProfiles:'Worker profiles',workerAssignments:'Assigned patients',workerPermissions:'Permissions'};
+  const heading=headings[screen];
+  const shell=`<section class="worker-records"><div><h2>Healthcare Worker Records</h2><p class="note">${heading}</p></div>`;
+  if(!workers.length){m.innerHTML=shell+'<p class="empty">No healthcare workers have been created yet.</p></section>';return;}
+  if(screen==='workerDirectory'){
+    m.innerHTML=shell+`<div class="worker-record-panel worker-record-header"><span><b>${workers.length}</b> healthcare worker${workers.length===1?'':'s'}</span><label class="worker-record-filter">Search workers<input id="worker-record-search" type="search" placeholder="Search by name, phone or email"></label></div><div class="worker-record-directory" id="worker-record-directory"></div></section>`;
+    const draw=()=>{
+      const term=$('#worker-record-search').value.trim().toLowerCase();
+      const visible=workers.filter(w=>[w.full_name,w.phone,w.email,w.id].some(value=>String(value??'').toLowerCase().includes(term)));
+      $('#worker-record-directory').innerHTML=visible.map(w=>`<article class="worker-record-card"><div class="worker-record-header"><b>${esc(w.full_name)}</b><small>ID ${w.id}</small></div><small>${esc(w.phone)} · ${esc(w.email||'No email')}</small><div>${workerRecordBadges(w)}</div><div class="worker-record-actions"><button class="pri" onclick="openWorkerRecord(${w.id},'workerProfiles')">View profile</button><button onclick="openWorkerRecord(${w.id},'workerAssignments')">Assigned patients</button><button onclick="openWorkerRecord(${w.id},'workerPermissions',true)">Edit permissions</button></div></article>`).join('')||'<p class="empty">No matching workers.</p>';
+    };
+    $('#worker-record-search').oninput=draw;draw();return;
+  }
+  if(!workers.some(w=>w.id===workerRecordId)) workerRecordId=workers[0].id;
+  const selectedId=workerRecordId;
+  const detail=await api('/admin/workers/'+selectedId+'/records');
+  if(view!==screen || workerRecordId!==selectedId) return;
+  const worker=detail.worker, profile=worker.worker_profile||{};
+  m.innerHTML=shell+`<section class="worker-record-panel worker-record-header"><label class="worker-record-filter">Select healthcare worker<select id="worker-record-select">${workers.map(w=>`<option value="${w.id}" ${w.id===selectedId?'selected':''}>${esc(w.full_name)} (ID ${w.id})</option>`).join('')}</select></label><div class="worker-record-actions"><button onclick="go('workerDirectory')">All workers</button><button onclick="go('workerProfiles')">Profile</button><button onclick="go('workerAssignments')">Assigned patients</button><button onclick="openWorkerRecord(${selectedId},'workerPermissions')">Permissions</button></div></section><div id="worker-record-detail"></div></section>`;
+  $('#worker-record-select').onchange=e=>openWorkerRecord(Number(e.target.value),screen);
+  const target=$('#worker-record-detail');
+  if(screen==='workerProfiles'){
+    const language=profile.languages_spoken?.join(', ').toUpperCase();
+    target.innerHTML=`<section class="worker-record-panel"><div class="worker-record-header"><div><h3>${esc(worker.full_name)}</h3><p class="note">Worker ID ${worker.id}</p></div><div>${workerRecordBadges(worker,profile.is_verified===true)}</div></div>${workerRecordFields([['Phone',worker.phone],['Email',worker.email],['Worker type',profile.worker_type],['Registration number',profile.registration_number],['Health centre',profile.facility_name],['Village',profile.village],['District',profile.district],['State',profile.state],['Languages spoken',language],['Preferred language',worker.preferred_language?.toUpperCase()],['Created',worker.created_at?new Date(worker.created_at).toLocaleDateString():null],['Assigned patients',String(detail.patients.length)]])}<div class="worker-record-actions" style="margin-top:12px"><button onclick="go('workerAssignments')">View assigned patients</button><button class="pri" onclick="openWorkerRecord(${worker.id},'workerPermissions',true)">Edit permissions</button></div></section>`;
+    return;
+  }
+  if(screen==='workerAssignments'){
+    target.innerHTML=`<section class="worker-record-panel"><div class="worker-record-header"><h3>${esc(worker.full_name)} · Assigned patients</h3><span class="worker-record-status">${detail.patients.length} assigned</span></div><div class="worker-record-patients">${detail.patients.map(patient=>`<div class="worker-record-patient"><div><b>${esc(patient.full_name)}</b><small>ID ${patient.id} · ${esc(patient.phone)} · ${esc(patient.email||'No email')}</small></div><div class="worker-record-actions"><span class="worker-record-status ${patient.is_active?'':'inactive'}">${patient.is_active?'Active':'Inactive'}</span><button onclick="openP(${patient.id})">View records</button></div></div>`).join('')||'<p class="empty">No patients are assigned to this worker.</p>'}</div></section>`;
+    return;
+  }
+  const requestedEdit=workerPermissionsEditRequested;
+  workerPermissionsEditRequested=false;
+  if(!detail.can_edit_permissions || !Array.isArray(detail.permissions)){
+    target.innerHTML='<p class="empty">Your administrator account does not have permission to manage user permissions.</p>';return;
+  }
+  let savedPermissions=new Set(detail.permissions), editing=requestedEdit;
+  const drawPermissions=()=>{
+    target.innerHTML=`<section class="permission-panel worker-record-permissions"><div class="permission-heading"><div><b>${esc(worker.full_name)} · Permissions</b><small>${editing?'Select the permissions to grant. Changes are saved only when you click Save permissions.':'Current permissions for this healthcare worker.'}</small></div><span class="permission-count" id="worker-record-permission-count">${savedPermissions.size} selected</span></div><form id="worker-record-permission-form"><fieldset ${editing?'':'disabled'}><div class="permission-list">${MANAGED_PERMISSION_ITEMS.map(([key,label])=>`<label class="permission-check"><input type="checkbox" name="permissions" value="${key}" ${savedPermissions.has(key)?'checked':''}><span>${esc(label)}</span></label>`).join('')}</div></fieldset><div class="worker-record-actions">${editing?'<button type="submit" class="pri">Save permissions</button><button type="button" id="worker-permission-cancel">Cancel</button>':'<button type="button" class="pri" id="worker-permission-edit">Edit permissions</button>'}</div></form></section>`;
+    const form=target.querySelector('form');
+    if(!editing){$('#worker-permission-edit').onclick=()=>{editing=true;drawPermissions();};return;}
+    const count=$('#worker-record-permission-count');
+    form.onchange=()=>{count.textContent=form.querySelectorAll('input:checked').length+' selected';};
+    $('#worker-permission-cancel').onclick=()=>{editing=false;drawPermissions();};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const permissions=[...form.querySelectorAll('input:checked')].map(input=>input.value);
+      if(form.querySelector('button[type=submit]').disabled)return;
+      form.querySelectorAll('fieldset,button').forEach(control=>control.disabled=true);
+      try{
+        const result=await api('/admin/users/'+selectedId+'/permissions',{method:'PUT',json:{permissions}});
+        if(!Array.isArray(result?.permissions))throw new Error('Permission changes could not be confirmed.');
+        savedPermissions=new Set(result.permissions);
+        if(m.contains(form)){editing=false;drawPermissions();}
+        toast('Permissions updated');
+      }catch(error){if(m.contains(form))form.querySelectorAll('fieldset,button').forEach(control=>control.disabled=false);toast(error.message,1);}
+    };
+  };
+  drawPermissions();
+}
+
 /* ---------- screens ---------- */
 const V = {
   async sahajjo(target='#main',compact=false) {
@@ -4425,18 +4561,14 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
     }
     run();
   },
+  async workerDirectory() { await renderWorkerRecords('workerDirectory'); },
+  async workerProfiles() { await renderWorkerRecords('workerProfiles'); },
+  async workerAssignments() { await renderWorkerRecords('workerAssignments'); },
+  async workerPermissions() { await renderWorkerRecords('workerPermissions'); },
   async users() {
     const [us, resets] = await Promise.all([api('/admin/users?limit=200'), api('/admin/password-reset-requests')]);
     const workers = us.filter(u => u.role === 'healthcare_worker' && u.is_active);
-    const permissionItems = [
-      ['view_own_records','View own health records'],['edit_own_profile','Edit own profile'],['upload_own_documents','Upload own medical documents'],
-      ['view_assigned_patients','View assigned patients'],['edit_assigned_patient_profiles','Edit assigned patient profiles'],['upload_patient_documents','Upload patient documents'],
-      ['manage_prescriptions','Manage prescriptions'],['manage_reminders','Manage medication reminders'],['create_patient_accounts','Create patient accounts'],
-      ['create_health_worker_accounts','Create Health Worker accounts'],['create_admin_accounts','Create Admin accounts'],['manage_patient_assignments','Allocate and reassign patients'],
-      ['verify_health_workers','Verify Health Workers'],['manage_users','Activate, deactivate and manage users'],['manage_health_content','Manage health content'],
-      ['view_reports','View reports and statistics'],['use_ai_assistance','Use AI and symptom guidance'],
-      ['approve_patient_password_resets','Approve patient password resets'],['approve_staff_password_resets','Approve staff password resets']
-    ];
+    const permissionItems = MANAGED_PERMISSION_ITEMS;
     const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','approve_patient_password_resets','view_reports','manage_users','manage_health_content','manage_patient_assignments','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
     $('#main').innerHTML = `<h2>Users Authentication</h2>
       <details class="add user-create-box"><summary>Add user</summary><form id="account-form" novalidate>

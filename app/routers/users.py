@@ -28,6 +28,7 @@ from ..models import (
 from ..schemas import (
     AdminCreate,
     AdminUserOut,
+    AdminWorkerRecordsOut,
     LanguageUpdate,
     PasswordChange,
     PatientRegister,
@@ -454,6 +455,32 @@ def admin_list_users(
     links = db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id.in_(patient_ids)).all() if patient_ids else []
     worker_by_patient = {link.patient_id: link.worker_id for link in links}
     return [AdminUserOut.from_user(u).model_copy(update={"worker_id": worker_by_patient.get(u.id)}) for u in rows]
+
+
+@router.get("/admin/workers/{worker_id}/records", response_model=AdminWorkerRecordsOut, tags=["Admin"])
+def admin_worker_records(
+    worker_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(Role.admin)),
+):
+    worker = db.get(User, worker_id)
+    if worker is None or worker.role != Role.healthcare_worker.value:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Healthcare worker not found")
+    patients = (db.query(User)
+                .join(PatientWorkerLink, PatientWorkerLink.patient_id == User.id)
+                .filter(PatientWorkerLink.worker_id == worker_id, User.role == Role.patient.value)
+                .order_by(User.full_name, User.id).all())
+    can_edit = user_has_permission(db, admin, "manage_users")
+    permissions = None
+    if can_edit:
+        rows = db.query(UserPermission).filter(UserPermission.user_id == worker_id).all()
+        # Legacy accounts without permission rows retain the existing allow-by-default behavior.
+        permissions = sorted({row.permission_key for row in rows
+                              if row.enabled and row.permission_key in MANAGED_PERMISSIONS}
+                             if rows else MANAGED_PERMISSIONS)
+    return AdminWorkerRecordsOut(worker=UserDetailOut.model_validate(worker),
+                                 patients=[UserOut.model_validate(patient) for patient in patients],
+                                 permissions=permissions, can_edit_permissions=can_edit)
 
 
 @router.patch("/admin/users/{user_id}/active", response_model=UserOut, tags=["Admin"])
