@@ -7,7 +7,7 @@ Patients in rural areas often cannot understand prescriptions, discharge summari
 |---|---|---|
 | 1 (Weeks 1-2) | Patient and healthcare information management system | Done |
 | 2 (Weeks 3-4) | Medical language translation and simplification engine (with OCR, NLP, symptom guide, knowledge base) | Done, see the limits below |
-| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | In progress — reminder records, dose logs, browser voice guidance and emergency card added; automated delivery/alerts remain planned |
+| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | In progress — reminder records, idempotent dose logs, always-on scheduler, Web Push support, caregiver SMS integration, emergency card, voice health-guide access and personalized follow-up prompts added; deployment credentials and end-to-end delivery validation remain |
 | 4 (Weeks 7-8) | Mobile apps, testing, deployment | Planned |
 
 ## Technology
@@ -185,5 +185,12 @@ The first implementation slice is available on the `development` branch. See `do
 - Consent-based caregiver SMS can be sent through Twilio when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured; without them, no SMS is sent.
 - Browser notifications require permission and the reminder screen to remain open; there is no background scheduler or guaranteed alert delivery while the app is closed/offline. Voice locale codes are configured for all app languages, but actual regional speech support depends on browser/device language packs and is not yet validated across all 23 languages.
 
-## Milestone 3 deployment configuration still required\n\n- Always-on local/Docker runs the APScheduler reminder worker automatically. Serverless deployments must call `GET /api/v1/reminders/cron` from an external scheduler using `Authorization: Bearer $REMINDER_CRON_SECRET`.\n- Configure `REMINDER_CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to enable protected serverless dispatch and background Web Push. Configure Twilio credentials separately for caregiver SMS. These values are secrets and must be added by the project owner; they are not committed.\n- Apply `migrations/20261210_add_push_and_reminder_idempotency.sql` to existing PostgreSQL databases before relying on the new push-subscription table and unique dose-occurrence index.\n- Validate delivery on HTTPS browsers/devices and test supported voice locales before production use.\n\n## Next: Milestone 3 completion
-Add reliable scheduled notifications, missed-dose detection, consent-based caregiver notifications, broader multilingual voice support, voice navigation for health education, and tests across browsers/devices. Emergency guidance must continue to direct users to local emergency services; this app is not an emergency dispatch service.
+## Milestone 3 deployment configuration still required
+
+- Always-on local/Docker deployments run the APScheduler reminder worker automatically. Serverless deployments must call `GET /api/v1/reminders/cron` from an external scheduler using `Authorization: Bearer $REMINDER_CRON_SECRET`.
+- Configure `REMINDER_CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to enable protected serverless dispatch and background Web Push. Configure Twilio credentials separately for caregiver SMS. These values are secrets and must be added by the project owner; they are not committed.
+- Apply `migrations/20261210_add_push_and_reminder_idempotency.sql` to existing PostgreSQL databases before relying on the new push-subscription table and unique dose-occurrence index.
+- Validate delivery on HTTPS browsers/devices and test supported voice locales before production use.
+
+## Next: Milestone 4
+Complete the patient and healthcare-worker mobile experiences, administrative analytics and monitoring, full system testing, project documentation, Docker/cloud deployment validation, and final demonstration.
