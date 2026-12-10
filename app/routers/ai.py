@@ -17,8 +17,9 @@ from ..ai_models import AiExplanation
 from ..config import settings
 from ..constants import SUPPORTED_LANGUAGES, Role
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, get_record_for_user, require_roles
-from ..models import DischargeSummary, Document, HealthContent, MedicalReport, Prescription, User
+from ..deps import get_accessible_patient, get_current_user, get_record_for_user, require_roles, resolve_patient_id
+from ..models import (DischargeSummary, Document, HealthContent, MedicalReport, Prescription, User,
+                      PatientProfile, MedicationReminder, MedicationReminderLog)
 from ..nlp import llm, nlp_engine, ocr, simplifier, translator
 from ..nlp.seed_data import SEED
 
@@ -475,6 +476,110 @@ def health_assistant(
     references = personal_rx_refs if wants_personal_rx else [{"title": item.title, "category": item.category} for item in guides[:12]]
     return {"answer": answer, "language": language, "provider": "openai",
             "references": references, "translated": language != "en"}
+
+
+
+@router.get("/recommendations")
+def personalized_health_recommendations(
+    patient_id: Optional[int] = None,
+    language: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Offer non-diagnostic health education based on the selected patient's own saved profile and dose log."""
+    pid = resolve_patient_id(user, patient_id)
+    patient = get_accessible_patient(db, user, pid)
+    lang = _lang(language, patient.preferred_language)
+    profile = db.query(PatientProfile).filter(PatientProfile.user_id == pid).first()
+    reminders = db.query(MedicationReminder).filter(
+        MedicationReminder.patient_id == pid, MedicationReminder.is_active.is_(True)
+    ).all()
+    since = __import__("datetime").datetime.now(__import__("datetime").timezone.utc) - __import__("datetime").timedelta(days=7)
+    logs = db.query(MedicationReminderLog).filter(
+        MedicationReminderLog.patient_id == pid,
+        MedicationReminderLog.scheduled_for >= since
+    ).all()
+    taken = sum(1 for item in logs if item.status == "taken")
+    skipped = sum(1 for item in logs if item.status == "skipped")
+    missed = sum(1 for item in logs if item.status == "missed")
+    recommendations = []
+
+    if skipped or missed:
+        recommendations.append({
+            "type": "medication_follow_up",
+            "title": "Review your recent medicine schedule",
+            "description": (f"Your last 7 days show {taken} recorded taken, {skipped} skipped and {missed} missed doses. "
+                            "Review the schedule with your healthcare worker if it is difficult to follow. "
+                            "Do not double a dose or change instructions on your own."),
+            "reason": "Recent medication dose records",
+            "content": None,
+        })
+    elif reminders:
+        recommendations.append({
+            "type": "medication_support",
+            "title": "Keep recording each dose",
+            "description": "Mark each scheduled dose as taken, skipped or missed so your care team can review your progress.",
+            "reason": "You have active medication reminders",
+            "content": None,
+        })
+    else:
+        recommendations.append({
+            "type": "medication_setup",
+            "title": "Set up medicine reminders",
+            "description": "If a clinician has prescribed regular medicine, add its exact schedule from the prescription to receive reminders.",
+            "reason": "No active medication reminders are saved",
+            "content": None,
+        })
+
+    health_context = " ".join([
+        (profile.chronic_conditions or "") if profile else "",
+        (profile.allergies or "") if profile else "",
+    ]).lower()
+    topic_rules = [
+        (("diabetes", "blood sugar"), ("diabetes", "blood sugar")),
+        (("blood pressure", "hypertension"), ("blood pressure", "hypertension")),
+        (("pregnan", "maternal"), ("pregnancy", "maternal")),
+        (("child", "infant", "baby"), ("child", "feeding", "vaccin")),
+        (("elder", "older"), ("older", "elder")),
+    ]
+    topics = []
+    for needles, terms in topic_rules:
+        if any(term in health_context for term in needles):
+            topics.extend(terms)
+    content_query = db.query(HealthContent).filter(HealthContent.is_published.is_(True))
+    content_rows = content_query.filter(HealthContent.language.in_([lang, "en"])).order_by(HealthContent.created_at.desc()).limit(100).all()
+    used_ids = set()
+    for row in content_rows:
+        haystack = ((row.title or "") + " " + (row.tags or "") + " " + (row.body or "")[:500]).lower()
+        if topics and not any(term in haystack for term in topics):
+            continue
+        if row.id in used_ids:
+            continue
+        used_ids.add(row.id)
+        recommendations.append({
+            "type": "health_education",
+            "title": row.title,
+            "description": (row.body or "")[:420],
+            "reason": "Related to health information saved in your profile" if topics else "General preventive health education",
+            "content": {"id": row.id, "title": row.title, "language": row.language},
+        })
+        if len([item for item in recommendations if item["type"] == "health_education"]) >= 3:
+            break
+    if profile and profile.allergies:
+        recommendations.insert(0, {
+            "type": "profile_safety",
+            "title": "Keep your allergy information updated",
+            "description": "Your profile lists allergies. Make sure your healthcare worker and treating clinician know about them, and update the profile if anything changes.",
+            "reason": "Allergy information is saved in your patient profile",
+            "content": None,
+        })
+    return {
+        "patient_id": patient.id,
+        "language": lang,
+        "medication_summary": {"taken": taken, "skipped": skipped, "missed": missed, "active_reminders": len(reminders)},
+        "recommendations": recommendations[:5],
+        "disclaimer": "These are general education and follow-up prompts, not diagnosis or treatment instructions. Ask a qualified healthcare professional about medical decisions.",
+    }
 
 
 @router.get("/symptoms")
