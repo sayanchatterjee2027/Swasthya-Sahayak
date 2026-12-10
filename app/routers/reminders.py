@@ -119,22 +119,23 @@ def _dispatch_due_for_patient(db: Session, patient_id: int, now_utc: datetime) -
                 recorded_by_id=None
             ))
             db.flush()
-            if last_notified != scheduled_utc:
-                row.last_notified_for = scheduled_utc
-                label = row.medicine_name + ((" · " + row.dosage) if row.dosage else "")
-                push_sent = _send_patient_push(db, patient_id, {
-                    "title": "Missed dose recorded", "body": label + ". Please check your medication log.",
-                    "url": "/app/"
-                })
-                alert_sent = False
-                if row.caregiver_alert_enabled:
-                    profile = db.query(PatientProfile).filter(PatientProfile.user_id == patient_id).first()
-                    if profile:
-                        alert_sent = _send_caregiver_sms(profile.caregiver_phone or profile.emergency_contact_phone)
-                results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
-                                "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
-                                "status": "missed", "caregiver_alert_enabled": row.caregiver_alert_enabled,
-                                "caregiver_alert_sent": alert_sent, "push_sent": push_sent})
+            # A due alert may already have been sent at the scheduled time. The first
+            # missed-dose log is a separate event and must still notify the patient/caregiver.
+            row.last_notified_for = scheduled_utc
+            label = row.medicine_name + ((" · " + row.dosage) if row.dosage else "")
+            push_sent = _send_patient_push(db, patient_id, {
+                "title": "Missed dose recorded", "body": label + ". Please check your medication log.",
+                "url": "/app/"
+            })
+            alert_sent = False
+            if row.caregiver_alert_enabled:
+                profile = db.query(PatientProfile).filter(PatientProfile.user_id == patient_id).first()
+                if profile:
+                    alert_sent = _send_caregiver_sms(profile.caregiver_phone or profile.emergency_contact_phone)
+            results.append({"reminder_id": row.id, "medicine_name": row.medicine_name,
+                            "dosage": row.dosage, "scheduled_for": scheduled_utc.isoformat(),
+                            "status": "missed", "caregiver_alert_enabled": row.caregiver_alert_enabled,
+                            "caregiver_alert_sent": alert_sent, "push_sent": push_sent})
         elif last_notified != scheduled_utc:
             row.last_notified_for = scheduled_utc
             label = row.medicine_name + ((" · " + row.dosage) if row.dosage else "")
