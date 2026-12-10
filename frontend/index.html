@@ -3636,7 +3636,7 @@ const V = {
       <section class="sa-voice-card">
         <header class="sa-voice-header">
           <div class="sa-voice-brand"><span class="sa-voice-mark">✚</span><span><b>Sahayak AI</b><small id="health-chat-status" aria-live="polite">Voice assistant</small></span></div>
-          <div class="sa-voice-header-actions"><label class="sa-voice-language-wrap" for="voice-language"><span>Language</span><select id="voice-language" aria-label="Voice assistant language"></select></label><button id="health-chat-clear" class="sa-voice-new" type="button">＋ New chat</button></div>
+          <div class="sa-voice-header-actions"><label class="sa-voice-language-wrap" for="voice-language"><span>Language</span><select id="voice-language" aria-label="Voice assistant language"></select></label></div>
         </header>
         <div class="sa-voice-body">
           <section class="sa-voice-conversation">
@@ -3799,11 +3799,7 @@ const V = {
       try{await api('/users/me/language',{method:'PUT',json:{preferred_language:language}});toast('Voice language updated');}
       catch(error){toast(error.message,1);}
     };
-    $('#health-chat-clear').onclick=()=>{
-      stopConversation();conversation.length=0;
-      messages.innerHTML='<div class="health-chat-welcome"><div class="health-chat-welcome-orb">✚</div><h3>How can I help you today?</h3><p>Ask a general health question. After each answer, I’ll listen for your next question.</p></div>';
-      title.textContent='Ready when you are';status.textContent='New conversation started. Tap Start conversation once.';
-    };
+
     setMode('');
   },
   async reminders() {
