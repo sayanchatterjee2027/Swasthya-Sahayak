@@ -1,7 +1,7 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from datetime import date as DateType
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from pydantic import (
     AfterValidator,
@@ -165,6 +165,60 @@ class AdminWorkerRecordsOut(BaseModel):
     patients: List[UserOut]
     permissions: Optional[List[str]] = None
     can_edit_permissions: bool
+
+
+class AppointmentTime(BaseModel):
+    scheduled_at: datetime
+
+    @field_validator("scheduled_at")
+    @classmethod
+    def aware_future_time(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Choose a date and time with a timezone")
+        value = value.astimezone(timezone.utc)
+        if value <= datetime.now(timezone.utc):
+            raise ValueError("Choose a future appointment date and time")
+        return value
+
+
+class AppointmentCreate(AppointmentTime):
+    doctor_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+    facility_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    specialty: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    visit_reason: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]] = None
+
+
+class AppointmentStaffUpdate(BaseModel):
+    status: Literal["confirmed", "declined", "cancelled", "completed", "no_show"]
+    staff_note: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]] = None
+
+
+class AppointmentOut(ORMModel):
+    id: int
+    patient_id: int
+    patient_name: str
+    doctor_name: str
+    facility_name: str
+    specialty: Optional[str] = None
+    visit_reason: Optional[str] = None
+    scheduled_at: datetime
+    status: Literal["requested", "confirmed", "declined", "cancelled", "completed", "no_show"]
+    previous_scheduled_at: Optional[datetime] = None
+    staff_note: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    @field_validator("scheduled_at", "previous_scheduled_at", "created_at", "updated_at")
+    @classmethod
+    def utc_time(cls, value):
+        if value is None:
+            return None
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+class AppointmentListOut(BaseModel):
+    items: List[AppointmentOut]
+    can_manage: bool
 
 
 class UserUpdate(BaseModel):

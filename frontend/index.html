@@ -1894,6 +1894,48 @@ details[open]>summary{color:var(--accent)}
 html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button.worker-verify{background:#422d17;color:#fcd34d;border-color:#80541f}
 html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button.worker-verify:hover{background:#54391c}
 
+/* Patient appointments and care-team request queue */
+#main .appt-page{display:grid;gap:14px;min-width:0}
+#main .appt-page h2{margin-bottom:4px}
+#main .appt-next{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--tint)}
+#main .appt-next h3{margin:4px 0;font-size:1.25rem;overflow-wrap:anywhere}
+#main .appt-next p{margin:0 0 8px;color:var(--mute);overflow-wrap:anywhere}
+#main .appt-next small{color:var(--accent);font-weight:700;font-size:.72rem;letter-spacing:.05em}
+#main .appt-panel{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);min-width:0}
+#main .appt-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#main .appt-metrics>div{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:0}
+#main .appt-metrics b{display:block;font-size:1.35rem;color:var(--accent)}
+#main .appt-metrics span{font-size:.76rem;color:var(--mute)}
+#main .appt-book summary{cursor:pointer;font-weight:700;color:var(--accent)}
+#main .appt-book form{padding-top:12px}
+#main .appt-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+#main .appt-form-grid label{margin:6px 0;min-width:0}
+#main .appt-form-wide{grid-column:1/-1}
+#main .appt-book form>.pri{margin-top:12px}
+#main .appt-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#main .appt-filter input{width:min(100%,320px);min-height:36px;margin:0;padding:7px 10px}
+#main .appt-tabs{display:flex;flex-wrap:wrap;gap:5px}
+#main .appt-tabs button{font-size:.78rem;padding:7px 10px}
+#main .appt-tabs button.on{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:700}
+#main .appt-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+#main .appt-card{display:grid;gap:8px;padding:13px;margin:0;min-width:0}
+#main .appt-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+#main .appt-card-head h3{font-size:1rem;overflow-wrap:anywhere}
+#main .appt-card-head small{color:var(--mute);font-size:.71rem}
+#main .appt-card-head p{margin:2px 0;color:var(--mute);font-size:.83rem;overflow-wrap:anywhere}
+#main .appt-date{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--accent)}
+#main .appt-badge{display:inline-block;width:max-content;max-width:100%;border-radius:20px;padding:3px 8px;background:var(--tint);color:var(--accent);font-size:.71rem;font-weight:650}
+#main .appt-badge.requested{background:#fff7ed;color:#92400e}
+#main .appt-badge.confirmed,#main .appt-badge.completed{background:#dcfce7;color:#166534}
+#main .appt-badge.cancelled,#main .appt-badge.declined,#main .appt-badge.no_show{background:#fee2e2;color:#991b1b}
+#main .appt-actions{display:flex;flex-wrap:wrap;gap:6px}
+#main .appt-actions button,#main .appt-change-form button{margin:0;font-size:.76rem;padding:6px 10px;min-height:34px}
+#main .appt-change-form{background:var(--bg);padding:10px;border-radius:9px;display:grid;gap:8px}
+#main .appt-change-form label{margin:0}
+#main .appt-change-form :is(input,select){min-height:36px;padding:6px 8px;font-size:.8rem}
+#main .appt-staff-note{margin:0;padding:8px;border-radius:8px;background:var(--bg);font-size:.8rem;overflow-wrap:anywhere}
+@media(max-width:650px){#main .appt-form-grid{grid-template-columns:1fr}#main .appt-metrics>div{padding:8px}#main .appt-metrics span{font-size:.68rem}}
+
 /* Admin healthcare worker records */
 #main .worker-records{display:grid;gap:14px;min-width:0}
 #main .worker-records h2{margin:0}
@@ -3133,7 +3175,7 @@ let workerRecordId = null;
 const MANAGED_PERMISSION_ITEMS = [
       ['view_own_records','View own health records'],['edit_own_profile','Edit own profile'],['upload_own_documents','Upload own medical documents'],
       ['view_assigned_patients','View assigned patients'],['edit_assigned_patient_profiles','Edit assigned patient profiles'],['upload_patient_documents','Upload patient documents'],
-      ['manage_prescriptions','Manage prescriptions'],['manage_reminders','Manage medication reminders'],['create_patient_accounts','Create patient accounts'],
+      ['manage_prescriptions','Manage prescriptions'],['manage_reminders','Manage medication reminders'],['manage_appointments','Manage appointments'],['create_patient_accounts','Create patient accounts'],
       ['create_health_worker_accounts','Create Health Worker accounts'],['create_admin_accounts','Create Admin accounts'],['manage_patient_assignments','Allocate and reassign patients'],
       ['verify_health_workers','Verify Health Workers'],['manage_users','Activate, deactivate and manage users'],['manage_health_content','Manage health content'],
       ['view_reports','View reports and statistics'],['use_ai_assistance','Use AI and symptom guidance'],
@@ -3276,7 +3318,7 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
-const NAVI = { workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
+const NAVI = { appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
@@ -3400,9 +3442,9 @@ async function boot() {
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:[['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']]};
   const voice = ['voice','Voice assistant'];
-  const N = me.role === 'patient' ? [['dashboard','Dashboard'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : [['stats','Admin Dashboard'], ['users','Users Authentication'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+  const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['appointments','Appointments'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], ['appointments','Appointment requests'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : [['stats','Admin Dashboard'], ['users','Users Authentication'], ['appointments','Appointment requests'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
   const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
@@ -3881,8 +3923,90 @@ async function renderWorkerRecords(screen) {
   drawPermissions();
 }
 
+const APPOINTMENT_LABELS={requested:'Pending approval',confirmed:'Confirmed',declined:'Declined',cancelled:'Cancelled',completed:'Completed',no_show:'Missed / no-show'};
+const apptLocalValue=value=>{const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+const apptFuture=a=>new Date(a.scheduled_at).getTime()>Date.now();
+const apptOpen=a=>a.status==='requested'||a.status==='confirmed';
+const apptDate=value=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+function apptTime(value){
+  const d=new Date(value);
+  if(!Number.isFinite(d.getTime())||d.getTime()<=Date.now())throw new Error('Choose a future date and time.');
+  return d.toISOString();
+}
+function apptBadge(a){return '<span class="appt-badge '+a.status+'">'+esc(APPOINTMENT_LABELS[a.status]||a.status)+'</span>';}
+function apptStaffOptions(a){
+  if(a.status==='requested')return apptFuture(a)?['confirmed','declined','cancelled']:['declined','cancelled'];
+  if(a.status==='confirmed')return apptFuture(a)?['cancelled']:['completed','no_show'];
+  return [];
+}
+function apptCalendar(a){
+  const safe=value=>String(value||'').replace(/\\/g,'\\\\').replace(/\r?\n|\r/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+  const stamp=value=>new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+  const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Swasthya Sahayak//Appointments//EN','BEGIN:VEVENT','UID:appointment-'+a.id+'@swasthya-sahayak','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(a.scheduled_at),'SUMMARY:'+safe('Doctor appointment with '+a.doctor_name),'LOCATION:'+safe(a.facility_name),'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Doctor appointment tomorrow','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const url=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='appointment-'+a.id+'.ics';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function fetchAppointments(){
+  const items=[];let canManage=false;
+  for(let skip=0;;skip+=200){const page=await api('/appointments?limit=200&skip='+skip);items.push(...page.items);canManage=page.can_manage;if(page.items.length<200)return {items,canManage};}
+}
+async function renderAppointments(){
+  const patient=me.role==='patient', main=$('#main');
+  const [{items,canManage},facilities]=await Promise.all([fetchAppointments(),patient?api('/facilities').catch(()=>[]):Promise.resolve([])]);
+  if(view!=='appointments')return;
+  const upcoming=items.filter(a=>apptOpen(a)&&apptFuture(a));
+  const confirmed=upcoming.find(a=>a.status==='confirmed');
+  const next=confirmed||upcoming.find(a=>a.status==='requested');
+  const minTime=()=>apptLocalValue(Date.now()+60000);
+  const booking=patient?`<details class="appt-panel appt-book" id="appt-book"><summary>Book a doctor appointment</summary><form id="appt-book-form"><p class="note">Your request will be sent to your care team. The appointment is confirmed only when they arrange it with the doctor or clinic.</p><div class="appt-form-grid"><label>Doctor name <i class="req">*</i><input name="doctor_name" required maxlength="150" placeholder="Doctor's name"></label><label>Hospital or clinic <i class="req">*</i><input name="facility_name" list="appt-facilities" required maxlength="200" placeholder="Hospital / clinic name"><datalist id="appt-facilities">${facilities.map(f=>'<option value="'+esc(f.name)+'">'+esc(f.district||'')+'</option>').join('')}</datalist></label><label>Department / specialty<input name="specialty" maxlength="100" placeholder="e.g. General medicine"></label><label>Preferred date and time <i class="req">*</i><input name="scheduled_at" type="datetime-local" required min="${minTime()}"></label><label class="appt-form-wide">Reason for visit (optional)<textarea name="visit_reason" maxlength="300" rows="2" placeholder="e.g. Follow-up or routine check-up"></textarea></label></div><p class="note">Times use your device's local time zone. This is not an emergency booking service.</p><button class="pri" type="submit">Send appointment request</button></form></details>`:'';
+  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Book a visit to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
+  main.innerHTML=`<section class="appt-page"><header><h2>${patient?'Appointments':'Appointment requests'}</h2><p class="note">${patient?'Manage your upcoming doctor visits and appointment history.':'Review appointments for patients within your authorized care list.'}</p></header>${summary}<div class="appt-metrics"><div><b>${upcoming.length}</b><span>Upcoming</span></div><div><b>${items.filter(a=>a.status==='requested').length}</b><span>Pending approval</span></div><div><b>${items.filter(a=>a.status==='completed').length}</b><span>Completed</span></div></div>${booking}<section class="appt-panel"><div class="appt-filter"><div class="appt-tabs" aria-label="Appointment filters"><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="pending">Pending</button><button type="button" data-filter="history">History</button><button type="button" data-filter="all">All</button></div><input id="appt-search" type="search" placeholder="Search doctor, clinic${patient?'':' or patient'}" aria-label="Search appointments"></div><div id="appt-list" class="appt-list"></div></section></section>`;
+  let filter=patient?'upcoming':'pending';
+  const list=$('#appt-list');
+  const draw=()=>{
+    const term=$('#appt-search').value.trim().toLowerCase();
+    main.querySelectorAll('.appt-tabs button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.filter===filter));b.classList.toggle('on',b.dataset.filter===filter);});
+    const rows=items.filter(a=>(filter==='all'||(filter==='upcoming'&&apptOpen(a)&&apptFuture(a))||(filter==='pending'&&a.status==='requested')||(filter==='history'&&(!apptOpen(a)||!apptFuture(a))))&&[a.doctor_name,a.facility_name,a.specialty,patient?'':a.patient_name].some(v=>String(v??'').toLowerCase().includes(term)));
+    if(filter==='history')rows.reverse();
+    list.innerHTML=rows.map(a=>{
+      const editable=patient&&apptOpen(a)&&(a.status==='requested'||apptFuture(a));
+      const staffOptions=!patient&&canManage?apptStaffOptions(a):[];
+      return `<article class="appt-card"><div class="appt-card-head"><div><small>Appointment #${a.id}${patient?'':' · '+esc(a.patient_name)+' (ID '+a.patient_id+')'}</small><h3>${esc(a.doctor_name)}</h3><p>${esc(a.facility_name)}${a.specialty?' · '+esc(a.specialty):''}</p></div>${apptBadge(a)}</div><div class="appt-date">${ico('clock')} <b>${esc(apptDate(a.scheduled_at))}</b></div>${a.visit_reason?'<p class="note">Reason: '+esc(a.visit_reason)+'</p>':''}${a.previous_scheduled_at?'<p class="note">Rescheduled from '+esc(apptDate(a.previous_scheduled_at))+'</p>':''}${a.staff_note?'<p class="appt-staff-note">Care-team note: '+esc(a.staff_note)+'</p>':''}${a.status==='requested'&&!apptFuture(a)?'<p class="note">The requested date has passed. Reschedule or cancel this request.</p>':''}<div class="appt-actions">${editable?'<button type="button" data-action="reschedule" data-id="'+a.id+'">Reschedule</button><button type="button" class="del" data-action="cancel" data-id="'+a.id+'">Cancel appointment</button>':''}${patient&&a.status==='confirmed'&&apptFuture(a)?'<button type="button" data-action="calendar" data-id="'+a.id+'">Add to calendar</button>':''}</div>${editable?`<form hidden class="appt-change-form" data-kind="reschedule" data-id="${a.id}"><label>New date and time<input type="datetime-local" name="scheduled_at" required min="${minTime()}" value="${esc(apptLocalValue(a.scheduled_at))}"></label><p class="note">The new time must be confirmed again by your care team.</p><button class="pri" type="submit">Request reschedule</button></form>`:''}${staffOptions.length?`<form class="appt-change-form" data-kind="staff" data-id="${a.id}"><label>Update status<select name="status" required><option value="">Choose action</option>${staffOptions.map(status=>'<option value="'+status+'">'+esc(status==='confirmed'?'Confirm booking':status==='declined'?'Decline request':status==='cancelled'?'Cancel appointment':status==='completed'?'Mark completed':'Mark no-show')+'</option>').join('')}</select></label><label>Message for patient (optional)<input name="staff_note" maxlength="500" placeholder="Confirmation or update details"></label><button class="pri" type="submit">Update appointment</button></form>`:''}</article>`;
+    }).join('')||'<p class="empty">No appointments match this view.</p>';
+  };
+  draw();
+  main.querySelectorAll('.appt-tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;draw();});
+  $('#appt-search').oninput=draw;
+  const complete=async(message)=>{toast(message);if(view==='appointments')await render();};
+  if(patient){
+    $('#appt-new').onclick=()=>{const section=$('#appt-book');section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});section.querySelector('input').focus();};
+    $('#appt-book-form').onsubmit=async e=>{
+      e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;
+      try{const d=Object.fromEntries(new FormData(form));await api('/appointments',{method:'POST',json:{doctor_name:d.doctor_name.trim(),facility_name:d.facility_name.trim(),specialty:d.specialty.trim()||null,visit_reason:d.visit_reason.trim()||null,scheduled_at:apptTime(d.scheduled_at)}});await complete('Appointment request sent');}
+      catch(error){toast(error.message,1);button.disabled=false;}
+    };
+  }
+  list.onclick=async e=>{
+    const button=e.target.closest('button[data-action]');if(!button||button.disabled)return;
+    const id=Number(button.dataset.id),a=items.find(x=>x.id===id);if(!a)return;
+    if(button.dataset.action==='calendar'){apptCalendar(a);return;}
+    if(button.dataset.action==='reschedule'){const form=button.closest('.appt-card').querySelector('form[data-kind=reschedule]');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('input').focus();return;}
+    if(button.dataset.action==='cancel'&&confirm('Cancel this appointment?')){button.disabled=true;try{await api('/appointments/'+id+'/cancel',{method:'PATCH'});await complete('Appointment cancelled');}catch(error){toast(error.message,1);button.disabled=false;}}
+  };
+  list.onsubmit=async e=>{
+    const form=e.target.closest('form[data-kind]');if(!form)return;e.preventDefault();
+    const button=form.querySelector('button[type=submit]');if(button.disabled)return;
+    const id=Number(form.dataset.id),d=Object.fromEntries(new FormData(form)),isStaff=form.dataset.kind==='staff';
+    if(isStaff&&d.status==='confirmed'&&!confirm('Confirm only if you have arranged this visit with the doctor or clinic. Continue?'))return;
+    button.disabled=true;
+    try{if(isStaff){await api('/appointments/'+id+'/status',{method:'PATCH',json:{status:d.status,staff_note:d.staff_note.trim()||null}});await complete('Appointment updated');}else{await api('/appointments/'+id+'/reschedule',{method:'PATCH',json:{scheduled_at:apptTime(d.scheduled_at)}});await complete('Reschedule request sent');}}
+    catch(error){toast(error.message,1);button.disabled=false;}
+  };
+}
+
 /* ---------- screens ---------- */
 const V = {
+  async appointments() { await renderAppointments(); },
   async sahajjo(target='#main',compact=false) {
     let conversations=[],activeId=null,sending=false,currentLanguage=me.preferred_language||'en',recognition=null;
     const options=langs.map(l=>'<option value="'+esc(l.code)+'" '+(l.code===currentLanguage?'selected':'')+'>'+lname(l)+'</option>').join('');
@@ -4569,7 +4693,7 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
     const [us, resets] = await Promise.all([api('/admin/users?limit=200'), api('/admin/password-reset-requests')]);
     const workers = us.filter(u => u.role === 'healthcare_worker' && u.is_active);
     const permissionItems = MANAGED_PERMISSION_ITEMS;
-    const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','approve_patient_password_resets','view_reports','manage_users','manage_health_content','manage_patient_assignments','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
+    const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','manage_appointments','create_patient_accounts','approve_patient_password_resets','view_reports','manage_users','manage_health_content','manage_patient_assignments','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
     $('#main').innerHTML = `<h2>Users Authentication</h2>
       <details class="add user-create-box"><summary>Add user</summary><form id="account-form" novalidate>
         <div class="account-fields">

@@ -269,10 +269,10 @@ def unassign_patient(
 
 
 
-MANAGED_PERMISSIONS = {"view_own_records","edit_own_profile","upload_own_documents","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","create_patient_accounts","create_health_worker_accounts","create_admin_accounts","manage_patient_assignments","verify_health_workers","manage_users","manage_health_content","view_reports","use_ai_assistance","approve_patient_password_resets","approve_staff_password_resets"}
+MANAGED_PERMISSIONS = {"view_own_records","edit_own_profile","upload_own_documents","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","manage_appointments","create_patient_accounts","create_health_worker_accounts","create_admin_accounts","manage_patient_assignments","verify_health_workers","manage_users","manage_health_content","view_reports","use_ai_assistance","approve_patient_password_resets","approve_staff_password_resets"}
 DEFAULT_PERMISSIONS = {
     Role.patient.value: ["view_own_records","edit_own_profile","upload_own_documents","use_ai_assistance"],
-    Role.healthcare_worker.value: ["view_own_records","edit_own_profile","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","create_patient_accounts","use_ai_assistance"],
+    Role.healthcare_worker.value: ["view_own_records","edit_own_profile","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","manage_appointments","create_patient_accounts","use_ai_assistance"],
     Role.admin.value: sorted(MANAGED_PERMISSIONS),
 }
 

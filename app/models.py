@@ -85,6 +85,30 @@ class PatientWorkerLink(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class Appointment(Base):
+    """A patient-requested visit, coordinated by their assigned care team."""
+
+    __tablename__ = "appointments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    doctor_name: Mapped[str] = mapped_column(String(150))
+    facility_name: Mapped[str] = mapped_column(String(200))
+    specialty: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    visit_reason: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="requested", index=True)
+    previous_scheduled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    staff_note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    patient: Mapped[User] = relationship()
+
+    @property
+    def patient_name(self) -> str:
+        return self.patient.full_name
+
+
 class Document(Base):
     __tablename__ = "documents"
 

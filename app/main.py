@@ -12,6 +12,7 @@ from .constants import Role
 from .database import Base, SessionLocal, engine
 from .models import ChatConversation, ChatMessage, PatientProfile, User  # noqa: F401  (imports register all models)
 from .routers import (
+    appointments,
     auth,
     content,
     discharge_summaries,
@@ -97,6 +98,7 @@ app.add_middleware(
 
 for r in (
     auth.router,
+    appointments.router,
     users.router,
     prescriptions.router,
     discharge_summaries.router,
