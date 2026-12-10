@@ -32,8 +32,11 @@
 - `DELETE /reminders/{id}`: delete a schedule and its dose log.
 - `POST /reminders/{id}/logs`: record a user-confirmed dose outcome.
 - `GET /reminders/{id}/logs`: review the latest dose outcomes.
-- `GET /reminders/due?patient_id=`: poll due occurrences and mark overdue unconfirmed doses.
+- `GET /reminders/due?patient_id=`: foreground fallback for due occurrences.
+- `GET /reminders/cron`: protected all-patient scheduler dispatch; requires `REMINDER_CRON_SECRET`.
+- `GET /reminders/push/public-key`, `POST /reminders/push/subscriptions`, `DELETE /reminders/push/subscriptions`: manage a signed-in user's PWA push subscription.
 - `GET /reminders/emergency?patient_id=`: read saved emergency details.
+- `GET /ai/recommendations?patient_id=&language=`: personalized non-diagnostic health education and medication follow-up prompts.
 
 All endpoints are under `/api/v1`.
 
@@ -50,18 +53,14 @@ All endpoints are under `/api/v1`.
 - Background scheduling is automatic only for an always-on local/Docker process. Vercel/serverless needs an external scheduled caller for `/reminders/cron`; a Preview deployment does not run a persistent worker.
 - Web Push and caregiver SMS require deployment credentials. No credentials or Vercel environment settings are created or changed by the code commit. Until VAPID is configured, only foreground browser notifications are available. Until Twilio is configured, caregiver SMS is not sent.
 - End-to-end delivery must be verified with real HTTPS browser subscriptions and configured VAPID/Twilio credentials before describing notifications as production-ready.
-- Browser notifications require permission. In-page alerts are available while the reminder screen remains open.
-- Caregiver SMS is optional and uses Twilio only when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured. The user must enable the caregiver-alert preference and have a saved caregiver/emergency phone. Without credentials, no SMS is sent. WhatsApp/email/push are not implemented.
-- Missed-dose detection runs when the due endpoint is polled; it records an unconfirmed occurrence as missed after 60 minutes. It is not a clinical assessment and can be delayed if the app is not open.
-- Voice query relies on browser Web Speech support and performs simple matching against saved medicine names; it is not a medical chatbot and does not change treatment instructions.
+- Browser notifications require permission. Background Web Push requires VAPID configuration and a per-device subscription.
+- Caregiver SMS is optional and uses Twilio only when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured. The user must enable the caregiver-alert preference and have a saved caregiver/emergency phone. Without credentials, no SMS is sent. WhatsApp/email/push-to-caregiver are not implemented.
+- Missed-dose detection records an unconfirmed occurrence as missed after 60 minutes when the scheduler runs. It is not a clinical assessment and can be delayed if an external serverless scheduler is not configured.
+- Voice health-guide access searches published health education content. General voice queries still rely on browser Web Speech support and the health assistant; this is not a diagnostic tool and does not change treatment instructions.
 - Locale codes are configured for the app's 23 languages, but actual speech recognition/synthesis support is browser/device dependent. Some language codes map to fallback locales; test each target browser and language before claiming full regional-language support.
 - Emergency information is only as accurate as the patient's saved profile. Keep contact information current.
 - Use synthetic patient data for testing. Have clinicians review patient-facing health content before real-world use.
 
 ## Database note
 
-The two new SQLAlchemy models are created by the app's existing `Base.metadata.create_all` startup process. Existing PostgreSQL deployments also need `migrations/20261207_add_reminder_notification_dedup.sql` applied to add `last_notified_for`:
-- `medication_reminders`
-- `medication_reminder_logs`
-
-No existing patient, prescription, document or profile records are intentionally modified by these additions.
+The reminder and push subscription tables are registered through SQLAlchemy metadata. Existing PostgreSQL deployments need `migrations/20261207_add_reminder_notification_dedup.sql` and `migrations/20261210_add_push_and_reminder_idempotency.sql` applied. The latter creates `push_subscriptions` and a unique index for one dose log per scheduled occurrence. Existing patient, prescription, document and profile records are not intentionally modified.
