@@ -3016,12 +3016,12 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
   const app=$('#app'), handle=$('#sidebar-resize');
   if(!app||!handle)return;
   let saved=260,dragging=false,startX=0,startWidth=260;
-  try{const n=Number(localStorage.getItem('sidebarWidthV2'));if(n>=240)saved=Math.min(340,Math.max(240,n));}catch(e){}
+  try{const n=Number(localStorage.getItem('sidebarWidthV2'));if(n>=240)saved=Math.min(360,Math.max(240,n));}catch(e){}
   app.style.setProperty('--sidebar-width',saved+'px');
   try{localStorage.setItem('sidebarWidthV2',String(saved));}catch(e){}
   const move=e=>{
     if(!dragging)return;
-    const next=Math.max(240,Math.min(340,startWidth+e.clientX-startX));
+    const next=Math.max(240,Math.min(360,startWidth+e.clientX-startX));
     app.classList.remove('mini');
     app.style.setProperty('--sidebar-width',next+'px');
     saved=next;
