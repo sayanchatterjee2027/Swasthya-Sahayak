@@ -2948,6 +2948,33 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 #app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle[aria-expanded=true]{
   background:var(--tint)!important;color:var(--teal)!important;
 }
+
+/* Patient account form: keep the note and field groups inside the card without grid collisions. */
+#main details.patient-create-box>form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+  padding:22px 24px 24px;
+}
+#main details.patient-create-box>form>.note,
+#main details.patient-create-box>form>label,
+#main details.patient-create-box>form>.g2,
+#main details.patient-create-box>form>button{grid-column:1;min-width:0;width:100%;box-sizing:border-box}
+#main details.patient-create-box>form>.note{margin:0;line-height:1.55;overflow-wrap:anywhere}
+#main details.patient-create-box>form>.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#main details.patient-create-box>form>label{margin:0}
+#main details.patient-create-box>form .fl{display:block;position:relative;min-width:0}
+#main details.patient-create-box>form .fl>input,
+#main details.patient-create-box>form .fl>select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding-left:42px}
+#main details.patient-create-box>form .fl>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+#main details.patient-create-box>form .fl>button.eye{position:absolute;right:7px;top:50%;transform:translateY(-50%)}
+#main details.patient-create-box>form>button.pri{justify-self:start;width:auto;max-width:100%;margin:0}
+@media(max-width:640px){
+ #main details.patient-create-box>form{padding:15px;gap:12px}
+ #main details.patient-create-box>form>.g2{grid-template-columns:minmax(0,1fr);gap:12px}
+ #main details.patient-create-box>form>button.pri{width:100%}
+}
 </style>
 </head>
 <body>
@@ -4232,7 +4259,7 @@ const V = {
     await loadPats();
     const resetRequests = await api('/workers/me/password-reset-requests').catch(()=>[]);
     const registrationRequests = await api('/workers/me/patient-registration-requests').catch(()=>[]);
-    $('#main').innerHTML = `<h2>My patients</h2><details class="add"><summary>New patient account requests (${registrationRequests.length})</summary><div class="reset-list">${registrationRequests.length ? registrationRequests.map(x=>`<article><b>${esc(x.full_name)}</b><small>${esc(x.phone)} · ${esc(x.email||'No email')} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approvePatientRegistration(${x.id})">Approve account</button><button class="del" onclick="rejectPatientRegistration(${x.id})">Reject</button></article>`).join('') : '<p class="empty">No pending patient account requests.</p>'}</div></details><details class="add"><summary>Patient password reset requests (${resetRequests.length})</summary><div class="reset-list">${resetRequests.length ? resetRequests.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending requests.</p>'}</div></details><details class="add" open><summary>Create a patient account</summary><form id="new-patient"><p class="note">The new patient will be automatically assigned to your care list. Share their phone number and temporary password securely.</p>${field('full_name','Full name','user',{req:1})}<div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>${field('email','Email (optional)','mail',{type:'email'})}<div class="g2">${field('village','Village','pin')}${field('district','District','pin')}</div>${pw('new-password',true)}<button class="pri">Create patient account</button></form></details><div style="height:16px"></div>`
+    $('#main').innerHTML = `<h2>My patients</h2><details class="add"><summary>New patient account requests (${registrationRequests.length})</summary><div class="reset-list">${registrationRequests.length ? registrationRequests.map(x=>`<article><b>${esc(x.full_name)}</b><small>${esc(x.phone)} · ${esc(x.email||'No email')} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approvePatientRegistration(${x.id})">Approve account</button><button class="del" onclick="rejectPatientRegistration(${x.id})">Reject</button></article>`).join('') : '<p class="empty">No pending patient account requests.</p>'}</div></details><details class="add"><summary>Patient password reset requests (${resetRequests.length})</summary><div class="reset-list">${resetRequests.length ? resetRequests.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending requests.</p>'}</div></details><details class="add patient-create-box" open><summary>Create a patient account</summary><form id="new-patient"><p class="note">The new patient will be automatically assigned to your care list. Share their phone number and temporary password securely.</p>${field('full_name','Full name','user',{req:1})}<div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>${field('email','Email (optional)','mail',{type:'email'})}<div class="g2">${field('village','Village','pin')}${field('district','District','pin')}</div>${pw('new-password',true)}<button class="pri">Create patient account</button></form></details><div style="height:16px"></div>`
       + (pats.length ? pats.map(p => `<article><b>${esc(p.full_name)}</b><small>ID ${p.id}, phone ${esc(p.phone)}, language ${esc(p.preferred_language)}</small><button onclick="openP(${p.id})">Open records</button><button class="del" onclick="rmP(${p.id})">Remove</button></article>`).join('') : '<p class="empty">No patients yet. Create the first patient account above.</p>');
     $('#new-patient').onsubmit = async e => {
       e.preventDefault(); const d=Object.fromEntries(new FormData(e.target));
