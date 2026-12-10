@@ -217,7 +217,6 @@ def create_reminder(payload: MedicationReminderCreate, db: Session = Depends(get
                     user: User = Depends(get_current_user)):
     patient_id = resolve_patient_id(user, payload.patient_id)
     if user.role == "healthcare_worker" and not user_has_permission(db, user, "manage_reminders"):
-        from fastapi import HTTPException
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to manage medication reminders")
     get_accessible_patient(db, user, patient_id)
     if payload.caregiver_alert_enabled:
