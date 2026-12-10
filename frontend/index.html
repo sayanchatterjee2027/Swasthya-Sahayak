@@ -4331,7 +4331,7 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
     ];
     const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','approve_patient_password_resets','view_reports','manage_users','manage_health_content','manage_patient_assignments','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
     $('#main').innerHTML = `<h2>Users Authentication</h2>
-      <details class="add user-create-box"><summary>Add user</summary><form id="account-form">
+      <details class="add user-create-box"><summary>Add user</summary><form id="account-form" novalidate>
         <div class="account-fields">
           ${field('full_name','Full name','user',{req:1})}
           ${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}
@@ -4354,7 +4354,13 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
       const allocationField=$('#allocation-field');
       const workerSelect=allocationField.querySelector('select[name="worker_id"]');
       allocationField.hidden=role!=='patient';
-      if(workerSelect){workerSelect.required=role==='patient';workerSelect.disabled=role!=='patient';}
+      if(workerSelect){
+        const patientRole=role==='patient';
+        workerSelect.required=patientRole;
+        workerSelect.disabled=!patientRole;
+        if(patientRole)workerSelect.setAttribute('required','');
+        else workerSelect.removeAttribute('required');
+      }
       $('#worker-extra').hidden=role!=='healthcare_worker';
       list.innerHTML=permissionItems.map(([key,label])=>`<label class="permission-check"><input type="checkbox" name="permissions" value="${key}" ${defaults[role].includes(key)?'checked':''}><span>${label}</span></label>`).join('');
       const updateCount=()=>$('#permission-count').textContent=list.querySelectorAll('input:checked').length+' selected';
@@ -4367,6 +4373,13 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
      accountForm.onsubmit=async e=>{
        e.preventDefault();if(accountSubmit.disabled)return;
        const d=Object.fromEntries(new FormData(accountForm));
+       const requiredMissing=[];
+       if(!d.full_name?.trim())requiredMissing.push('Full name');
+       if(!d.phone?.trim())requiredMissing.push('Phone number');
+       if(!d.password||d.password.length<8)requiredMissing.push('Temporary password (at least 8 characters)');
+       if(!d.preferred_language)requiredMissing.push('Language');
+       if(d.role==='patient'&&!d.worker_id)requiredMissing.push('Allocated Health Worker');
+       if(requiredMissing.length){accountStatus.textContent='Please complete: '+requiredMissing.join(', ')+'.';accountStatus.style.color='var(--danger,#c33)';accountSubmit.disabled=false;accountSubmit.textContent='Create account';return;}
        const permissions=[...accountForm.querySelectorAll('input[name="permissions"]:checked')].map(x=>x.value);
        const body={full_name:d.full_name?.trim(),phone:d.phone?.trim(),email:d.email?.trim()||null,password:d.password,preferred_language:d.preferred_language,role:d.role,worker_id:d.role==='patient'?Number(d.worker_id):null,worker_type:d.worker_type||'other',facility_name:d.facility_name?.trim()||null,permissions};
        accountSubmit.disabled=true;accountSubmit.textContent='Creating…';accountStatus.textContent='Submitting account details…';accountStatus.style.color='var(--mute)';
