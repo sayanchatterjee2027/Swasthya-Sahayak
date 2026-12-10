@@ -3048,17 +3048,28 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
   const app=$('#app'), handle=$('#sidebar-resize');
   if(!app||!handle)return;
   let saved=240,dragging=false,startX=0,startWidth=240;
-  // Fit the opening sidebar to the widest complete menu label.
+  // Measure every menu label, including items inside the initially hidden Records submenu.
   const fitSidebarToLabels=()=>{
-    const labels=[...app.querySelectorAll('.app-sidebar #nav button span:not(.action-icon)')];
-    let widest=0;
-    labels.forEach(el=>{
-      const oldWhite=el.style.whiteSpace,oldFlex=el.style.flex,oldMax=el.style.maxWidth;
-      el.style.whiteSpace='nowrap';el.style.flex='0 0 auto';el.style.maxWidth='none';
-      widest=Math.max(widest,el.scrollWidth);
-      el.style.whiteSpace=oldWhite;el.style.flex=oldFlex;el.style.maxWidth=oldMax;
+    const nav=app.querySelector('.app-sidebar #nav');
+    if(!nav)return;
+    const submenu=nav.querySelector('.nav-submenu');
+    const wasHidden=submenu?.hidden;
+    if(submenu){submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';}
+    let required=0;
+    nav.querySelectorAll('button').forEach(button=>{
+      const label=button.querySelector('span:not(.action-icon)');
+      if(!label)return;
+      const prior={whiteSpace:label.style.whiteSpace,flex:label.style.flex,minWidth:label.style.minWidth,maxWidth:label.style.maxWidth,overflow:label.style.overflow};
+      label.style.whiteSpace='nowrap';label.style.flex='0 0 auto';label.style.minWidth='max-content';label.style.maxWidth='none';label.style.overflow='visible';
+      const icon=button.querySelector('svg,img');
+      const iconWidth=icon?Math.max(icon.getBoundingClientRect().width,20):0;
+      const isGroup=button.classList.contains('nav-group-toggle');
+      const arrow=isGroup?22:0;
+      required=Math.max(required,label.scrollWidth+iconWidth+arrow+62);
+      Object.assign(label.style,prior);
     });
-    saved=Math.min(360,Math.max(220,Math.ceil(widest+72)));
+    if(submenu){submenu.hidden=!!wasHidden;submenu.style.visibility='';submenu.style.position='';}
+    saved=Math.min(360,Math.max(220,Math.ceil(required)));
     app.style.setProperty('--sidebar-width',saved+'px');
   };
   window.fitSwasthyaSidebarToLabels=fitSidebarToLabels;
