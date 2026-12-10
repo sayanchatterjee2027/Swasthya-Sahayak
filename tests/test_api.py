@@ -17,10 +17,12 @@ def test_register_and_login_patient(client):
     data = r.json()
     assert data["role"] == "patient"
     assert data["preferred_language"] == "bn"
-    assert data["patient_profile"]["blood_group"] == "O+"
     assert "password" not in data and "hashed_password" not in data
 
     h = login(client, "9876543210")
+    patient_profile = client.get(f"{API}/patients/me/profile", headers=h)
+    assert patient_profile.status_code == 200, patient_profile.text
+    assert patient_profile.json()["blood_group"] == "O+"
     me = client.get(f"{API}/auth/me", headers=h).json()
     assert me["full_name"] == "Rina Das"
 
@@ -135,30 +137,30 @@ def test_patients_cannot_see_each_others_records(client):
 
 def test_worker_access_requires_assignment(client):
     p = register_patient(client).json()
-    register_worker(client)
+    register_worker(client, phone="9123456781", name="Unassigned Worker")
     hw = login(client, "9123456780")
+    hw_unassigned = login(client, "9123456781")
     hp = login(client, "9876543210")
 
-    # not assigned yet -> blocked
+    # The patient is assigned to the fixture worker, not this second worker.
     body = _rx_body(patient_id=p["id"])
-    assert client.post(f"{API}/prescriptions", json=body, headers=hw).status_code == 403
-
-    assert client.post(f"{API}/workers/me/patients/{p['id']}", headers=hw).status_code == 201
-    assert client.post(f"{API}/workers/me/patients/{p['id']}", headers=hw).status_code == 409
-    r = client.post(f"{API}/prescriptions", json=body, headers=hw)
+    assert client.post(f"{API}/prescriptions", json=body, headers=hw_unassigned).status_code == 403
+    assert client.post(f"{API}/workers/me/patients/{p['id']}", headers=hw_unassigned).status_code == 201
+    assert client.post(f"{API}/workers/me/patients/{p['id']}", headers=hw_unassigned).status_code == 409
+    r = client.post(f"{API}/prescriptions", json=body, headers=hw_unassigned)
     assert r.status_code == 201, r.text
     assert r.json()["patient_id"] == p["id"]
 
     # patient sees what the worker recorded
     assert len(client.get(f"{API}/prescriptions", headers=hp).json()) == 1
-    assert [x["id"] for x in client.get(f"{API}/workers/me/patients", headers=hw).json()] == [p["id"]]
+    assert [x["id"] for x in client.get(f"{API}/workers/me/patients", headers=hw_unassigned).json()] == [p["id"]]
 
     # worker must name the patient
-    assert client.post(f"{API}/prescriptions", json=_rx_body(), headers=hw).status_code == 400
+    assert client.post(f"{API}/prescriptions", json=_rx_body(), headers=hw_unassigned).status_code == 400
 
     # un-assign removes access
-    assert client.delete(f"{API}/workers/me/patients/{p['id']}", headers=hw).status_code == 204
-    assert client.get(f"{API}/prescriptions", params={"patient_id": p["id"]}, headers=hw).status_code == 403
+    assert client.delete(f"{API}/workers/me/patients/{p['id']}", headers=hw_unassigned).status_code == 204
+    assert client.get(f"{API}/prescriptions", params={"patient_id": p["id"]}, headers=hw_unassigned).status_code == 403
 
 
 # ---------- discharge summaries & reports ----------
