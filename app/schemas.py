@@ -144,6 +144,20 @@ class WorkerRegister(UserBase):
     profile: Optional[WorkerProfileIn] = None
 
 
+class WorkerSignupProfile(WorkerProfileIn):
+    facility_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    registration_number: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    village: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    district: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    state: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    languages_spoken: Optional[List[LanguageCode]] = Field(default=None, max_length=20)
+
+
+class WorkerRegistrationRequestCreate(UserBase):
+    password: Password
+    profile: WorkerSignupProfile
+
+
 class UserOut(ORMModel):
     id: int
     full_name: str

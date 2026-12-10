@@ -347,8 +347,23 @@ class PasswordResetRequest(Base):
     reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class WorkerRegistrationRequest(Base):
+    """Public healthcare worker sign-up held until an authorized admin approves it."""
+
+    __tablename__ = "worker_registration_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(150))
+    phone: Mapped[str] = mapped_column(String(20), index=True)
+    email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    hashed_password: Mapped[str] = mapped_column(String(255))
+    preferred_language: Mapped[str] = mapped_column(String(5), default="en")
+    profile_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class PatientRegistrationRequest(Base):
-    """Patient sign-up awaiting approval from the selected health worker."""
+    """Patient sign-up visible to the selected health worker and authorized administrators."""
     __tablename__ = "patient_registration_requests"
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(150))

@@ -5,7 +5,8 @@ import string
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
@@ -24,6 +25,7 @@ from ..models import (
     UserPermission,
     PasswordResetRequest,
     PatientRegistrationRequest,
+    WorkerRegistrationRequest,
 )
 from ..schemas import (
     AdminCreate,
@@ -349,41 +351,139 @@ def create_password_reset_request(payload: PasswordResetRequestCreate, db: Sessi
     return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
 
 
+def _registration_summary(row, **extra):
+    return {"id": row.id, "full_name": row.full_name, "phone": row.phone,
+            "email": row.email, "preferred_language": row.preferred_language,
+            "created_at": row.created_at.isoformat(), **extra}
+
+
+def _require_registration_permission(db: Session, reviewer: User, role: Role):
+    permission = "create_patient_accounts" if role == Role.patient else "create_health_worker_accounts"
+    if not user_has_permission(db, reviewer, permission):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to review these registration requests")
+
+
+def _pending_registration(db: Session, model, request_id: int):
+    row = db.query(model).filter(model.id == request_id, model.status == "pending").with_for_update().first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    return row
+
+
+def _registration_identity_available(db: Session, request):
+    identity = User.phone == request.phone
+    if request.email:
+        identity = or_(identity, User.email == request.email)
+    if db.query(User).filter(identity).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number or email is already registered")
+
+
+def _finish_registration(db: Session, request, user: User, worker_id=None):
+    try:
+        db.add(user)
+        db.flush()
+        if worker_id is not None:
+            db.add(PatientWorkerLink(patient_id=user.id, worker_id=worker_id))
+        defaults = set(DEFAULT_PERMISSIONS[user.role])
+        for key in MANAGED_PERMISSIONS:
+            db.add(UserPermission(user_id=user.id, permission_key=key, enabled=key in defaults))
+        request.status = "approved"
+        request.hashed_password = ""
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This account could not be created because the phone or email is already registered")
+    db.refresh(user)
+    return {"detail": "Account approved and created.", "user": UserOut.model_validate(user)}
+
+
+def _review_patient_registration(db: Session, request_id: int, reviewer: User, approve: bool):
+    _require_registration_permission(db, reviewer, Role.patient)
+    request = _pending_registration(db, PatientRegistrationRequest, request_id)
+    if reviewer.role == Role.healthcare_worker.value and request.worker_id != reviewer.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    if not approve:
+        request.status = "rejected"
+        request.hashed_password = ""
+        db.commit()
+        return {"detail": "Patient registration request rejected."}
+    allocated = db.get(User, request.worker_id)
+    if (allocated is None or allocated.role != Role.healthcare_worker.value or not allocated.is_active
+            or not allocated.worker_profile or not allocated.worker_profile.is_verified):
+        raise HTTPException(status.HTTP_409_CONFLICT, "The selected healthcare worker is no longer available")
+    _registration_identity_available(db, request)
+    profile_data = PatientProfileIn.model_validate(json.loads(request.profile_json or "{}")).model_dump(exclude_unset=True)
+    patient = User(full_name=request.full_name, phone=request.phone, email=request.email,
+                   hashed_password=request.hashed_password, role=Role.patient.value, preferred_language=request.preferred_language)
+    patient.patient_profile = PatientProfile(**profile_data)
+    return _finish_registration(db, request, patient, request.worker_id)
+
+
 @router.get("/workers/me/patient-registration-requests", tags=["Patient registration"])
 def worker_patient_registration_requests(db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    _require_registration_permission(db, worker, Role.patient)
     rows = db.query(PatientRegistrationRequest).filter(PatientRegistrationRequest.worker_id == worker.id, PatientRegistrationRequest.status == "pending").order_by(PatientRegistrationRequest.created_at).all()
-    return [{"id": x.id, "full_name": x.full_name, "phone": x.phone, "email": x.email, "created_at": x.created_at.isoformat()} for x in rows]
+    return [_registration_summary(row) for row in rows]
 
 
 @router.post("/workers/me/patient-registration-requests/{request_id}/approve", tags=["Patient registration"])
 def worker_approve_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
-    request = db.get(PatientRegistrationRequest, request_id)
-    if request is None or request.worker_id != worker.id or request.status != "pending":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
-    if db.query(User).filter(User.phone == request.phone).first():
-        request.status = "rejected"
-        db.commit()
-        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number is already registered")
-    profile_data = json.loads(request.profile_json or "{}")
-    patient = User(full_name=request.full_name, phone=request.phone, email=request.email, hashed_password=request.hashed_password, role=Role.patient.value, preferred_language=request.preferred_language)
-    patient.patient_profile = PatientProfile(**profile_data)
-    db.add(patient)
-    db.flush()
-    db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
-    request.status = "approved"
-    db.commit()
-    db.refresh(patient)
-    return {"detail": "Patient account approved and created.", "user": UserOut.model_validate(patient)}
+    return _review_patient_registration(db, request_id, worker, True)
 
 
 @router.post("/workers/me/patient-registration-requests/{request_id}/reject", tags=["Patient registration"])
 def worker_reject_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
-    request = db.get(PatientRegistrationRequest, request_id)
-    if request is None or request.worker_id != worker.id or request.status != "pending":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    return _review_patient_registration(db, request_id, worker, False)
+
+
+@router.get("/admin/registration-requests", tags=["Admin"])
+def admin_registration_requests(db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    patients, workers = [], []
+    if user_has_permission(db, admin, "create_patient_accounts"):
+        rows = (db.query(PatientRegistrationRequest, User).join(User, User.id == PatientRegistrationRequest.worker_id)
+                .filter(PatientRegistrationRequest.status == "pending").order_by(PatientRegistrationRequest.created_at).all())
+        patients = [_registration_summary(row, worker_id=worker.id, worker_name=worker.full_name) for row, worker in rows]
+    if user_has_permission(db, admin, "create_health_worker_accounts"):
+        rows = db.query(WorkerRegistrationRequest).filter(WorkerRegistrationRequest.status == "pending").order_by(WorkerRegistrationRequest.created_at).all()
+        for row in rows:
+            profile = WorkerProfileIn.model_validate(json.loads(row.profile_json or "{}"))
+            workers.append(_registration_summary(row, worker_type=profile.worker_type,
+                facility_name=profile.facility_name, registration_number=profile.registration_number,
+                village=profile.village, district=profile.district, state=profile.state))
+    return {"patients": patients, "workers": workers}
+
+
+@router.post("/admin/patient-registration-requests/{request_id}/approve", tags=["Admin"])
+def admin_approve_patient_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    return _review_patient_registration(db, request_id, admin, True)
+
+
+@router.post("/admin/patient-registration-requests/{request_id}/reject", tags=["Admin"])
+def admin_reject_patient_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    return _review_patient_registration(db, request_id, admin, False)
+
+
+@router.post("/admin/worker-registration-requests/{request_id}/approve", tags=["Admin"])
+def admin_approve_worker_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    _require_registration_permission(db, admin, Role.healthcare_worker)
+    request = _pending_registration(db, WorkerRegistrationRequest, request_id)
+    _registration_identity_available(db, request)
+    profile = WorkerProfileIn.model_validate(json.loads(request.profile_json or "{}")).model_dump()
+    languages = profile.pop("languages_spoken", None)
+    worker = User(full_name=request.full_name, phone=request.phone, email=request.email,
+                  hashed_password=request.hashed_password, role=Role.healthcare_worker.value, preferred_language=request.preferred_language)
+    worker.worker_profile = WorkerProfile(**profile, languages_spoken=",".join(languages) if languages else None, is_verified=False)
+    return _finish_registration(db, request, worker)
+
+
+@router.post("/admin/worker-registration-requests/{request_id}/reject", tags=["Admin"])
+def admin_reject_worker_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    _require_registration_permission(db, admin, Role.healthcare_worker)
+    request = _pending_registration(db, WorkerRegistrationRequest, request_id)
     request.status = "rejected"
+    request.hashed_password = ""
     db.commit()
-    return {"detail": "Patient registration request rejected."}
+    return {"detail": "Healthcare worker registration request rejected."}
 
 
 @router.get("/workers/me/password-reset-requests", tags=["Password reset"])
