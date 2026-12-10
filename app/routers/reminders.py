@@ -285,10 +285,23 @@ def record_dose(reminder_id: int, payload: MedicationDoseLogCreate,
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Reminder not found")
     get_accessible_patient(db, user, row.patient_id)
-    log = MedicationReminderLog(reminder_id=row.id, patient_id=row.patient_id,
-                                scheduled_for=payload.scheduled_for, status=payload.status,
-                                note=payload.note, recorded_by_id=user.id)
-    db.add(log)
+    scheduled_for = payload.scheduled_for
+    if scheduled_for.tzinfo is None:
+        scheduled_for = scheduled_for.replace(tzinfo=timezone.utc)
+    else:
+        scheduled_for = scheduled_for.astimezone(timezone.utc)
+    log = db.query(MedicationReminderLog).filter(
+        MedicationReminderLog.reminder_id == row.id,
+        MedicationReminderLog.scheduled_for == scheduled_for
+    ).first()
+    if log is None:
+        log = MedicationReminderLog(reminder_id=row.id, patient_id=row.patient_id,
+                                    scheduled_for=scheduled_for, status=payload.status,
+                                    note=payload.note, recorded_by_id=user.id)
+        db.add(log)
+    else:
+        # One outcome per scheduled occurrence: a patient/staff correction updates the same log.
+        log.status, log.note, log.recorded_by_id = payload.status, payload.note, user.id
     db.commit()
     db.refresh(log)
     return log
