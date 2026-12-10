@@ -3,20 +3,18 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=['frontend/nearby-labs.js','frontend/record-center.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
 const {labs,records}=vm.runInNewContext(source+'\n({labs:LabFinder,records:RecordCenter})',{URLSearchParams});
 const origin={latitude:23,longitude:88};
-assert.equal(labs.searchQuery('Blood test','Bardhaman',origin),'Blood test near Bardhaman');
-assert.equal(labs.searchQuery('Diagnostic labs','',origin),'Diagnostic labs near 23,88');
-assert.equal(labs.embedURL(null,'Diagnostic labs','',origin,10),null);
-const embed=new URL(labs.embedURL('test-key','Diagnostic labs','',origin,10));
-assert.equal(embed.origin,'https://www.google.com');
-assert.equal(embed.pathname,'/maps/embed/v1/search');
-assert.equal(embed.searchParams.get('key'),'test-key');
-assert.equal(embed.searchParams.get('center'),'23,88');
-assert.equal(embed.searchParams.get('q'),'Diagnostic labs');
-assert.equal(embed.searchParams.get('zoom'),'12');
-assert.equal(new URL(labs.embedURL('test-key','Pathology','Bardhaman',origin,10)).searchParams.has('center'),false);
-const link=new URL(labs.mapsURL('Blood test near Bardhaman'));
-assert.equal(link.searchParams.get('query'),'Blood test near Bardhaman');
-assert.ok(!source.includes('overpass')&&!source.includes('openstreetmap'));
+assert.ok(labs.overpassQuery(origin,5).includes('around:5000,23,88'));
+assert.throws(()=>labs.overpassQuery(origin,100));
+assert.ok(labs.mapURL(origin).startsWith('https://www.openstreetmap.org/'));
+assert.ok(labs.directionsURL(origin,{latitude:23.1,longitude:88}).includes('route='));
+assert.ok(!source.includes('google.com/maps'));
+const elements=[{type:'node',id:1,lat:23.01,lon:88,tags:{name:'Lab',healthcare:'laboratory'}},{type:'way',id:2,center:{lat:23.1,lon:88},tags:{name:'Scan',healthcare:'medical_imaging'}},{type:'node',id:3,lat:24,lon:88,tags:{healthcare:'laboratory'}}];
+const normalized=labs.normalizePublic({elements},origin,25);
+assert.equal(normalized.length,2);
+assert.equal(labs.normalizePublic({elements},origin,5).length,1);
+assert.ok(labs.matches(normalized[0],'Blood test laboratory'));
+assert.ok(labs.matches(normalized[1],'CT scan and MRI centre'));
+assert.ok(!labs.matches(normalized[0],'CT scan and MRI centre'));
 assert.ok(fs.readFileSync('frontend/index.html','utf8').includes("filter(item=>!['medication_setup','medication_support'].includes(item.type))"));
 const result={text:'Sample OCR text',form:{doctor_name:'Dr. Sen',hospital_name:'Clinic'},entities:{follow_up_details:['Follow up']}};
 assert.equal(records.formValues('prescriptions',result).notes,result.text);
@@ -25,51 +23,44 @@ assert.equal(records.formValues('reports',result).findings,result.text);
 assert.equal(records.formValues('discharge',result).discharge_date,undefined);
 const form={elements:{doctor_name:{value:''}}};records.resetOCR(form,{textContent:'old'});
 const esc=s=>String(s).replace(/</g,'&lt;');assert.ok(records.markup({text:'<script>'},esc).includes('&lt;script>'));
-console.log('Google Maps query, key-free fallback, follow-up filter and OCR mapping checks passed.');
+console.log('Free map query, radius filtering, follow-up filter and OCR mapping checks passed.');
 
-// Map area controls must work for typed places as well as GPS, and must
-// not claim to adjust the external map when no Embed API key is available.
-for(const [radius,zoom] of [[5,14],[10,12],[25,11]]){
-  const manual=new URL(labs.embedURL('test-key','Pathology','Bardhaman',null,radius));
-  assert.equal(manual.searchParams.get('q'),'Pathology near Bardhaman');
-  assert.equal(manual.searchParams.get('zoom'),String(zoom));
-  assert.equal(manual.searchParams.has('center'),false);
-}
-async function labPage(key){
-  const controls={};
+async function labPage(providerFails=false){
+  const controls={},calls=[],requests=[];
   const get=selector=>controls[selector]??={textContent:'',innerHTML:'',hidden:false,disabled:false,querySelectorAll:()=>[],replaceChildren(frame){this.frame=frame;}};
   const form=get('#lab-search');
   form.elements={area:{value:''},term:{value:'Diagnostic labs'},radius:{value:'10',disabled:false}};
-  const page={isConnected:true,querySelector:get};
-  const main={innerHTML:'',querySelector:()=>page};
+  const page={isConnected:true,querySelector:get},main={innerHTML:'',querySelector:()=>page};
   let gpsSuccess;
-  const calls=[];
-  const api=async path=>{calls.push(path);return path.includes('map-config')?{embed_enabled:!!key,embed_key:key}:[];};
-  const context={URLSearchParams,document:{createElement:()=>({})},navigator:{geolocation:{getCurrentPosition:fn=>gpsSuccess=fn}}};
+  const api=async path=>{calls.push(path);return [{id:4,name:'Staff lab',latitude:23.01,longitude:88,services:'Pathology'}];};
+  const fetch=async(url,options)=>{requests.push({url,options});if(providerFails)throw new Error('Unavailable');return {ok:true,json:async()=>url.includes('photon')?{features:[{properties:{name:'Bardhaman',countrycode:'IN'},geometry:{coordinates:[88,23]}}]}:{elements}};};
+  const context={URLSearchParams,AbortController,setTimeout,clearTimeout,fetch,location:{origin:'https://example.test'},document:{createElement:()=>({contentWindow:{postMessage(data){this.data=data;}}})},navigator:{geolocation:{getCurrentPosition:fn=>gpsSuccess=fn}}};
   const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',context);
   await finder.render(main,api,String);
-  return {form,get,calls,gps:()=>{get('#lab-gps').onclick();gpsSuccess({coords:{latitude:23,longitude:88}});}};
+  return {form,get,calls,requests,gps:()=>{get('#lab-gps').onclick();gpsSuccess({coords:{latitude:23,longitude:88}});}};
 }
 (async()=>{
-  const s=await labPage('test-key');
-  s.form.elements.area.value='Bardhaman';
-  s.form.elements.area.oninput();
-  for(const [radius,zoom] of [[5,14],[25,11],[10,12]]){
+  const s=await labPage();
+  s.form.elements.area.value='Bardhaman';s.form.elements.area.oninput();
+  for(const radius of [25,5,10]){
     s.form.elements.radius.value=String(radius);
     await s.form.elements.radius.onchange();
-    assert.equal(new URL(s.get('#lab-map').frame.src).searchParams.get('zoom'),String(zoom));
+    const frame=s.get('#lab-map').frame;
+    frame.onload();
+    assert.equal(frame.contentWindow.data.radius,radius);
+    assert.ok(s.calls.at(-1).includes('radius_km='+radius));
     assert.equal(s.form.elements.radius.disabled,false);
   }
-  const fallback=await labPage(null);
-  assert.equal(fallback.form.elements.radius.disabled,true);
-  fallback.gps();
-  assert.equal(fallback.form.elements.radius.disabled,false);
-  fallback.form.elements.radius.value='25';
+  assert.equal(s.requests.filter(r=>r.url.includes('photon')).length,1);
+  assert.equal(s.requests.filter(r=>r.url.includes('overpass')).length,1);
+  const fallback=await labPage(true);
+  fallback.form.elements.area.value='Bardhaman';fallback.form.elements.area.oninput();
   await fallback.form.elements.radius.onchange();
-  assert.ok(fallback.calls.at(-1).includes('radius_km=25'));
-  assert.ok(fallback.get('#lab-open-google').href.includes('23%2C88'));
-  fallback.form.elements.area.value='Kolkata';
-  fallback.form.elements.area.oninput();
-  assert.equal(fallback.form.elements.radius.disabled,true);
-  console.log('Map area repeated zoom, GPS radius and key-free fallback checks passed.');
+  assert.ok(fallback.get('#lab-results').innerHTML.includes('Staff lab'));
+  assert.ok(fallback.calls.at(-1).includes('q=Bardhaman'));
+  fallback.gps();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.ok(fallback.get('#lab-status').textContent.includes('Public listings temporarily unavailable'));
+  assert.ok(fallback.get('#lab-external').href.startsWith('https://www.openstreetmap.org/'));
+  console.log('Repeated radius selection, cached public searches, GPS and staff fallback checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

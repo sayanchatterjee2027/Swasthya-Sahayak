@@ -27,9 +27,6 @@ class Settings(BaseSettings):
     # Optional local Indic-Speak service; leave empty to use browser speech fallback.
     INDIC_SPEAK_URL: Optional[str] = "http://127.0.0.1:8765/synthesize"
 
-    # Browser-visible API key restricted to Maps Embed API and the application website.
-    GOOGLE_MAPS_EMBED_API_KEY: Optional[str] = None
-
     # Optional caregiver SMS delivery (Twilio); reminders still work without these settings.
     TWILIO_ACCOUNT_SID: Optional[str] = None
     TWILIO_AUTH_TOKEN: Optional[str] = None

@@ -8,18 +8,17 @@ html,body,#map{height:100%;margin:0}body{font:14px system-ui,sans-serif;color:#1
 #fallback-actions a,#fallback-actions button{border:1px solid #bdd5d3;border-radius:8px;background:white;color:#0f766e;font:inherit;font-weight:650;padding:9px 13px;text-decoration:none;cursor:pointer}
 </style></head><body>
 <div id="map" aria-label="Diagnostic centre locations"></div>
-<section id="status" role="status" aria-live="polite"><b id="status-title">Loading interactive map…</b><p id="status-message">Preparing nearby diagnostic centre locations.</p><div id="fallback-actions" hidden><a id="external-map" href="https://www.google.com/maps/search/?api=1&amp;query=diagnostic%20labs" target="_blank" rel="noopener noreferrer">Open Google Maps ↗</a><button id="retry-map" type="button">Retry map</button></div></section>
+<section id="status" role="status" aria-live="polite"><b id="status-title">Loading interactive map…</b><p id="status-message">Preparing nearby diagnostic centre locations.</p><div id="fallback-actions" hidden><a id="external-map" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap ↗</a><button id="retry-map" type="button">Retry map</button></div></section>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js" crossorigin="anonymous"></script>
 <script>
 /* OpenFreeMap is a key-free basemap service. Facility search and pins remain separate. */
 const STYLE='https://tiles.openfreemap.org/styles/liberty';
 const el=id=>document.getElementById(id), valid=x=>x&&Number.isFinite(x.latitude)&&Number.isFinite(x.longitude)&&Math.abs(x.latitude)<=90&&Math.abs(x.longitude)<=180;
 const coordinates=p=>[p.longitude,p.latitude];
-let map=null,loaded=false,failed=false,timeout=null,points=[],origin=null,focusId=null,markers=new Map(),originMarker=null;
+let map=null,loaded=false,failed=false,timeout=null,points=[],origin=null,radius=10,focusId=null,markers=new Map(),originMarker=null;
 function externalLink(){
  const target=points.find(p=>String(p.id)===focusId)||origin||points[0];
- const query=target?(target===origin?'diagnostic labs ':'')+target.latitude+','+target.longitude:'diagnostic labs';
- el('external-map').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query);
+ el('external-map').href=target?'https://www.openstreetmap.org/?mlat='+target.latitude+'&mlon='+target.longitude+'#map=15/'+target.latitude+'/'+target.longitude:'https://www.openstreetmap.org/';
 }
 function clearMarkers(){
  for(const m of markers.values())m.remove();
@@ -48,13 +47,23 @@ function draw(){
  if(!map||!loaded)return;
  clearMarkers();const bounds=new maplibregl.LngLatBounds();
  for(const p of points){const marker=pin(p,'#0f766e',String(p.name||'Diagnostic centre'));markers.set(String(p.id),marker);bounds.extend(coordinates(p));}
- if(origin){originMarker=pin(origin,'#2563eb','Approximate search location');bounds.extend(coordinates(origin));}
+ if(origin){
+  originMarker=pin(origin,'#2563eb','Approximate search location');bounds.extend(coordinates(origin));
+  const ring=[],rad=Math.PI/180,angular=radius/6371,lat=origin.latitude*rad,lon=origin.longitude*rad;
+  for(let i=0;i<=64;i++){
+   const bearing=i*2*Math.PI/64, y=Math.asin(Math.sin(lat)*Math.cos(angular)+Math.cos(lat)*Math.sin(angular)*Math.cos(bearing)),x=lon+Math.atan2(Math.sin(bearing)*Math.sin(angular)*Math.cos(lat),Math.cos(angular)-Math.sin(lat)*Math.sin(y));
+   const xy=[x/rad,y/rad];ring.push(xy);bounds.extend(xy);
+  }
+  const data={type:'Feature',geometry:{type:'Polygon',coordinates:[ring]},properties:{}};
+  if(map.getSource?.('search-radius'))map.getSource('search-radius').setData(data);
+  else if(map.addSource){map.addSource('search-radius',{type:'geojson',data});map.addLayer({id:'search-radius-fill',type:'fill',source:'search-radius',paint:{'fill-color':'#2563eb','fill-opacity':0.09}});map.addLayer({id:'search-radius-line',type:'line',source:'search-radius',paint:{'line-color':'#2563eb','line-opacity':0.7,'line-width':2}});}
+ }else if(map.getSource?.('search-radius'))map.getSource('search-radius').setData({type:'FeatureCollection',features:[]});
  if(!bounds.isEmpty())map.fitBounds(bounds,{padding:38,maxZoom:14,duration:0});
  focus();
 }
 function start(){
  if(map||failed||(!points.length&&!origin))return;
- if(!window.maplibregl){fallback('The map library could not load. Use Google Maps or the directions links.');return;}
+ if(!window.maplibregl){fallback('The map library could not load. Use OpenStreetMap or the directions links.');return;}
  el('status').hidden=false;el('fallback-actions').hidden=true;
  el('status-title').textContent='Loading interactive map…';el('status-message').textContent='Preparing nearby diagnostic centre locations.';
  try{
@@ -68,15 +77,15 @@ function start(){
    if(!loaded||[401,403,429].includes(Number(code))||/\b(401|403|429)\b/.test(String(err?.message||'')))fallback();
   });
   map.on('webglcontextlost',()=>{if(map===current)fallback('Interactive maps are unavailable on this device. Use the directions links instead.');});
-  timeout=setTimeout(()=>{if(map===current&&!loaded)fallback('The map service is taking too long to respond. You can retry or open Google Maps.');},18000);
+  timeout=setTimeout(()=>{if(map===current&&!loaded)fallback('The map service is taking too long to respond. You can retry or open OpenStreetMap.');},18000);
  }catch(_){fallback('Interactive maps are unavailable on this device. Use the directions links instead.');}
 }
 el('retry-map').onclick=()=>{stopMap();failed=false;if(!window.maplibregl){location.reload();return;}start();};
 window.addEventListener('message',e=>{
- if(e.source!==parent||!e.data)return;
+ if(e.source!==parent||e.origin!==location.origin||!e.data)return;
  const d=e.data;
  if(d.type==='labs-data'){
-  points=(Array.isArray(d.points)?d.points:[]).filter(valid);origin=valid(d.origin)?d.origin:null;
+  points=(Array.isArray(d.points)?d.points:[]).filter(valid);origin=valid(d.origin)?d.origin:null;radius=[5,10,25].includes(d.radius)?d.radius:10;
   if(!points.some(p=>String(p.id)===focusId))focusId=null;
   externalLink();if(loaded)draw();else start();
  }else if(d.type==='labs-focus'){

@@ -42,16 +42,11 @@ uvicorn app.main:app --reload
 
 Tables are created automatically at startup, and the first admin is created from the `FIRST_ADMIN_*` settings. To start with a clean database, stop the server and delete `demo.db`.
 
-### Google Maps for Labs & Test Centres
+### Free maps for Labs & Test Centres
 
-The app uses Google Maps search mode, with a key-free "Open in Google Maps" fallback.
-To enable the embedded search map:
+The app uses MapLibre GL JS and OpenFreeMap tiles, Photon geocoding for typed places, and Overpass for OpenStreetMap healthcare listings. No API key, paid account or Google Maps configuration is needed. Searches run only when requested, with short-lived in-memory caching; no automatic background location queries are made. The radius filters public and staff results by straight-line distance. The staff directory is independent of OSM.
 
-1. In Google Cloud Console, enable the **Maps Embed API** in a project with an enabled billing account. The Embed API itself is available at no charge.
-2. Make a dedicated browser API key. Restrict its API access to **Maps Embed API** and restrict website referrers to the app's actual origins (for example `http://localhost:8000/*` and your deployment domain).
-3. Add `GOOGLE_MAPS_EMBED_API_KEY=your-restricted-key` to your local `.env`, or the deployment environment, and restart/redeploy. Never commit an actual key. The browser necessarily receives this specific restricted key; do not reuse any private Google Cloud server key.
-
-Google Maps results, ratings, opening hours and place details are shown inside Google Maps. The app does not scrape or store those results; its optional staff directory is independent. The Map area selector sets the initial embedded map zoom for both typed locations and GPS searches; its kilometre values are approximate map views, not strict Google Maps search boundaries. For GPS searches, the staff directory applies the selected distance radius. When the embedded map is not configured, the radius selector works for GPS directory searches only; other map zoom controls are available directly in Google Maps.
+Public endpoints are best-effort services intended for modest usage; they may be throttled or unavailable. The app keeps the staff directory and external OpenStreetMap links usable when public search or map tiles fail. Large deployments should host their own geocoder/Overpass or arrange appropriate service access. OpenStreetMap listings may be incomplete or outdated; confirm test availability directly with the centre. Location and search area are sent to the relevant public mapping services, not patient records.
 
 ### Docker (API + PostgreSQL)
 ```bash

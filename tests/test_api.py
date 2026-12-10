@@ -593,18 +593,6 @@ def test_active_reminders_alone_do_not_show_follow_up(client):
     assert response.json()["recommendations"] == []
 
 
-def test_google_maps_config_only_exposes_dedicated_key(client, monkeypatch):
-    from app.config import settings
-    register_patient(client)
-    h = login(client, "9876543210")
-    monkeypatch.setattr(settings, "GOOGLE_MAPS_EMBED_API_KEY", None)
-    url = f"{API}/facilities/map-config"
-    assert client.get(url).status_code == 401
-    assert client.get(url, headers=h).json() == {"embed_enabled": False, "embed_key": None}
-    monkeypatch.setattr(settings, "GOOGLE_MAPS_EMBED_API_KEY", "test-embed-key")
-    assert client.get(url, headers=h).json() == {"embed_enabled": True, "embed_key": "test-embed-key"}
-
-
 def test_follow_up_hides_generic_content_and_placeholder_profile_data(client):
     register_patient(client, profile={"allergies": "No known allergies", "chronic_conditions": "None"})
     h = login(client, "9876543210")
