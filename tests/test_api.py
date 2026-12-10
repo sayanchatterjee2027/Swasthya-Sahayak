@@ -437,3 +437,66 @@ def test_emergency_information_returns_only_saved_profile_details(client):
     assert result.status_code == 200, result.text
     assert result.json()["blood_group"] == "O+"
     assert result.json()["emergency_contact_name"] == "Mita"
+
+
+def test_reminder_scheduler_endpoint_is_protected(client, monkeypatch):
+    from app.config import settings
+
+    register_patient(client)
+    original = settings.REMINDER_CRON_SECRET
+    try:
+        settings.REMINDER_CRON_SECRET = None
+        assert client.get(f"{API}/reminders/cron").status_code == 503
+        settings.REMINDER_CRON_SECRET = "test-cron-secret"
+        assert client.get(f"{API}/reminders/cron").status_code == 401
+        assert client.get(f"{API}/reminders/cron",
+                          headers={"Authorization": "Bearer wrong"}).status_code == 401
+        response = client.get(f"{API}/reminders/cron",
+                              headers={"Authorization": "Bearer test-cron-secret"})
+        assert response.status_code == 200, response.text
+        assert response.json()["patients_checked"] == 0
+    finally:
+        settings.REMINDER_CRON_SECRET = original
+
+
+def test_push_subscription_is_disabled_until_vapid_is_configured(client, monkeypatch):
+    from app.config import settings
+
+    register_patient(client)
+    h = login(client, "9876543210")
+    original_public, original_private = settings.VAPID_PUBLIC_KEY, settings.VAPID_PRIVATE_KEY
+    try:
+        settings.VAPID_PUBLIC_KEY = None
+        settings.VAPID_PRIVATE_KEY = None
+        config = client.get(f"{API}/reminders/push/public-key", headers=h)
+        assert config.status_code == 200
+        assert config.json() == {"enabled": False, "public_key": None}
+        response = client.post(f"{API}/reminders/push/subscriptions", headers=h, json={
+            "endpoint": "https://push.example.test/subscription/12345678901234567890",
+            "p256dh": "0123456789abcdef", "auth": "12345678"
+        })
+        assert response.status_code == 503
+    finally:
+        settings.VAPID_PUBLIC_KEY, settings.VAPID_PRIVATE_KEY = original_public, original_private
+
+
+def test_personalized_recommendations_use_patient_dose_history(client):
+    register_patient(client)
+    h = login(client, "9876543210")
+    initial = client.get(f"{API}/ai/recommendations", headers=h)
+    assert initial.status_code == 200, initial.text
+    assert initial.json()["recommendations"][0]["type"] == "medication_setup"
+
+    reminder = client.post(f"{API}/reminders", headers=h, json={
+        "medicine_name": "Paracetamol", "reminder_time": "08:30",
+        "start_date": "2026-12-01", "timezone_name": "UTC"
+    })
+    assert reminder.status_code == 201, reminder.text
+    logged = client.post(f"{API}/reminders/{reminder.json()['id']}/logs", headers=h, json={
+        "scheduled_for": "2026-12-09T08:30:00+00:00", "status": "missed"
+    })
+    assert logged.status_code == 201, logged.text
+    follow_up = client.get(f"{API}/ai/recommendations", headers=h)
+    assert follow_up.status_code == 200, follow_up.text
+    assert follow_up.json()["recommendations"][0]["type"] == "medication_follow_up"
+    assert "missed" in follow_up.json()["recommendations"][0]["description"].lower()
