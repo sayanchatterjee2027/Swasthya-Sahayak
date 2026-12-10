@@ -512,6 +512,16 @@ class MedicationReminderOut(ORMModel):
         return value
 
 
+class PushSubscriptionIn(BaseModel):
+    endpoint: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=2048)]
+    p256dh: Annotated[str, StringConstraints(min_length=16, max_length=255)]
+    auth: Annotated[str, StringConstraints(min_length=8, max_length=255)]
+
+
+class PushSubscriptionDelete(BaseModel):
+    endpoint: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=2048)]
+
+
 class MedicationDoseLogCreate(BaseModel):
     scheduled_for: datetime
     status: Annotated[str, StringConstraints(pattern=r"^(taken|skipped|missed)$")]
