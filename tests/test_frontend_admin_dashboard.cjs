@@ -14,3 +14,42 @@ assert.ok(index.includes("$('#app-navigation-back').hidden=!navHistory.length;")
 assert.ok(index.includes("$('#auth-back').hidden=!isNew"));
 assert.ok(index.includes('AdminDashboard.render'));
 console.log('Dashboard calculation, CSV and Back navigation checks passed.');
+
+// Regression: changing ranges repeatedly, including during a slow request,
+// keeps the same dropdown mounted and ignores stale responses.
+(async()=>{
+  const controls=Object.fromEntries(['#ad-period','#ad-refresh','#ad-export','#ad-status','.ad-body'].map(k=>[k,{value:'',disabled:false,textContent:'',innerHTML:''}]));
+  const page={isConnected:true,querySelector:key=>controls[key],querySelectorAll:()=>[]};
+  let mounted=false, mounts=0;
+  const main={querySelector:()=>mounted?page:null,set innerHTML(value){assert.ok(value.includes('id="ad-period"'));mounted=true;mounts++;}};
+  const pending=[];
+  const full={...data,workers:{...data.workers,by_type:{}},appointments:{...data.appointments,by_status:{}},languages:{},conditions:{},recent_workers:[],recent_patients:[],generated_at:'2026-12-10T00:00:00Z'};
+  const messages=[];
+  const opts={main,api:(url,options)=>new Promise((resolve,reject)=>pending.push({days:Number(url.split('=')[1]),resolve,reject,options})),esc:String,go:()=>{},openPatient:()=>{},openWorker:()=>{},isCurrent:()=>true,toast:message=>messages.push(message),langs:[],ico:()=>''};
+  const finish=(request)=>request.resolve({...full,days:request.days});
+  const initial=d.render(opts);finish(pending.shift());await initial;
+  const select=controls['#ad-period'];
+  assert.equal(select.value,'30');
+  select.value='90';const first=select.onchange();const firstRequest=pending.shift();
+  assert.equal(select.disabled,false);
+  assert.equal(controls['#ad-export'].disabled,true);
+  select.value='7';const second=select.onchange();const secondRequest=pending.shift();
+  assert.equal(secondRequest.days,7);
+  assert.equal(secondRequest.options.timeout,15000);
+  finish(secondRequest);await second;
+  finish(firstRequest);await first;
+  assert.equal(select.value,'7');
+  assert.equal(page._dashboardData.days,7);
+  assert.ok(controls['.ad-body'].innerHTML.includes('last 7 days'));
+  assert.equal(mounts,1);
+  assert.equal(controls['#ad-export'].disabled,false);
+  select.value='365';const failed=select.onchange();pending.shift().reject(new Error('Network error'));await failed;
+  assert.equal(select.value,'7');
+  assert.equal(select.disabled,false);
+  assert.equal(messages.length,1);
+  select.value='90';const retry=select.onchange();finish(pending.shift());await retry;
+  assert.equal(select.value,'90');
+  const refresh=controls['#ad-refresh'].onclick();const refreshRequest=pending.shift();assert.equal(refreshRequest.days,90);finish(refreshRequest);await refresh;
+  assert.equal(mounts,1);
+  console.log('Repeated period selection, refresh, error recovery and stale response checks passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

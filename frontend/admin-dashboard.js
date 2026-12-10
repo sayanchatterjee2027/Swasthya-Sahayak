@@ -20,9 +20,26 @@ const AdminDashboard = (() => {
     const a=document.createElement('a');a.href=url;a.download='swasthya-admin-summary-'+data.days+'-days.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function render({main,api,esc,go,openPatient,openWorker,isCurrent,toast,langs,ico}){
-    const id=Symbol();main._adminDashboardRequest=id;
-    const data=await api('/admin/dashboard?days='+days);
-    if(!isCurrent()||main._adminDashboardRequest!==id)return;
+    const id=Symbol(), requestedDays=days;main._adminDashboardRequest=id;
+    const existing=main.querySelector('.admin-dashboard');
+    const current=()=>isCurrent()&&main._adminDashboardRequest===id;
+    if(existing){
+      existing.querySelector('#ad-status').textContent='Updating activity…';
+      existing.querySelector('#ad-export').disabled=true;
+    }
+    let data;
+    try{data=await api('/admin/dashboard?days='+requestedDays,{timeout:15000});}
+    catch(e){
+      if(!current())return;
+      if(!existing || !existing.isConnected)throw e;
+      days=existing._dashboardData.days;
+      existing.querySelector('#ad-period').value=String(days);
+      existing.querySelector('#ad-status').textContent='Update failed. Please try again.';
+      existing.querySelector('#ad-export').disabled=false;
+      toast(e.message,1);
+      return;
+    }
+    if(!current())return;
     const {patients:p,workers:w,appointments:a,facilities:f,records:r,pending:q,activity}=data;
     const kpi=(title,value,caption,icon,route,tone)=>'<button type="button" class="ad-kpi '+tone+'" data-route="'+route+'"><div><span>'+title+'</span><strong>'+number(value)+'</strong><small>'+caption+'</small></div><i>'+ico(icon)+'</i></button>';
     const barItems=(items,total)=>items.map(([name,value,color])=>'<div class="ad-progress-row"><div><span>'+esc(name)+'</span><b>'+number(value)+'</b></div><div class="ad-track"><i style="width:'+pct(value,total)+'%;background:'+color+'"></i></div></div>').join('');
@@ -39,10 +56,21 @@ const AdminDashboard = (() => {
     const languageItems=Object.entries(data.languages).sort((x,y)=>y[1]-x[1]).slice(0,5).map(([code,v])=>[langs.find(l=>l.code===code)?.name||code,v,'#4a90a4']);
     const conditions=Object.entries(data.conditions).map(([key,v])=>[key,v,'#6b8cbb']);
     const panel=(title,caption,inner,route,link)=>'<section class="ad-panel"><header><div><h3>'+title+'</h3><p>'+caption+'</p></div>'+(route?'<button type="button" data-route="'+route+'" class="ad-text-link">'+link+' →</button>':'')+'</header>'+inner+'</section>';
-    main.innerHTML='<section class="admin-dashboard"><header class="ad-heading"><div><span class="ad-eyebrow">ADMINISTRATION · LIVE SYSTEM DATA</span><h2>Dashboard overview</h2><p>Monitor your care network and manage Swasthya Sahayak.</p></div><div class="ad-tools"><label>Activity period<select id="ad-period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label><button type="button" id="ad-refresh">↻ Refresh</button><button class="pri" type="button" id="ad-export">Export CSV ↓</button></div></header><div class="ad-kpis">'+kpi('Total patients',p.total,number(activity.patients)+' new in last '+days+' days','user','users','teal')+kpi('Healthcare workers',w.total,number(w.verified)+' verified · '+number(activity.workers)+' new','users','workerDirectory','blue')+kpi('Appointments',a.total,number(a.upcoming_confirmed)+' upcoming · '+number(activity.appointments)+' new','clock','appointments','violet')+kpi('Medical documents',r.documents,number(activity.documents)+' uploaded in last '+days+' days','folder','documents','amber')+'</div><div class="ad-primary">'+panel('Patient allocation','All registered patient accounts',donut,'users','Manage')+panel('Healthcare workforce',number(w.active)+' active · '+number(w.verified)+' verified', '<div class="ad-bars" role="img" aria-label="'+esc(typeItems.map(([key,v])=>(workerLabels[key]||key)+': '+v).join(', '))+'">'+types+'</div>','workerDirectory','Directory')+'</div><div class="ad-secondary">'+panel('Action required','Current review queues',queue)+panel('Appointment status','All recorded appointment requests',barItems(appt,a.total),'appointments','Review')+panel('Care directory','Staff-maintained facilities only','<div class="ad-directory"><strong>'+number(f.active)+'</strong><span>Active facility listings</span><strong>'+number(f.diagnostic_centres)+'</strong><span>Labs & diagnostic centres</span></div>','labs','Find labs')+'</div><section class="ad-panel"><header><div><h3>Medical records & services</h3><p>All-time totals and new activity for the selected period.</p></div></header><div class="ad-record-grid">'+recordCards+'</div></section><div class="ad-pair">'+panel('Recent healthcare workers','Latest five registered staff accounts',recent(data.recent_workers,true),'workerDirectory','View all')+panel('Recent patients','Latest five registered patient accounts',recent(data.recent_patients,false),'users','View all')+'</div><div class="ad-pair">'+panel('Patient profile completeness','Recorded information only, not clinical risk',barItems([['Recorded conditions',p.with_conditions,'#4a90a4'],['Allergy information',p.with_allergies,'#9281bf'],['Emergency contact',p.with_emergency_contact,'#34a77d']],p.total)+(conditions.length?'<h4>Most recorded conditions</h4>'+barItems(conditions,p.total):''))+panel('Patient language distribution','Five most common preferred languages',languageItems.length?barItems(languageItems,p.total):'<p class="ad-empty">No language preferences recorded.</p>')+'</div><footer class="ad-footer">Updated '+esc(new Date(data.generated_at).toLocaleString())+' · All-time counts are independent of the activity period. No financial or external clinic data is assumed.</footer></section>';
-    const page=main.querySelector('.admin-dashboard'),control=page.querySelector('#ad-period');control.value=String(data.days);
-    const reload=async()=>{control.disabled=true;try{await render({main,api,esc,go,openPatient,openWorker,isCurrent,toast,langs,ico});}catch(e){if(page.isConnected){control.value=String(data.days);days=data.days;toast(e.message,1);}}finally{control.disabled=false;}};
-    control.onchange=()=>{days=Number(control.value);reload();};page.querySelector('#ad-refresh').onclick=reload;page.querySelector('#ad-export').onclick=()=>exportCSV(data);
+    const header='<header class="ad-heading"><div><span class="ad-eyebrow">ADMINISTRATION · LIVE SYSTEM DATA</span><h2>Dashboard overview</h2><p>Monitor your care network and manage Swasthya Sahayak.</p></div><div class="ad-tools"><label>Activity period<select id="ad-period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label><button type="button" id="ad-refresh">↻ Refresh</button><button class="pri" type="button" id="ad-export">Export CSV ↓</button></div><span id="ad-status" role="status" aria-live="polite"></span></header>';
+    const body='<div class="ad-kpis">'+kpi('Total patients',p.total,number(activity.patients)+' new in last '+data.days+' days','user','users','teal')+kpi('Healthcare workers',w.total,number(w.verified)+' verified · '+number(activity.workers)+' new','users','workerDirectory','blue')+kpi('Appointments',a.total,number(a.upcoming_confirmed)+' upcoming · '+number(activity.appointments)+' new','clock','appointments','violet')+kpi('Medical documents',r.documents,number(activity.documents)+' uploaded in last '+data.days+' days','folder','documents','amber')+'</div><div class="ad-primary">'+panel('Patient allocation','All registered patient accounts',donut,'users','Manage')+panel('Healthcare workforce',number(w.active)+' active · '+number(w.verified)+' verified', '<div class="ad-bars" role="img" aria-label="'+esc(typeItems.map(([key,v])=>(workerLabels[key]||key)+': '+v).join(', '))+'">'+types+'</div>','workerDirectory','Directory')+'</div><div class="ad-secondary">'+panel('Action required','Current review queues',queue)+panel('Appointment status','All recorded appointment requests',barItems(appt,a.total),'appointments','Review')+panel('Care directory','Staff-maintained facilities only','<div class="ad-directory"><strong>'+number(f.active)+'</strong><span>Active facility listings</span><strong>'+number(f.diagnostic_centres)+'</strong><span>Labs & diagnostic centres</span></div>','labs','Find labs')+'</div><section class="ad-panel"><header><div><h3>Medical records & services</h3><p>All-time totals and new activity for the selected period.</p></div></header><div class="ad-record-grid">'+recordCards+'</div></section><div class="ad-pair">'+panel('Recent healthcare workers','Latest five registered staff accounts',recent(data.recent_workers,true),'workerDirectory','View all')+panel('Recent patients','Latest five registered patient accounts',recent(data.recent_patients,false),'users','View all')+'</div><div class="ad-pair">'+panel('Patient profile completeness','Recorded information only, not clinical risk',barItems([['Recorded conditions',p.with_conditions,'#4a90a4'],['Allergy information',p.with_allergies,'#9281bf'],['Emergency contact',p.with_emergency_contact,'#34a77d']],p.total)+(conditions.length?'<h4>Most recorded conditions</h4>'+barItems(conditions,p.total):''))+panel('Patient language distribution','Five most common preferred languages',languageItems.length?barItems(languageItems,p.total):'<p class="ad-empty">No language preferences recorded.</p>')+'</div><footer class="ad-footer">Updated '+esc(new Date(data.generated_at).toLocaleString())+' · All-time counts are independent of the activity period. No financial or external clinic data is assumed.</footer>';
+    // Keep the filter itself mounted even when responses arrive, so an open
+    // dropdown is never replaced and the user can change the period at any time.
+    if(!existing)main.innerHTML='<section class="admin-dashboard">'+header+'<div class="ad-body"></div></section>';
+    const page=main.querySelector('.admin-dashboard'),control=page.querySelector('#ad-period');
+    page._dashboardData=data;
+    page.querySelector('.ad-body').innerHTML=body;
+    if(control.value!==String(data.days))control.value=String(data.days);
+    page.querySelector('#ad-status').textContent='';
+    page.querySelector('#ad-export').disabled=false;
+    const reload=()=>render({main,api,esc,go,openPatient,openWorker,isCurrent,toast,langs,ico});
+    control.onchange=()=>{days=Number(control.value);return reload();};
+    page.querySelector('#ad-refresh').onclick=()=>{days=Number(control.value);return reload();};
+    page.querySelector('#ad-export').onclick=()=>exportCSV(page._dashboardData);
     page.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>go(b.dataset.route));
     page.querySelectorAll('[data-patient]').forEach(b=>b.onclick=()=>openPatient(Number(b.dataset.patient)));
     page.querySelectorAll('[data-worker]').forEach(b=>b.onclick=()=>openWorker(Number(b.dataset.worker),'workerProfiles'));

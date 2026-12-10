@@ -22,3 +22,8 @@
 @media(max-width:1100px){.ad-secondary{grid-template-columns:1fr 1fr}.ad-secondary>section:last-child{grid-column:1/-1}.ad-directory{grid-template-columns:1fr 2fr 1fr 2fr;align-items:center}.ad-directory span{margin:0}}
 @media(max-width:900px){.ad-primary,.ad-pair{grid-template-columns:1fr}.ad-kpis,.ad-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.admin-dashboard{gap:10px}.ad-heading{align-items:start}.ad-tools{width:100%}.ad-kpi{padding:10px;gap:5px;min-height:96px}.ad-kpi i{width:29px;height:29px;flex-basis:29px}.ad-kpi i svg{width:17px;height:17px}.ad-panel{padding:11px}.ad-secondary{grid-template-columns:1fr}.ad-directory{grid-template-columns:1fr 2fr}.ad-patient-chart{gap:9px}.ad-donut{flex-basis:120px;height:120px}.ad-donut>div{width:85px;height:85px}.ad-donut strong{font-size:1.3rem}.ad-donut span{font-size:.6rem}.ad-footer{text-align:left}.ad-table{min-width:330px!important}}
+
+.ad-body{display:contents}
+#ad-status{font-size:.68rem;color:var(--mute);width:100%;text-align:right}
+#ad-status:empty{display:none}
+#ad-period{cursor:pointer}
