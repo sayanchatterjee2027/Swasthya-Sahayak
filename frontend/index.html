@@ -3300,6 +3300,21 @@ async function speakVoiceAnswer(question,reminders){
   speakReminder(answer);
 }
 let reminderPoller=null;
+function pushKeyBytes(value){
+  const pad='='.repeat((4-value.length%4)%4);
+  const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  return Uint8Array.from([...raw].map(char=>char.charCodeAt(0)));
+}
+async function enableBackgroundReminderPush(){
+  if(!('serviceWorker'in navigator)||!('PushManager'in window))return false;
+  const config=await api('/reminders/push/public-key');
+  if(!config.enabled||!config.public_key)return false;
+  const registration=await navigator.serviceWorker.register('/app/service-worker.js',{scope:'/app/'});
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(config.public_key)});
+  await api('/reminders/push/subscriptions',{method:'POST',json:subscription.toJSON()});
+  return true;
+}
 async function checkDueReminders(){
  try{const due=await api('/reminders/due?patient_id='+pid);for(const item of due){const label=item.medicine_name+(item.dosage?' · '+item.dosage:'');if(item.status==='due'){toast('Medication reminder: '+label);if('Notification'in window&&Notification.permission==='granted')new Notification('Medication reminder',{body:label+' — follow your prescribed schedule.'});}else if(item.status==='missed'){toast('Dose marked missed: '+label,1);if('Notification'in window&&Notification.permission==='granted')new Notification('Missed dose recorded',{body:label+'. Please check your medication log.'});if(item.caregiver_alert_enabled)toast(item.caregiver_alert_sent?'Caregiver SMS sent.':'Caregiver SMS not sent — check Twilio setup.',!item.caregiver_alert_sent);}}}catch(e){/* polling is best-effort; never block the dashboard */}
 }
@@ -3847,7 +3862,7 @@ const V = {
       </form></details>
       <button id="enable-notifications" class="med-notify" type="button">♧ Enable notifications</button></div>
       <div class="med-reminder-list">${cards}</div>
-      <p class="med-footnote">Keep this page open for browser alerts. Missed doses are detected after a 60-minute grace period.</p>
+      <p class="med-footnote">Background alerts require push setup on the server. If unavailable, keep this page open for browser alerts. Unconfirmed doses are marked missed after 60 minutes.</p>
     </section>`;
     const reminderForm = $('#reminder-form');
     const resetReminderForm = () => {
@@ -3902,8 +3917,14 @@ const V = {
     if(reminderPoller)clearInterval(reminderPoller);
     $('#enable-notifications')?.addEventListener('click',async()=>{
       if(!('Notification'in window)){toast('Browser notifications are not supported',1);return;}
-      try{const permission=await Notification.requestPermission();toast(permission==='granted'?'Browser notifications enabled':'Notification permission was not granted',permission!=='granted');if(permission==='granted')$('#enable-notifications').textContent='✓ Notifications enabled';}
-      catch(e){toast('Could not enable notifications',1);}
+      try{
+        const permission=await Notification.requestPermission();
+        if(permission!=='granted'){toast('Notification permission was not granted',1);return;}
+        let background=false;
+        try{background=await enableBackgroundReminderPush();}catch(error){console.warn('Background push setup unavailable:',error);}
+        $('#enable-notifications').textContent=background?'✓ Background alerts enabled':'✓ Browser alerts enabled';
+        toast(background?'Background medication alerts enabled':'Browser alerts enabled while the app is open. Background push needs server VAPID configuration.',!background);
+      }catch(e){toast('Could not enable notifications',1);}
     });
     if('Notification'in window&&Notification.permission==='granted')$('#enable-notifications').textContent='✓ Notifications enabled';
     checkDueReminders();
