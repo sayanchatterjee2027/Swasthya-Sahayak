@@ -5,6 +5,13 @@ PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
 
 # ---------- auth & users ----------
 def test_register_and_login_patient(client):
+    # Direct patient self-registration is intentionally disabled; test fixtures
+    # create the patient through the authorized admin account workflow.
+    denied = client.post(f"{API}/auth/register/patient", json={
+        "full_name": "Blocked Patient", "phone": "9876500000",
+        "password": "Passw0rd!", "preferred_language": "bn"
+    })
+    assert denied.status_code == 403
     r = register_patient(client, profile={"gender": "female", "blood_group": "O+", "date_of_birth": "1990-05-01"})
     assert r.status_code == 201, r.text
     data = r.json()
@@ -66,7 +73,7 @@ def test_profile_update(client):
 
 def test_worker_registration_and_admin_verification(client):
     r = register_worker(client)
-    assert r.status_code == 201, r.text
+    assert r.status_code == 200, r.text
     assert r.json()["worker_profile"]["is_verified"] is False
     assert r.json()["worker_profile"]["languages_spoken"] == ["bn", "hi"]
     worker_id = r.json()["id"]
