@@ -3053,22 +3053,24 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
     const nav=app.querySelector('.app-sidebar #nav');
     if(!nav)return;
     const submenu=nav.querySelector('.nav-submenu');
+    const expanded=!!submenu&&!submenu.hidden;
     const wasHidden=submenu?.hidden;
-    if(submenu){submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';}
+    if(submenu&&wasHidden){submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';}
     let required=0;
-    nav.querySelectorAll('button').forEach(button=>{
+    const mainButtons=nav.querySelectorAll(':scope > button, :scope > .nav-group > .nav-group-toggle');
+    const submenuButtons=expanded?nav.querySelectorAll('.nav-submenu > button'):[];
+    [...mainButtons,...submenuButtons].forEach(button=>{
       const label=button.querySelector('span:not(.action-icon)');
       if(!label)return;
       const prior={whiteSpace:label.style.whiteSpace,flex:label.style.flex,minWidth:label.style.minWidth,maxWidth:label.style.maxWidth,overflow:label.style.overflow};
       label.style.whiteSpace='nowrap';label.style.flex='0 0 auto';label.style.minWidth='max-content';label.style.maxWidth='none';label.style.overflow='visible';
       const icon=button.querySelector('svg,img');
       const iconWidth=icon?Math.max(icon.getBoundingClientRect().width,20):0;
-      const isGroup=button.classList.contains('nav-group-toggle');
-      const arrow=isGroup?22:0;
+      const arrow=button.classList.contains('nav-group-toggle')?22:0;
       required=Math.max(required,label.scrollWidth+iconWidth+arrow+62);
       Object.assign(label.style,prior);
     });
-    if(submenu){submenu.hidden=!!wasHidden;submenu.style.visibility='';submenu.style.position='';}
+    if(submenu&&wasHidden){submenu.hidden=true;submenu.style.visibility='';submenu.style.position='';}
     saved=Math.min(360,Math.max(220,Math.ceil(required)));
     app.style.setProperty('--sidebar-width',saved+'px');
   };
@@ -3269,7 +3271,12 @@ async function boot() {
   requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
   document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
   const recordToggle=$('#nav .nav-group-toggle'), recordSubmenu=$('#nav .nav-submenu');
-  recordToggle.onclick=()=>{const expanded=recordToggle.getAttribute('aria-expanded')==='true';recordToggle.setAttribute('aria-expanded',String(!expanded));recordSubmenu.hidden=expanded;};
+  recordToggle.onclick=()=>{
+    const expanded=recordToggle.getAttribute('aria-expanded')==='true';
+    recordToggle.setAttribute('aria-expanded',String(!expanded));
+    recordSubmenu.hidden=expanded;
+    requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
+  };
   pid = me.role === 'patient' ? me.id : null;
   await loadPats(); go(N.find(n=>Array.isArray(n))?.[0] || N[0][0]);
 }
