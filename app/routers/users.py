@@ -9,6 +9,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from ..notifications import notify_user
 from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
@@ -23,6 +24,7 @@ from ..models import (
     MedicalReport,
     PatientProfile,
     PatientWorkerLink,
+    PortalNotification,
     Prescription,
     User,
     WorkerProfile,
@@ -210,6 +212,7 @@ def worker_create_patient(
     db.add(patient)
     db.flush()
     db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
+    notify_user(db, patient.id, "Account created", "Your healthcare worker has created your patient account.", "profile")
     db.commit()
     db.refresh(patient)
     return patient
@@ -253,6 +256,7 @@ def assign_patient_to_me(
     if exists:
         raise HTTPException(status.HTTP_409_CONFLICT, "Patient already assigned to you")
     db.add(PatientWorkerLink(patient_id=patient_id, worker_id=user.id))
+    notify_user(db, patient_id, "Care team updated", "A healthcare worker has been assigned to your account.", "profile")
     db.commit()
     return {"detail": "Patient assigned"}
 
@@ -271,6 +275,7 @@ def unassign_patient(
     if link is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Assignment not found")
     db.delete(link)
+    notify_user(db, patient_id, "Care team updated", "A healthcare worker assignment has been removed.", "profile")
     db.commit()
 
 
@@ -313,6 +318,9 @@ def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = De
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown permission selected")
     for key in MANAGED_PERMISSIONS:
         db.add(UserPermission(user_id=user.id, permission_key=key, enabled=key in selected))
+    notify_user(db, user.id, "Account created", "Your portal account is ready.", "profile")
+    if worker:
+        notify_user(db, worker.id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
     db.refresh(user)
     return user
@@ -333,6 +341,7 @@ def admin_update_permissions(user_id: int, payload: PermissionUpdate, db: Sessio
             existing[key].enabled = key in selected
         else:
             db.add(UserPermission(user_id=user_id, permission_key=key, enabled=key in selected))
+    notify_user(db, target.id, "Account permissions updated", "An administrator changed your portal permissions.", "profile")
     db.commit()
     return {"user_id": user_id, "permissions": sorted(selected)}
 
@@ -351,6 +360,8 @@ def create_password_reset_request(payload: PasswordResetRequestCreate, db: Sessi
     pending = db.query(PasswordResetRequest).filter(PasswordResetRequest.user_id == target.id, PasswordResetRequest.status == "pending").first()
     if not pending:
         db.add(PasswordResetRequest(user_id=target.id, assigned_reviewer_id=reviewer_id))
+        if reviewer_id is not None:
+            notify_user(db, reviewer_id, "Password reset request", "A patient has requested an account password reset.", "patients")
         db.commit()
     return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
 
@@ -393,6 +404,9 @@ def _finish_registration(db: Session, request, user: User, worker_id=None):
             db.add(UserPermission(user_id=user.id, permission_key=key, enabled=key in defaults))
         request.status = "approved"
         request.hashed_password = ""
+        notify_user(db, user.id, "Registration approved", "Your portal account has been approved.", "profile")
+        if worker_id is not None:
+            notify_user(db, worker_id, "Patient registration approved", "A patient account has been approved and assigned to you.", "patients")
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -409,6 +423,7 @@ def _review_patient_registration(db: Session, request_id: int, reviewer: User, a
     if not approve:
         request.status = "rejected"
         request.hashed_password = ""
+        notify_user(db, request.worker_id, "Registration request rejected", "A patient registration request was rejected.", "patients")
         db.commit()
         return {"detail": "Patient registration request rejected."}
     allocated = db.get(User, request.worker_id)
@@ -521,6 +536,7 @@ def approve_password_reset(request_id: int, db: Session = Depends(get_db), revie
     target.hashed_password = hash_password(temporary_password)
     row.status = "approved"
     row.reviewed_at = datetime.now(timezone.utc)
+    notify_user(db, target.id, "Password reset approved", "Your password reset request was approved.", "profile")
     db.commit()
     return {"detail": "Approved. Share the temporary password securely with the account owner.", "temporary_password": temporary_password}
 
@@ -533,8 +549,14 @@ def admin_reassign_patient(user_id: int, worker_id: int, db: Session = Depends(g
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
     if worker is None or worker.role != Role.healthcare_worker.value or not worker.is_active:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Active health worker not found")
+    previous = db.query(PatientWorkerLink).filter_by(patient_id=user_id).all()
+    for link in previous:
+        if link.worker_id != worker_id:
+            notify_user(db, link.worker_id, "Care list updated", "A patient assignment has been removed.", "patients")
     db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id == user_id).delete(synchronize_session=False)
     db.add(PatientWorkerLink(patient_id=user_id, worker_id=worker_id))
+    notify_user(db, user_id, "Care team updated", "Your healthcare worker allocation has changed.", "profile")
+    notify_user(db, worker_id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
     return {"detail": "Patient allocation updated"}
 
@@ -600,6 +622,7 @@ def admin_set_active(
     if target.id == admin.id and not is_active:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot deactivate yourself")
     target.is_active = is_active
+    notify_user(db, target.id, "Account status updated", "Your portal account status has changed.", "profile")
     db.commit()
     db.refresh(target)
     return target
@@ -618,6 +641,7 @@ def admin_verify_worker(
     if target is None or target.role != Role.healthcare_worker.value or target.worker_profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Healthcare worker not found")
     target.worker_profile.is_verified = verified
+    notify_user(db, user_id, "Verification status updated", "Your healthcare worker verification status has changed.", "profile")
     db.commit()
     db.refresh(target.worker_profile)
     return target.worker_profile
@@ -644,6 +668,8 @@ def admin_assign_patient(
     if exists:
         raise HTTPException(status.HTTP_409_CONFLICT, "Already assigned")
     db.add(PatientWorkerLink(patient_id=patient_id, worker_id=worker_id))
+    notify_user(db, patient_id, "Care team updated", "A healthcare worker has been assigned to your account.", "profile")
+    notify_user(db, worker_id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
     return {"detail": "Patient assigned to worker"}
 
@@ -706,6 +732,9 @@ def admin_delete_user(
         (PatientWorkerLink.patient_id == user_id) | (PatientWorkerLink.worker_id == user_id)
     ).delete(synchronize_session=False)
 
+    db.query(PortalNotification).filter(
+        (PortalNotification.recipient_id == user_id) | (PortalNotification.patient_id == user_id)
+    ).delete(synchronize_session=False)
     db.delete(target)
     db.commit()
 

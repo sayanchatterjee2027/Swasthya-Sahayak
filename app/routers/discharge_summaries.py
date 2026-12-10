@@ -3,6 +3,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from ..notifications import notify_patient_team
 from ..database import get_db
 from ..deps import (
     get_accessible_patient,
@@ -28,6 +29,7 @@ def create_discharge_summary(
         **payload.model_dump(exclude={"patient_id"}), patient_id=patient_id, recorded_by_id=user.id
     )
     db.add(record)
+    notify_patient_team(db, patient_id, user, "Discharge summary added", "discharge")
     db.commit()
     db.refresh(record)
     return record
@@ -73,6 +75,7 @@ def update_discharge_summary(
         setattr(record, key, value)
     if record.admission_date and record.discharge_date and record.discharge_date < record.admission_date:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "discharge_date cannot be before admission_date")
+    notify_patient_team(db, record.patient_id, user, "Discharge summary updated", "discharge")
     db.commit()
     db.refresh(record)
     return record
@@ -82,4 +85,5 @@ def update_discharge_summary(
 def delete_discharge_summary(summary_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     record = get_record_for_user(db, DischargeSummary, summary_id, user)
     db.delete(record)
+    notify_patient_team(db, record.patient_id, user, "Discharge summary removed", "discharge")
     db.commit()

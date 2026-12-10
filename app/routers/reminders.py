@@ -11,6 +11,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from ..notifications import notify_patient_team, notify_user, purge_expired
 from ..config import settings
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, resolve_patient_id, user_has_permission
@@ -119,6 +120,7 @@ def _dispatch_due_for_patient(db: Session, patient_id: int, now_utc: datetime) -
                 recorded_by_id=None
             ))
             db.flush()
+            notify_patient_team(db, patient_id, None, "Missed dose recorded", "reminders", "medication")
             # A due alert may already have been sent at the scheduled time. The first
             # missed-dose log is a separate event and must still notify the patient/caregiver.
             row.last_notified_for = scheduled_utc
@@ -138,6 +140,7 @@ def _dispatch_due_for_patient(db: Session, patient_id: int, now_utc: datetime) -
                             "caregiver_alert_sent": alert_sent, "push_sent": push_sent})
         elif last_notified != scheduled_utc:
             row.last_notified_for = scheduled_utc
+            notify_user(db, patient_id, "Medication reminder due", "Check your prescribed medication schedule.", "reminders", "medication")
             label = row.medicine_name + ((" · " + row.dosage) if row.dosage else "")
             push_sent = _send_patient_push(db, patient_id, {
                 "title": "Medication reminder", "body": label + " — follow your prescribed schedule.",
@@ -203,6 +206,8 @@ def scheduled_reminder_dispatch(authorization: Optional[str] = Header(None),
     results = []
     for patient_id in patient_ids:
         results.extend(_dispatch_due_for_patient(db, patient_id, now_utc))
+    purge_expired(db)
+    db.commit()
     return {"patients_checked": len(patient_ids), "notifications": len(results), "results": results}
 
 
@@ -228,6 +233,7 @@ def create_reminder(payload: MedicationReminderCreate, db: Session = Depends(get
     row = MedicationReminder(**data, patient_id=patient_id, created_by_id=user.id,
                               days_of_week=",".join(map(str, payload.days_of_week)))
     db.add(row)
+    notify_patient_team(db, row.patient_id, user, "Medication reminder added", "reminders", "medication")
     db.commit()
     db.refresh(row)
     return _out(row)
@@ -263,6 +269,7 @@ def update_reminder(reminder_id: int, payload: MedicationReminderUpdate,
         setattr(row, key, value)
     if row.end_date and row.end_date < row.start_date:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "end_date cannot be before start_date")
+    notify_patient_team(db, row.patient_id, user, "Medication reminder updated", "reminders", "medication")
     db.commit()
     db.refresh(row)
     return _out(row)
@@ -274,6 +281,7 @@ def delete_reminder(reminder_id: int, db: Session = Depends(get_db), user: User 
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Reminder not found")
     get_accessible_patient(db, user, row.patient_id)
+    notify_patient_team(db, row.patient_id, user, "Medication reminder removed", "reminders", "medication")
     db.delete(row)
     db.commit()
 
@@ -302,6 +310,8 @@ def record_dose(reminder_id: int, payload: MedicationDoseLogCreate,
     else:
         # One outcome per scheduled occurrence: a patient/staff correction updates the same log.
         log.status, log.note, log.recorded_by_id = payload.status, payload.note, user.id
+    if payload.status in ("missed", "skipped"):
+        notify_patient_team(db, row.patient_id, user, "Medication dose marked " + payload.status, "reminders", "medication")
     db.commit()
     db.refresh(log)
     return log

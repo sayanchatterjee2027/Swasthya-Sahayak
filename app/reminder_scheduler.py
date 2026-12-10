@@ -9,6 +9,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from .database import SessionLocal
 from .models import MedicationReminder
+from .notifications import purge_expired
 from .routers.reminders import _dispatch_due_for_patient
 
 
@@ -26,6 +27,12 @@ def dispatch_due_reminders() -> dict:
         db.close()
 
 
+def clean_portal_notifications():
+    with SessionLocal() as db:
+        purge_expired(db)
+        db.commit()
+
+
 def start_reminder_scheduler() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(
@@ -38,5 +45,7 @@ def start_reminder_scheduler() -> BackgroundScheduler:
         coalesce=True,
         misfire_grace_time=30,
     )
+    scheduler.add_job(clean_portal_notifications, trigger="interval", hours=1,
+                      id="portal-notification-retention", replace_existing=True, max_instances=1)
     scheduler.start()
     return scheduler

@@ -3175,6 +3175,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
 @media(max-width:600px){.record-form{grid-template-columns:1fr}.record-heading input{width:100%}}
 </style>
 <link rel="stylesheet" href="/app/admin-dashboard.css">
+<link rel="stylesheet" href="/app/portal-notifications.css">
 </head>
 <body>
 <div id="auth">
@@ -3201,7 +3202,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
   <div>
     <div class="top">
       <div id="who"></div>
-      <div class="r"><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install App</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><label class="top-language" style="margin:0"><select id="lang" aria-label="Choose language"></select></label><button class="theme" type="button"></button></div>
+      <div class="r"><button id="portal-notifications-bell" type="button" title="Notifications" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="portal-notification-badge" hidden></span></button><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install App</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><label class="top-language" style="margin:0"><select id="lang" aria-label="Choose language"></select></label><button class="theme" type="button"></button></div>
     </div>
     <div id="app-navigation-back" hidden><button type="button" class="page-back" id="app-back" aria-label="Go back">← Back</button></div>
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
@@ -3220,6 +3221,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
 
 <script src="/app/nearby-labs.js"></script>
 <script src="/app/record-center.js"></script>
+<script src="/app/portal-notifications.js"></script>
 <script src="/app/admin-dashboard.js"></script>
 <script>
 const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
@@ -3375,7 +3377,7 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
-const NAVI = { labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
+const NAVI = { notifications: 'clock', labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
@@ -3530,7 +3532,7 @@ async function approveReset(id) {
   catch(x){toast(x.message,1);}
 }
 
-function out() { tok = null; me = null; sessionStorage.removeItem('t'); $('#app').hidden = true; $('#auth').hidden = false; authForm('login'); }
+function out() { window.PortalNotifications?.stop(); tok = null; me = null; sessionStorage.removeItem('t'); $('#app').hidden = true; $('#auth').hidden = false; authForm('login'); }
 $('#out').onclick = out;
 
 /* ---------- shell ---------- */
@@ -3545,8 +3547,8 @@ async function boot() {
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:[['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']]};
   const voice = ['voice','Voice assistant'];
-  const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['appointments','Appointments'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+  const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['notifications','Notifications'], ['appointments','Appointments'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['notifications','Notifications'], ['patients','My patients'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : [['stats','Admin Dashboard'], ['users','Users Authentication'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
@@ -3580,6 +3582,7 @@ async function boot() {
   navHistory = []; navCurrent = null;
   workerPermissionsEditRequested = false;
   pid = me.role === 'patient' ? me.id : null;
+  window.PortalNotifications.start({api,go,enabled:me.role==='patient'||me.role==='healthcare_worker'});
   await loadPats(); go(N.find(n=>Array.isArray(n))?.[0] || N[0][0]);
 }
 async function loadPats() {
@@ -4128,6 +4131,17 @@ function openRecordCenter(kind){
   return RecordCenter.render(kind,{main:$('#main'),api,esc,toast,patientId,staff:me.role!=='patient',fld,viewDoc,explain,showHtml,refresh:render,isCurrent:()=>view===kind&&pid===patientId,attach});
 }
 const V = {
+  notifications: () => window.PortalNotifications.render($('#main'), {api,esc,toast,active:()=>!!me&&view==='notifications',open:async item=>{
+    const routes=['prescriptions','discharge','reports','documents','history','reminders','appointments','patients','profile'];
+    if(!routes.includes(item.route)) return;
+    if(me.role==='healthcare_worker'&&item.patient_id&&REC.includes(item.route)){
+      await loadPats();
+      if(!me||view!=='notifications') return;
+      pid=item.patient_id;
+    }
+    go(item.route);
+  }}),
+
   async labs() { await LabFinder.render($('#main'), api, esc); },
   async appointments() { await renderAppointments(); },
   async sahajjo(target='#main',compact=false) {

@@ -6,6 +6,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from ..notifications import notify_user
 from ..constants import Role
 from ..database import get_db
 from ..deps import get_current_user
@@ -64,6 +65,7 @@ def submit_patient_registration(payload: PatientRegistrationRequestCreate, db: S
         worker_id=worker.id
     )
     db.add(request)
+    notify_user(db, worker.id, "New patient registration request", "A patient account request is awaiting review.", "patients", "account")
     db.commit()
     return {"detail": "Your request has been sent to " + worker.full_name + " and the administrator. You can sign in once an authorized reviewer approves it.", "request_id": request.id}
 

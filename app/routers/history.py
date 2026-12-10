@@ -4,6 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from ..notifications import notify_patient_team
 from ..constants import HistoryType
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, get_record_for_user, resolve_patient_id
@@ -19,6 +20,7 @@ def add_history_entry(payload: HistoryCreate, db: Session = Depends(get_db), use
     get_accessible_patient(db, user, pid)
     entry = HistoryEntry(**payload.model_dump(exclude={"patient_id"}), patient_id=pid, recorded_by_id=user.id)
     db.add(entry)
+    notify_patient_team(db, pid, user, "Medical history entry added", "history")
     db.commit()
     db.refresh(entry)
     return entry
@@ -44,6 +46,7 @@ def list_history_entries(
 @router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_history_entry(entry_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     entry = get_record_for_user(db, HistoryEntry, entry_id, user)
+    notify_patient_team(db, entry.patient_id, user, "Medical history entry removed", "history")
     db.delete(entry)
     db.commit()
 
