@@ -2114,7 +2114,7 @@ details[open]>summary{color:var(--accent)}
 
 
 /* Sidebar final layout: single-line labels with a comfortable default width. */
-#app{--sidebar-width:285px;grid-template-columns:var(--sidebar-width) minmax(0,1fr)!important}
+#app{--sidebar-width:360px;grid-template-columns:var(--sidebar-width) minmax(0,1fr)!important}
 #app:not(.mini) .app-sidebar{width:100%!important;min-width:0;overflow:hidden}
 #app:not(.mini) .app-sidebar #nav{display:flex!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:thin;overscroll-behavior:contain}
 #app:not(.mini) .app-sidebar #nav button{width:100%!important;min-width:0!important;max-width:100%;justify-content:flex-start!important;white-space:nowrap!important;overflow:visible!important;flex-wrap:nowrap!important}
@@ -2124,7 +2124,7 @@ details[open]>summary{color:var(--accent)}
 #app:not(.mini) .app-sidebar #nav .nav-submenu[hidden]{display:none!important}
 #app:not(.mini) .sidebar-actions{flex:none}
 @media(max-width:800px){
- #app{display:grid!important;grid-template-columns:minmax(285px,285px) minmax(0,1fr)!important}
+ #app{display:grid!important;grid-template-columns:minmax(320px,320px) minmax(0,1fr)!important}
  #app .app-sidebar{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important;padding:12px 8px!important}
  #app .app-sidebar .brand{display:grid!important;grid-template-columns:32px 34px minmax(0,1fr)!important;flex-direction:row!important;padding:2px 4px 16px!important}
  #app .app-sidebar .brand b{display:block!important;white-space:nowrap!important}
@@ -3015,13 +3015,13 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
 (() => {
   const app=$('#app'), handle=$('#sidebar-resize');
   if(!app||!handle)return;
-  let saved=285,dragging=false,startX=0,startWidth=285;
-  try{const n=Number(localStorage.getItem('sidebarWidthV2'));if(n>=190)saved=Math.min(380,Math.max(350,n));}catch(e){}
+  let saved=360,dragging=false,startX=0,startWidth=360;
+  try{const n=Number(localStorage.getItem('sidebarWidthV2'));if(n>=190)saved=Math.min(440,Math.max(350,n));}catch(e){}
   app.style.setProperty('--sidebar-width',saved+'px');
   try{localStorage.setItem('sidebarWidthV2',String(saved));}catch(e){}
   const move=e=>{
     if(!dragging)return;
-    const next=Math.max(190,Math.min(380,startWidth+e.clientX-startX));
+    const next=Math.max(320,Math.min(440,startWidth+e.clientX-startX));
     app.classList.remove('mini');
     app.style.setProperty('--sidebar-width',next+'px');
     saved=next;
