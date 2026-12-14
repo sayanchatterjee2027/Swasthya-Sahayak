@@ -10,8 +10,8 @@ const helpers=html.slice(html.indexOf('function recordNavigationItems('),html.in
 const rec=['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 
 test('mobile-only styles are loaded and cached, and the shortcuts are in the authenticated portal',()=>{
-  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=36">/);
-  assert.match(sw,/'\/app\/mobile\.css\?v=36'/);
+  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=37">/);
+  assert.match(sw,/'\/app\/mobile\.css\?v=37'/);
   assert.match(css,/\.mobile-welcome-heading\{display:none\}/);
   assert.match(html,/<span class="mobile-welcome-heading">Healthcare, made simpler\.<\/span>/);
   assert.match(css,/#auth:not\(\[hidden\]\)::before\s*\{[\s\S]*?grid-area:2\/1\/5\/-1/);
@@ -128,7 +128,7 @@ test('both mobile Sahayak AI entry points use the full visual viewport with safe
   assert.match(css,/body\.sahajjo-popup-open #sahajjo-launcher\{visibility:hidden\}/);
   assert.match(css,/\.sahajjo-layout:not\(\.history-open\) \.sahajjo-history\{display:none!important\}/);
   assert.match(html,/id="sahajjo-page-back"[^>]*aria-label="Back to portal"/);
-  assert.match(html,/el\('sahajjo-page-back'\)\.onclick=\(\)=>navHistory.length\?goBack\(\):go\(/);
+  assert.match(html,/el\('sahajjo-page-back'\)\.onclick=\(\)=>historyOpen\?toggleHistory\(false\):navHistory.length\?goBack\(\):go\(/);
   assert.match(html,/await fresh\(!mobileMenu.matches\)/);
   assert.match(html,/window.visualViewport\?\.addEventListener\('resize',updateChatViewport\)/);
   assert.match(html,/document.getElementById\('sahajjo-panel-min'\).onclick=hideSahayak/);

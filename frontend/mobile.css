@@ -1,6 +1,7 @@
 /* Mobile-only presentation. Desktop layouts and features remain unchanged. */
 .mobile-welcome-heading{display:none}
 .sahajjo-phone-header{display:none}
+@media(min-width:701px){#sahajjo-panel #sahajjo-panel-body .sahajjo-compact-layout .sahajjo-history{display:none!important}}
 
 @media(max-width:800px), (max-width:950px) and (max-height:500px){
   #auth:not([hidden]){gap:11px 8px}
@@ -124,10 +125,60 @@
     min-height:44px;white-space:nowrap;color:var(--accent);font-weight:700
   }
   #app #main[data-view="sahajjo"] .sahajjo-layout:not(.history-open) .sahajjo-history{display:none!important}
-  #app #main[data-view="sahajjo"] .sahajjo-layout.history-open .sahajjo-history{
-    display:flex!important;flex:0 1 auto!important;max-height:min(38%,250px);min-height:0!important;border-radius:0
+  /* Both entry points use a full-height history screen on mobile. The
+     earlier desktop history column / tiny chat strip must not constrain it. */
+  #sahajjo-panel #sahajjo-panel-body .sahajjo-layout{
+    display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;height:100%!important;overflow:hidden!important
   }
-  #app #main[data-view="sahajjo"] .sahajjo-layout.history-open .sahajjo-list{min-height:0!important;max-height:none!important;overflow:auto!important}
+  #sahajjo-panel #sahajjo-panel-body .sahajjo-popup-history-bar{
+    display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;
+    border-bottom:1px solid var(--line);background:var(--card)
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-phone-header button{
+    display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;
+    min-height:44px;padding:8px 10px;font-size:.82rem;white-space:nowrap;color:var(--accent);font-weight:700
+  }
+  #app #main[data-view="sahajjo"] .sahajjo-phone-header b{min-width:0;flex:1;text-align:center;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-toggle svg{display:block;flex:none;width:18px;height:18px}
+  #sahajjo-panel #sahajjo-panel-body .history-open #sahajjo-popup-new{display:none!important}
+  #sahajjo-panel #sahajjo-panel-body .sahajjo-layout:not(.history-open) .sahajjo-history{display:none!important}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout.history-open .sahajjo-history{
+    display:flex!important;flex-direction:column!important;flex:1 1 0!important;
+    width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:0!important;
+    padding:12px!important;gap:10px!important;border:0!important;border-radius:0!important;
+    background:var(--card);color:var(--ink);overflow:hidden!important
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout.history-open .sahajjo-workspace{display:none!important}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-history-head{
+    display:flex!important;flex:0 0 auto!important;min-height:44px!important;margin:0!important
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-history-head button{width:100%;min-height:44px}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open #sahajjo-search{
+    display:block!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important;width:100%!important;
+    margin:0!important;font-size:16px
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout.history-open #sahajjo-list{
+    display:grid!important;grid-template-columns:minmax(0,1fr);align-content:start!important;gap:8px;
+    flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior-y:contain
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-item{
+    display:flex!important;min-width:0!important;max-width:none!important;width:100%;min-height:64px;
+    padding:8px!important;border:1px solid var(--line);border-radius:12px;background:var(--card)
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-item.active{background:var(--tint)}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-open{min-width:0;min-height:44px;flex:1;text-align:left}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-open strong{font-size:.9rem;color:var(--ink)}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-menu summary{
+    display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer;list-style:none
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-menu:not([open]) .sahajjo-chat-menu-pop{display:none!important}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-menu[open] .sahajjo-chat-menu-pop{
+    display:flex!important;position:static!important;flex-direction:column;min-width:110px;gap:4px;padding:4px;
+    background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:none
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-chat-menu-pop button{min-height:44px;text-align:left}
+  .sahajjo-history-error{padding:12px;color:var(--mute)}
+  .sahajjo-history-error button{min-height:44px}
   #app #main[data-view="sahajjo"] .sahajjo-workspace{
     flex:1 1 0!important;height:auto!important;min-height:0!important;width:100%!important;border:0!important;border-radius:0!important
   }
