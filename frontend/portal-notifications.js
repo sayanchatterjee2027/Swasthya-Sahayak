@@ -7,6 +7,12 @@
     if (!badge() || !bell()) return;
     badge().textContent = count > 99 ? '99+' : String(count);
     badge().hidden = !count;
+    const menu = document.querySelector('#nav button[data-v="notifications"]');
+    if (menu) {
+      if (count) menu.dataset.unread = badge().textContent;
+      else delete menu.dataset.unread;
+      menu.setAttribute('aria-label', count ? `Notifications, ${count} unread` : 'Notifications');
+    }
     bell().setAttribute('aria-label', count ? `Notifications, ${count} unread` : 'Notifications');
   }
   async function refresh() {

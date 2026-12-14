@@ -88,3 +88,9 @@ def test_admin_registration_and_booking_updates(client):
         "New health worker registration request": "users",
         "Appointment requested": "appointments",
     }
+    for phone in ("9876543210", "9123456780"):
+        assert client.post(f"{API}/auth/password-reset-requests", json={"phone_or_email": phone}).status_code == 201
+    client.post(f"{API}/notifications/read-all", headers=admin)
+    pending = client.get(f"{API}/admin/dashboard", headers=admin).json()["pending"]
+    assert pending == {"patient_signups": 1, "worker_signups": 1, "worker_verification": 0,
+                       "password_resets": 1, "appointment_requests": 1}

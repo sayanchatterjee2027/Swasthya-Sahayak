@@ -768,7 +768,7 @@ def admin_stats(db: Session = Depends(get_db), _: User = Depends(require_roles(R
 def admin_dashboard(
     days: int = Query(30, ge=1, le=365),
     db: Session = Depends(get_db),
-    _: User = Depends(require_roles(Role.admin)),
+    admin: User = Depends(require_roles(Role.admin)),
 ):
     """Aggregate dashboard data, without loading every patient's clinical records."""
     now = datetime.now(timezone.utc)
@@ -811,12 +811,17 @@ def admin_dashboard(
         appointments=count(Appointment, Appointment.created_at >= since, Appointment.created_at <= now),
     )
     appointments = group(Appointment, Appointment.status)
+    # Match the review endpoints. Patient resets belong to the assigned worker.
+    staff_ids = db.query(User.id).filter(User.role.in_([worker_role, Role.admin.value]))
     pending = {
-        "patient_signups": count(PatientRegistrationRequest, PatientRegistrationRequest.status == "pending"),
-        "worker_signups": count(WorkerRegistrationRequest, WorkerRegistrationRequest.status == "pending"),
-        "worker_verification": workers - verified,
-        "password_resets": count(PasswordResetRequest, PasswordResetRequest.status == "pending"),
-        "appointment_requests": appointments.get("requested", 0),
+        "patient_signups": count(PatientRegistrationRequest, PatientRegistrationRequest.status == "pending")
+        if user_has_permission(db, admin, "create_patient_accounts") else 0,
+        "worker_signups": count(WorkerRegistrationRequest, WorkerRegistrationRequest.status == "pending")
+        if user_has_permission(db, admin, "create_health_worker_accounts") else 0,
+        "worker_verification": workers - verified if user_has_permission(db, admin, "verify_health_workers") else 0,
+        "password_resets": count(PasswordResetRequest, PasswordResetRequest.status == "pending",
+                                 PasswordResetRequest.user_id.in_(staff_ids)),
+        "appointment_requests": appointments.get("requested", 0) if user_has_permission(db, admin, "manage_appointments") else 0,
     }
     # These are profile completeness indicators, not clinical assessments.
     profiles = db.query(PatientProfile).join(User, User.id == PatientProfile.user_id).filter(User.role == patient_role)
