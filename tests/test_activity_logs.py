@@ -63,5 +63,7 @@ def test_retention_and_worker_access(client, monkeypatch):
     assert "Old entry" not in client.get(f"{API}/admin/activity-logs?days=90",headers=admin).text
     monkeypatch.setattr(activity,"_last_prune",None)
     assert client.post(f"{API}/activity/event",json={"event":"page_view","page":"users"},headers=admin).status_code == 204
+    assert client.post(f"{API}/activity/event",json={"event":"page_view","page":"patientDirectory"},headers=admin).status_code == 204
+    assert "Patient directory" in client.get(f"{API}/admin/activity-logs?event=page_view",headers=admin).text
     with SessionLocal() as db:
         assert db.query(ActivityLog).filter_by(action="Old entry").count() == 0

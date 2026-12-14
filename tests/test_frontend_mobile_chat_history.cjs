@@ -97,22 +97,25 @@ test('an older history search response cannot replace the latest results',async(
   assert.doesNotMatch(nodes['sahajjo-list'].innerHTML,/Old search/);
 });
 
-test('both mobile history panels fill the viewport area and keep the list scrollable',()=>{
-  assert.match(css,/\.sahajjo-layout\.history-open \.sahajjo-history\{[\s\S]*?flex:1 1 0!important;[\s\S]*?max-height:none!important/);
-  assert.match(css,/\.sahajjo-layout\.history-open \.sahajjo-workspace\{display:none!important\}/);
+test('both mobile history panels slide from the left and keep the list scrollable',()=>{
+  assert.match(css,/\.sahajjo-layout \.sahajjo-history\{[\s\S]*?width:min\(86%,320px\)!important/);
+  assert.match(css,/\.sahajjo-layout\.history-open \.sahajjo-history\{[\s\S]*?transform:translateX\(0\)!important;visibility:visible/);
+  assert.doesNotMatch(css,/\.sahajjo-layout\.history-open \.sahajjo-workspace\{display:none!important\}/);
+  assert.match(css,/\.sahajjo-layout #sahajjo-search\{[\s\S]*?height:36px!important;min-height:36px!important/);
   assert.match(css,/\.sahajjo-layout\.history-open #sahajjo-list\{[\s\S]*?max-height:none!important;overflow:auto!important/);
   assert.match(css,/#sahajjo-panel #sahajjo-panel-body \.sahajjo-popup-history-bar\{\s*display:flex/);
   assert.match(css,/\.sahajjo-chat-menu\[open\] \.sahajjo-chat-menu-pop\{\s*display:flex!important/);
 });
 
-test('mobile history uses a three-dot control at the left of each chat header',async()=>{
+test('mobile history uses a hamburger and close control at the left of each chat header',async()=>{
   for(const compact of [true,false]){
     const {view,host,nodes,toggleId}=setup(mock,compact);
     await view.sahajjo('#target',compact);
     const header=host.innerHTML.match(/<header class="sahajjo-phone-header[^"]*">([^]*?)<\/header>/)[1];
     assert.match(header,new RegExp('^<button id="'+toggleId+'"'));
-    await nodes[toggleId].onclick();assert.equal(nodes[toggleId].getAttribute('aria-label'),'Back to chat');
-    await nodes[toggleId].onclick();assert.equal(nodes[toggleId].getAttribute('aria-label'),'Chat history');
+    await nodes[toggleId].onclick();assert.equal(nodes[toggleId].getAttribute('aria-label'),'Close chat history');
+    await nodes[toggleId].onclick();assert.equal(nodes[toggleId].getAttribute('aria-label'),'Open chat history');
   }
-  assert.match(source,/aria-label="Chat history" title="Chat history">'\+ico\('more'\)/);
+  assert.match(source,/aria-label="Open chat history" title="Open chat history">'\+ico\('menu'\)/);
+  assert.match(source,/historyToggle.innerHTML=ico\(open\?'close':'menu'\)/);
 });

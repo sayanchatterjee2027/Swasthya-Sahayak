@@ -10,8 +10,8 @@ const helpers=html.slice(html.indexOf('function recordNavigationItems('),html.in
 const rec=['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 
 test('mobile-only styles are loaded and cached, and the shortcuts are in the authenticated portal',()=>{
-  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=39">/);
-  assert.match(sw,/'\/app\/mobile\.css\?v=39'/);
+  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=40">/);
+  assert.match(sw,/'\/app\/mobile\.css\?v=40'/);
   assert.match(css,/\.mobile-welcome-heading\{display:none\}/);
   assert.match(html,/<span class="mobile-welcome-heading">Healthcare, made simpler\.<\/span>/);
   assert.match(css,/#auth:not\(\[hidden\]\)::before\s*\{[\s\S]*?grid-area:2\/1\/5\/-1/);
@@ -70,6 +70,7 @@ test('all role shortcuts navigate through menu entry points, and the active stat
     if(role==='admin'){
       api.updateMobileShortcuts(role,'activityLogs');assert.equal(buttons[1].attributes['aria-current'],'page');
       api.updateMobileShortcuts(role,'workerPermissions');assert.equal(buttons[4].attributes['aria-current'],'page');
+      api.updateMobileShortcuts(role,'patientDirectory');assert.equal(buttons[3].attributes['aria-current'],'page');
     }
     api.updateMobileShortcuts(role,'notifications');
     assert.ok(buttons.every(b=>!b.attributes['aria-current']));
@@ -87,16 +88,17 @@ test('My Records opens all existing record sections with role-appropriate manage
     querySelectorAll(){return routes;}
   };
   const api=vm.runInNewContext(helpers+'\n({renderRecordsHome,recordNavigationItems})',{
-    NAVI:Object.fromEntries([...rec,'patients','users'].map(v=>[v,'folder'])),ico:()=>'<svg></svg>',go:v=>navigated.push(v)
+    NAVI:Object.fromEntries([...rec,'patients','users','patientDirectory'].map(v=>[v,'folder'])),ico:()=>'<svg></svg>',go:v=>navigated.push(v)
   });
   const base=['prescriptions','discharge','reports','documents','history','reminders','timeline'];
   for(const [role,expected] of [
     ['patient',[...base,'emergency']],
     ['healthcare_worker',['patients',...base,'medicationProgress']],
-    ['admin',['users',...base,'medicationProgress']]
+    ['admin',['patientDirectory',...base,'medicationProgress']]
   ]){
     api.renderRecordsHome(main,role);
     assert.deepEqual(routes.map(b=>b.dataset.recordRoute),expected);
+    if(role==='admin')assert.doesNotMatch(main.markup,/Users Authentication|data-record-route="users"/);
     for(const button of routes)button.onclick();
     assert.deepEqual(navigated.slice(-expected.length),expected);
   }
@@ -125,13 +127,14 @@ test('mobile chatbot launcher is larger and remains above the footer',()=>{
   assert.match(html,/\.sahajjo-launcher\{width:112px!important;height:112px!important\}/);
 });
 
-test('both mobile Sahayak AI entry points use the full visual viewport with safe exit controls',()=>{
+test('mobile Sahayak AI uses the visual viewport while keeping the portal header visible in the menu route',()=>{
   assert.match(css,/\.sahajjo-phone-header\{display:none\}/);
   assert.match(css,/#sahajjo-widget \.sahajjo-panel\{\s*position:fixed!important;inset:var\(--sahayak-viewport-top,0px\) 0 auto!important/);
-  assert.match(css,/#main\[data-view="sahajjo"\]\{\s*position:fixed!important;inset:var\(--sahayak-viewport-top,0px\) 0 auto!important/);
+  assert.match(css,/>div:has\(>#main\[data-view="sahajjo"\]\)\{\s*position:fixed!important;inset:var\(--sahayak-viewport-top,0px\) 0 auto!important/);
+  assert.match(css,/#app:has\(#main\[data-view="sahajjo"\]\) \.top\{[^}]*visibility:visible/);
   assert.equal((css.match(/height:var\(--sahayak-viewport-height,100dvh\)!important/g)||[]).length,2);
   assert.match(css,/body\.sahajjo-popup-open #sahajjo-launcher\{visibility:hidden\}/);
-  assert.match(css,/\.sahajjo-layout:not\(\.history-open\) \.sahajjo-history\{display:none!important\}/);
+  assert.match(css,/\.sahajjo-layout \.sahajjo-history\{[\s\S]*?transform:translateX\(-105%\)!important;visibility:hidden/);
   assert.match(html,/id="sahajjo-page-back"[^>]*aria-label="Back to portal"/);
   assert.match(html,/el\('sahajjo-page-back'\)\.onclick=\(\)=>historyOpen\?toggleHistory\(false\):navHistory.length\?goBack\(\):go\(/);
   assert.match(html,/await fresh\(!mobileMenu.matches\)/);
@@ -194,6 +197,7 @@ test('root menu navigation resets Back, record sections retain their own parent,
   a.navigateMenu('prescriptions');assert.equal(back.hidden,false);
   a.goBack();assert.equal(ctx.view,'recordsHome');assert.equal(back.hidden,true);
   a.navigateMenu('workerPermissions');a.goBack();assert.equal(ctx.view,'workerRecordsHome');assert.equal(back.hidden,true);
+  a.navigateMenu('patientDirectory');ctx.pid=8;a.go('patient');a.goBack();assert.equal(ctx.view,'patientDirectory');a.goBack();assert.equal(ctx.view,'recordsHome');assert.equal(back.hidden,true);
   a.navigateMenu('users');ctx.pid=8;a.go('patient');a.go('reports');
   a.goBack();assert.equal(ctx.view,'patient');assert.equal(ctx.pid,8);
   a.goBack();assert.equal(ctx.view,'users');assert.equal(back.hidden,true);
@@ -234,4 +238,30 @@ test('prescription selector is persistent and enlarged, with no list-view button
   assert.match(css,/html\[data-theme=dark\] #main \.rx-page>details.add\[open\]>summary/);
   const records=fs.readFileSync('frontend/record-center.js','utf8');
   assert.match(records,/kind==='discharge'\?'':'\+ '\)\+'Add \/ upload/);
+});
+
+test('admin authentication action cards expose request counts and open one full-width panel at a time',()=>{
+  const src=html.slice(html.indexOf('function adminAuthActionCards('),html.indexOf('function adminResetPanel('));
+  const states=['add','registration','reset'].map(key=>({
+    dataset:{authAction:key},attributes:{'aria-controls':'admin-auth-'+key+'-panel'},
+    getAttribute(name){return this.attributes[name]},
+    setAttribute(name,value){this.attributes[name]=value}
+  }));
+  const panels=Object.fromEntries(states.map(b=>['#'+b.getAttribute('aria-controls'),{hidden:true,open:false}]));
+  const mock={querySelectorAll:()=>states,querySelector:selector=>panels[selector]};
+  const f=vm.runInNewContext(src+'\n({adminAuthActionCards,bindAdminAuthActions})',{ico:()=>'<svg></svg>'});
+  const markup=f.adminAuthActionCards({patients:[{},{}],workers:[{}]},[{}]);
+  assert.match(markup,/Add user/);
+  assert.match(markup,/New registration requests[\s\S]*?aria-label="3 pending"/);
+  assert.match(markup,/Pending password reset requests[\s\S]*?aria-label="1 pending"/);
+  f.bindAdminAuthActions(mock,'registration');
+  assert.equal(panels['#admin-auth-registration-panel'].open,true);
+  assert.equal(panels['#admin-auth-add-panel'].hidden,true);
+  states[0].onclick();
+  assert.equal(states[0].getAttribute('aria-expanded'),'true');
+  assert.equal(panels['#admin-auth-add-panel'].open,true);
+  assert.equal(panels['#admin-auth-registration-panel'].hidden,true);
+  states[0].onclick();
+  assert.ok(Object.values(panels).every(p=>p.hidden&&!p.open));
+  assert.match(css,/\.admin-auth-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });

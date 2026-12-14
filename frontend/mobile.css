@@ -1,6 +1,7 @@
 /* Mobile presentation and shared theme/prescription controls. */
 .mobile-welcome-heading{display:none}
 .sahajjo-phone-header{display:none}
+.sahajjo-history-shade{display:none}
 @media(min-width:701px){#sahajjo-panel #sahajjo-panel-body .sahajjo-compact-layout .sahajjo-history{display:none!important}}
 
 @media(max-width:800px), (max-width:950px) and (max-height:500px){
@@ -104,18 +105,25 @@
   }
   #sahajjo-widget .sahajjo-panel #sahajjo-panel-body{border-radius:0!important}
   #sahajjo-panel #sahajjo-panel-body .sahajjo-compose textarea{font-size:16px!important}
-  /* The menu entry also uses the phone viewport, with its own Back/History header. */
-  #app:not([hidden]) #main[data-view="sahajjo"]{
-    position:fixed!important;inset:var(--sahayak-viewport-top,0px) 0 auto!important;z-index:10020;
-    display:flex!important;flex-direction:column!important;width:100%!important;max-width:none!important;
-    height:var(--sahayak-viewport-height,100dvh)!important;min-height:0!important;max-height:none!important;
-    margin:0!important;overflow:hidden!important;background:var(--card);
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;
+  /* Menu chat keeps the normal portal header above the full-height workspace.
+     The header and chat share the visual viewport when the keyboard opens. */
+  #app:not([hidden])>div:has(>#main[data-view="sahajjo"]){
+    position:fixed!important;inset:var(--sahayak-viewport-top,0px) 0 auto!important;z-index:20;
+    display:flex!important;flex-direction:column!important;width:100%!important;
+    height:var(--sahayak-viewport-height,100dvh)!important;min-height:0!important;overflow:hidden!important;
   }
-  #app:has(#main[data-view="sahajjo"]) :is(.top,#app-navigation-back,#mobile-shortcuts){visibility:hidden}
+  #app:has(#main[data-view="sahajjo"]) .top{flex:0 0 auto;visibility:visible}
+  #app:not([hidden]) #main[data-view="sahajjo"]{
+    position:relative!important;inset:auto!important;z-index:auto;
+    display:flex!important;flex-direction:column!important;flex:1 1 0!important;width:100%!important;max-width:none!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;overflow:hidden!important;background:var(--card);
+    padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;
+  }
+  #app:has(#main[data-view="sahajjo"]) :is(#app-navigation-back,#mobile-shortcuts){display:none!important}
   #app #main[data-view="sahajjo"] .sahajjo-layout{
     display:flex!important;flex-direction:column!important;flex:1 1 0!important;
-    gap:0!important;height:100%!important;min-height:0!important;overflow:hidden!important
+    gap:0!important;height:100%!important;min-height:0!important;overflow:hidden!important;position:relative!important;--history-header-height:60px
   }
   #app #main[data-view="sahajjo"] .sahajjo-phone-header{
     display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;
@@ -124,11 +132,9 @@
   #app #main[data-view="sahajjo"] .sahajjo-phone-header button{
     min-height:44px;white-space:nowrap;color:var(--accent);font-weight:700
   }
-  #app #main[data-view="sahajjo"] .sahajjo-layout:not(.history-open) .sahajjo-history{display:none!important}
-  /* Both entry points use a full-height history screen on mobile. The
-     earlier desktop history column / tiny chat strip must not constrain it. */
+  /* Slide chat history from the left, without replacing the conversation. */
   #sahajjo-panel #sahajjo-panel-body .sahajjo-layout{
-    display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;height:100%!important;overflow:hidden!important
+    display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;height:100%!important;overflow:hidden!important;position:relative!important;--history-header-height:56px
   }
   #sahajjo-panel #sahajjo-panel-body .sahajjo-popup-history-bar{
     display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;
@@ -140,22 +146,40 @@
   }
   #app #main[data-view="sahajjo"] .sahajjo-phone-header b{min-width:0;flex:1;text-align:center;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-toggle svg{display:block;flex:none;width:18px;height:18px}
-  #sahajjo-panel #sahajjo-panel-body .history-open #sahajjo-popup-new{display:none!important}
-  #sahajjo-panel #sahajjo-panel-body .sahajjo-layout:not(.history-open) .sahajjo-history{display:none!important}
-  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout.history-open .sahajjo-history{
-    display:flex!important;flex-direction:column!important;flex:1 1 0!important;
-    width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:0!important;
-    padding:12px!important;gap:10px!important;border:0!important;border-radius:0!important;
-    background:var(--card);color:var(--ink);overflow:hidden!important
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-phone-header{
+    position:relative;z-index:3;box-sizing:border-box;flex:0 0 var(--history-header-height)!important;
+    height:var(--history-header-height);min-height:var(--history-header-height)
   }
-  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout.history-open .sahajjo-workspace{display:none!important}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-shade{
+    display:block;position:absolute;inset:var(--history-header-height) 0 0;z-index:1;
+    background:rgba(6,23,32,.42);opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .22s ease,visibility .22s
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout .sahajjo-history{
+    position:absolute!important;inset:var(--history-header-height) auto 0 0!important;z-index:2;
+    display:flex!important;flex-direction:column!important;flex:none!important;box-sizing:border-box;
+    width:min(86%,320px)!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:0!important;
+    padding:12px!important;gap:8px!important;border:0!important;border-right:1px solid var(--line)!important;border-radius:0 14px 14px 0!important;
+    background:var(--card);color:var(--ink);overflow:hidden!important;
+    transform:translateX(-105%)!important;visibility:hidden;pointer-events:none;
+    transition:transform .24s ease,visibility .24s!important;
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout.history-open .sahajjo-history{
+    transform:translateX(0)!important;visibility:visible;pointer-events:auto;box-shadow:6px 0 24px #06172040
+  }
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-history-shade{
+    opacity:1;visibility:visible;pointer-events:auto
+  }
+  @media(prefers-reduced-motion:reduce){
+    :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) :is(.sahajjo-history,.sahajjo-history-shade){transition:none!important}
+  }
   :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-history-head{
     display:flex!important;flex:0 0 auto!important;min-height:44px!important;margin:0!important
   }
   :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open .sahajjo-history-head button{width:100%;min-height:44px}
-  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .history-open #sahajjo-search{
-    display:block!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important;width:100%!important;
-    margin:0!important;font-size:16px
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout #sahajjo-search{
+    display:block!important;box-sizing:border-box;flex:0 0 36px!important;height:36px!important;min-height:36px!important;width:100%!important;
+    margin:0!important;padding:0 10px!important;font-size:16px;transition:border-color .18s,box-shadow .18s,background .18s!important
   }
   :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-layout.history-open #sahajjo-list{
     display:grid!important;grid-template-columns:minmax(0,1fr);align-content:start!important;gap:8px;
@@ -277,7 +301,7 @@ html[data-theme=dark] #main .rx-page>details.add>form .note{background:#142d3e;b
   #main .rx-page>.rx-selected-menu.rx-after-add{grid-template-columns:minmax(0,1fr);padding:12px}
   #main .rx-page>.rx-selected-menu select{min-height:54px;font-size:16px}
   #main .rx-page>.rx-selected-menu button{min-height:44px;justify-self:end}
-  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-toggle{min-width:44px}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-toggle{width:44px;min-width:44px;max-width:44px;height:44px;padding:0!important;border-radius:12px;background:var(--tint);border:1px solid var(--line)}
   :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-toggle svg{width:23px;height:23px}
 }
 @media(max-width:360px){#app .top .user-avatar{display:none}#app .top{gap:6px;padding-inline:8px!important}}
@@ -290,3 +314,77 @@ html[data-theme=dark] #main .rx-page>details.add>form .note{background:#142d3e;b
 #main .rx-page:not(:has(.rx-columns))>.rx-selected-menu{order:3}
 #main .rx-page:not(:has(.rx-columns))>.record-rx-filter{order:4}
 #main .rx-page:not(:has(.rx-columns))>:is(.rx-selection-grid,.rx-empty){order:5}
+
+
+/* Medical-only patient directory, separate from account authentication. */
+#main .patient-directory-search{display:flex;gap:8px;align-items:center;margin:0 0 14px}
+#main .patient-directory-search input{flex:1;min-width:0;margin:0}
+#main .patient-directory-search button{flex:0 0 auto;min-height:44px}
+#main .patient-directory-id{display:block;color:var(--mute);font-weight:500;margin-top:3px}
+#main .patient-directory-pages{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:16px;color:var(--mute)}
+
+/* Contain the chat's sticky toolbar/composer below the history drawer. */
+@media(max-width:700px){
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-workspace{
+    position:relative!important;z-index:0!important;isolation:isolate
+  }
+}
+html[data-theme=dark] :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-input-bar{
+  background:var(--card)!important;border-color:var(--line)!important
+}
+html[data-theme=dark] :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-input-bar textarea{
+  background:transparent!important;color:var(--ink)!important
+}
+
+/* Account actions are compact, expandable cards; the selected panel spans the
+   page so creation fields and request review never become cramped columns. */
+#main .admin-auth-actions{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px
+}
+#main .admin-auth-actions .admin-auth-action{
+  display:flex;align-items:center;gap:10px;min-width:0;min-height:76px;padding:12px;
+  border:1px solid var(--line);border-radius:15px;background:var(--card);color:var(--ink);
+  text-align:left;font-weight:700;font-size:.9rem;white-space:normal;box-shadow:0 2px 10px #183b4410;
+  transition:background .18s,border-color .18s,box-shadow .18s
+}
+#main .admin-auth-action:hover,#main .admin-auth-action[aria-expanded="true"]{
+  border-color:var(--accent);background:var(--tint);box-shadow:0 3px 12px #076b751a
+}
+#main .admin-auth-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#main .admin-auth-action-icon{
+  display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:12px;color:var(--accent);background:var(--tint)
+}
+#main .admin-auth-action-icon svg{width:22px;height:22px}
+#main .admin-auth-action-label{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere}
+#main .admin-auth-action-count{
+  display:grid;place-items:center;min-width:25px;height:25px;padding:0 6px;border-radius:99px;
+  border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:.76rem;font-weight:750
+}
+#main .admin-auth-action-count.has-pending{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+#main .admin-auth-action-chevron{flex:none;font-size:1.2rem;color:var(--accent);transition:transform .2s}
+#main .admin-auth-action[aria-expanded="true"] .admin-auth-action-chevron{transform:rotate(180deg)}
+#main .admin-auth-panel[hidden]{display:none!important}
+#main .admin-auth-panel[open]{margin:0 0 16px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+#main .admin-auth-panel>summary{display:none!important}
+html[data-theme=dark] #main .admin-auth-actions .admin-auth-action{box-shadow:0 3px 12px #08192445}
+html[data-theme=dark] #main .admin-auth-actions .admin-auth-action[aria-expanded="true"]{background:var(--tint)!important;border-color:var(--accent)!important}
+@media(max-width:900px){
+  #main .admin-auth-actions{grid-template-columns:minmax(0,1fr);gap:8px}
+  #main .admin-auth-actions .admin-auth-action{min-height:56px;padding:8px 12px}
+  #main .admin-auth-action-icon{flex-basis:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){#main .admin-auth-action,#main .admin-auth-action-chevron{transition:none!important}}
+
+#main .user-auth-heading{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px;margin:0 0 16px
+}
+#main .user-auth-heading h2{flex:1;min-width:0;overflow-wrap:anywhere;margin:0!important;line-height:1.25;font-size:clamp(1.2rem,2.1vw,1.65rem)}
+#main .user-auth-heading button{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  gap:7px;white-space:nowrap;min-height:44px;padding:9px 14px;border-radius:12px;font-size:.88rem
+}
+#main .user-auth-heading button svg{display:block;flex:none;width:18px;height:18px}
+@media(max-width:700px){
+  #main .user-auth-heading{gap:8px;margin-bottom:12px}
+  #main .user-auth-heading button{padding:8px 10px;font-size:.8rem}
+}
