@@ -283,3 +283,10 @@ html[data-theme=dark] #main .rx-page>details.add>form .note{background:#142d3e;b
 @media(max-width:360px){#app .top .user-avatar{display:none}#app .top{gap:6px;padding-inline:8px!important}}
 
 @media(max-width:800px){#auth .atop .theme-label{display:none}}
+
+/* Keep the prescription heading and upload form before the browsing controls. */
+#main .rx-page:not(:has(.rx-columns))>.rx-heading-row{order:1}
+#main .rx-page:not(:has(.rx-columns))>details.add{order:2}
+#main .rx-page:not(:has(.rx-columns))>.rx-selected-menu{order:3}
+#main .rx-page:not(:has(.rx-columns))>.record-rx-filter{order:4}
+#main .rx-page:not(:has(.rx-columns))>:is(.rx-selection-grid,.rx-empty){order:5}

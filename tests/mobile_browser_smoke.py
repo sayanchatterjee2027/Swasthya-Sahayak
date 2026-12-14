@@ -1,0 +1,225 @@
+"""Optional Playwright mobile smoke test with a local, disposable SQLite server.
+
+Setup: pip install -r requirements.txt playwright
+       python -m playwright install chromium
+Run:   python tests/mobile_browser_smoke.py
+An existing Chromium executable can be supplied with --browser-executable.
+No production credentials, external AI calls or patient records are used.
+"""
+import argparse
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+import httpx
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_smoke(base, executable, screenshots):
+    api = httpx.Client(base_url=base + "/api/v1", trust_env=False)
+    def post(path,headers=None,**kwargs):
+        r=api.post(path,headers=headers,**kwargs)
+        assert r.status_code<300,(path,r.status_code,r.text)
+        return r.json()
+    def auth(phone,password):
+        return {'Authorization':'Bearer '+post('/auth/login',data={'username':phone,'password':password})['access_token']}
+    admin=auth('9000000000','AdminPass123')
+    # seed dedicated synthetic patients and workers in disposable local database
+    worker_phone='9100000001'
+    patient_phone='9200000001'
+    worker=post('/admin/accounts',admin,json={'full_name':'Test Doctor','phone':worker_phone,'password':'Passw0rd!','role':'healthcare_worker','worker_type':'doctor','facility_name':'Test Clinic','permissions':['view_own_records','edit_own_profile','view_assigned_patients','manage_appointments','use_ai_assistance']})
+    patient=post('/admin/accounts',admin,json={'full_name':'Test Patient','phone':patient_phone,'password':'Passw0rd!','role':'patient','worker_id':worker['id'],'preferred_language':'en','permissions':['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance']})
+    ph=auth(patient_phone,'Passw0rd!')
+    for i in range(2):post('/prescriptions',ph,json={'doctor_name':'Test Clinician','diagnosis':'Synthetic record '+str(i+1),'items':[{'medicine_name':'Test medicine','dosage':'Recorded dose'}]})
+    chat=post('/chat/conversations',ph,json={'language':'en'})
+    r=api.patch('/chat/conversations/'+str(chat['id']),headers=ph,json={'title':'Test conversation'})
+    assert r.status_code==200,r.text
+    print('Fixture accounts, prescriptions and chat created locally',flush=True)
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=executable,headless=True,args=['--disable-dev-shm-usage','--disable-gpu'])
+        def login(phone,pwd,width=390):
+            ctx=browser.new_context(viewport={'width':width,'height':844},device_scale_factor=1,is_mobile=True,has_touch=True)
+            page=ctx.new_page()
+            errors=[]
+            page.on('pageerror',lambda exc:errors.append(str(exc)))
+            page.goto(base+'/app/')
+            expect(page.locator('#af input[name=username]')).to_be_visible()
+            expect(page.locator('.mobile-welcome-heading')).to_be_visible()
+            page.locator('#af input[name=username]').fill(phone)
+            page.locator('#af input[name=password]').fill(pwd)
+            page.locator('#af button.pri').click()
+            expect(page.locator('#app')).to_be_visible(timeout=15000)
+            expect(page.locator('#mobile-shortcuts button').first).to_be_visible()
+            return ctx,page,errors
+        def clickroute(page,route):
+            page.locator('#mobile-shortcuts [data-quick="'+route+'"]').click()
+            expect(page.locator('#main')).to_have_attribute('data-view',route)
+        def back(page,route):
+            expect(page.locator('#app-back')).to_be_visible()
+            page.locator('#app-back').click()
+            expect(page.locator('#main')).to_have_attribute('data-view',route)
+        def footer(page,count):
+            buttons=page.locator('#mobile-shortcuts button')
+            expect(buttons).to_have_count(count)
+            for width in [320,360,390,430,700]:
+                page.set_viewport_size({'width':width,'height':844})
+                boxes=buttons.evaluate_all('els=>els.map(el=>({box:el.getBoundingClientRect().toJSON(),icon:el.querySelector("svg").getBoundingClientRect().toJSON(),label:[...el.querySelectorAll(".quick-label")].find(x=>getComputedStyle(x).display!=="none").getBoundingClientRect().toJSON()}))')
+                assert len({round(x['box']['y']) for x in boxes})==1,(width,boxes)
+                assert all(x['box']['x']>=-1 and x['box']['right']<=width+1 and x['icon']['width']>=20 and x['label']['height']>0 for x in boxes),(width,boxes)
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),('horizontal overflow',width)
+                expect(page.locator('#app .top .theme')).to_be_visible()
+                assert page.locator('#app .top .theme').bounding_box()['x']+page.locator('#app .top .theme').bounding_box()['width']<=width+1,('theme clipped',width)
+            page.set_viewport_size({'width':390,'height':844})
+        def check_no_errors(errors):
+            assert not errors,errors
+        ctx,p,e=login('9000000000','AdminPass123')
+        footer(p,6)
+        assert p.locator('#mobile-shortcuts button').evaluate_all('els=>els.map(e=>e.dataset.quick)')==['stats','users','appointments','recordsHome','workerRecordsHome','profile']
+        clickroute(p,'users')
+        expect(p.locator('#app-back')).to_be_hidden()
+        p.get_by_role('button',name='Activity logs').click()
+        back(p,'users');expect(p.locator('#app-back')).to_be_hidden()
+        clickroute(p,'workerRecordsHome')
+        p.get_by_role('button',name='Worker directory').click()
+        back(p,'workerRecordsHome');expect(p.locator('#app-back')).to_be_hidden()
+        clickroute(p,'profile')
+        expect(p.locator('#main')).to_contain_text('System Admin')
+        expect(p.locator('#app-back')).to_be_hidden()
+        if screenshots:
+            p.wait_for_timeout(350);p.screenshot(path=str(screenshots/'admin.png'))
+        check_no_errors(e)
+        ctx.close()
+        print('PASS admin: 6 footer tabs in one row, account profile, logs and worker records navigation',flush=True)
+        ctx,p,e=login(patient_phone,'Passw0rd!')
+        footer(p,5)
+        clickroute(p,'appointments')
+        expect(p.locator('#app-back')).to_be_hidden()
+        clickroute(p,'recordsHome')
+        p.get_by_role('button',name='Prescriptions',exact=False).click()
+        expect(p.locator('#rx-switcher')).to_be_visible()
+        assert p.locator('#rx-switcher').bounding_box()['width']>=300
+        assert p.locator('.rx-heading-row').bounding_box()['y']<p.locator('#rx-search').bounding_box()['y']
+        expect(p.get_by_role('button',name='List view')).to_have_count(0)
+        p.locator('#rx-switcher').select_option(label=p.locator('#rx-switcher option').filter(has_text='Synthetic record 2').inner_text())
+        expect(p.locator('#rx-source')).to_be_visible()
+        p.locator('#rx-switcher').select_option(label=p.locator('#rx-switcher option').filter(has_text='Synthetic record 1').inner_text())
+        expect(p.locator('#rx-source-text')).to_contain_text('Synthetic record 1')
+        p.locator('#rx-switcher').select_option('')
+        expect(p.locator('#rx-search')).to_be_visible()
+        p.locator('#app .top .theme').click()
+        expect(p.locator('html')).to_have_attribute('data-theme','dark')
+        p.get_by_text('Add / upload prescription',exact=True).click()
+        expect(p.locator('#rx-ocr')).to_be_visible()
+        summary_bg=p.locator('.rx-page details.add summary').evaluate('el=>getComputedStyle(el).backgroundImage')
+        assert '255, 255, 255' not in summary_bg,summary_bg
+        if screenshots:
+            p.wait_for_timeout(350);p.screenshot(path=str(screenshots/'rx-dark.png'),full_page=True)
+        back(p,'recordsHome');expect(p.locator('#app-back')).to_be_hidden()
+        p.get_by_role('button',name='Discharge summaries').click()
+        expect(p.locator('details.record-add summary')).to_have_text('Add / upload discharge summary')
+        back(p,'recordsHome')
+        clickroute(p,'dashboard')
+        # real touch gestures via Chrome DevTools Protocol
+        cdp=ctx.new_cdp_session(p)
+        def swipe(x1,y1,x2,y2):
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x1,'y':y1}]})
+            for i in range(1,6):cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x1+(x2-x1)*i/5,'y':y1+(y2-y1)*i/5}]})
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        swipe(5,180,6,320)
+        expect(p.locator('#mobile-menu')).to_have_attribute('aria-expanded','false')
+        swipe(5,180,135,184)
+        expect(p.locator('#mobile-menu')).to_have_attribute('aria-expanded','true')
+        p.locator('#nav [data-v=sahajjo]').click()
+        expect(p.locator('#main')).to_have_attribute('data-view','sahajjo')
+        history=p.locator('#sahajjo-history-toggle')
+        expect(history).to_be_visible()
+        assert history.bounding_box()['x']<40
+        history.click()
+        expect(p.locator('#sahajjo-page-history')).to_be_visible()
+        expect(p.locator('#sahajjo-page-history')).to_contain_text('Test conversation')
+        if screenshots:p.screenshot(path=str(screenshots/'chat-history.png'))
+        p.locator('#sahajjo-page-history [data-open]').first.click()
+        expect(p.locator('#sahajjo-page-history')).to_be_hidden()
+        p.locator('#sahajjo-page-back').click()
+        expect(p.locator('#main')).to_have_attribute('data-view','dashboard')
+        p.locator('#sahajjo-launcher').click()
+        expect(p.locator('#sahajjo-popup-history-toggle')).to_be_visible()
+        p.locator('#sahajjo-popup-history-toggle').click()
+        expect(p.locator('#sahajjo-popup-history')).to_contain_text('Test conversation')
+        p.locator('#sahajjo-panel-close').click()
+        expect(p.locator('#sahajjo-panel')).to_be_hidden()
+        check_no_errors(e)
+        ctx.close()
+        print('PASS patient: Back, prescription switching, dark mode, discharge, swipe, menu and bubble chat history',flush=True)
+        ctx,p,e=login(worker_phone,'Passw0rd!')
+        footer(p,5);clickroute(p,'profile')
+        expect(p.locator('#main')).to_contain_text('Test Doctor')
+        expect(p.locator('#app-back')).to_be_hidden()
+        check_no_errors(e);ctx.close();browser.close()
+        print('PASS healthcare worker: 5 tabs, profile and root Back behavior',flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser-executable")
+    parser.add_argument("--screenshots", type=Path, help="Optional output directory for synthetic-data screenshots")
+    args = parser.parse_args()
+    if args.screenshots:
+        args.screenshots.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="swasthya-browser-") as tmp:
+        temp = Path(tmp)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        env = {**os.environ,
+               "DATABASE_URL": "sqlite:///" + str(temp / "browser.db"),
+               "UPLOAD_DIR": str(temp / "uploads"),
+               "SECRET_KEY": "local-browser-test-key-not-for-production",
+               "FIRST_ADMIN_PHONE": "9000000000",
+               "FIRST_ADMIN_PASSWORD": "AdminPass123",
+               "FIRST_ADMIN_EMAIL": "admin@example.com",
+               "FIRST_ADMIN_NAME": "System Admin",
+               "AI_PROVIDER": "demo",
+               "OPENAI_API_KEY": "",
+               "INDIC_SPEAK_URL": "",
+               "TWILIO_ACCOUNT_SID": "",
+               "TWILIO_AUTH_TOKEN": "",
+               "TWILIO_FROM_NUMBER": "",
+               "VAPID_PUBLIC_KEY": "",
+               "VAPID_PRIVATE_KEY": ""}
+        base = f"http://127.0.0.1:{port}"
+        with (temp / "server.log").open("w+") as log:
+            server = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
+                                       "--host", "127.0.0.1", "--port", str(port)],
+                                      cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
+            try:
+                for _ in range(100):
+                    if server.poll() is not None:
+                        log.seek(0)
+                        raise RuntimeError("Test server exited: " + log.read())
+                    try:
+                        if httpx.get(base + "/app/", trust_env=False, timeout=1).status_code == 200:
+                            break
+                    except httpx.RequestError:
+                        pass
+                    time.sleep(.2)
+                else:
+                    raise RuntimeError("Test server did not become ready")
+                run_smoke(base, args.browser_executable, args.screenshots)
+            finally:
+                server.terminate()
+                try:
+                    server.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait()
+
+
+if __name__ == "__main__":
+    main()

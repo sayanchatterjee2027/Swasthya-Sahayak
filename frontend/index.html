@@ -3398,7 +3398,7 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 #auth[hidden],#app[hidden]{display:none!important}
 body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
-<link rel="stylesheet" href="/app/mobile.css?v=38">
+<link rel="stylesheet" href="/app/mobile.css?v=39">
 <link rel="stylesheet" href="/app/appointment-directory.css">
 </head>
 <body>
@@ -3588,17 +3588,25 @@ function canSwipeDrawer() {
 }
 document.addEventListener('touchstart',e=>{
   drawerSwipe=null;
-  if(!canSwipeDrawer()||e.touches.length!==1||e.target.closest('input,textarea,select,button,a,[contenteditable],iframe'))return;
+  if(!canSwipeDrawer()||e.touches.length!==1||e.target.closest('input,textarea,select,[contenteditable],iframe'))return;
   const t=e.touches[0];if(t.clientX<=24)drawerSwipe={x:t.clientX,y:t.clientY,id:t.identifier};
 },{passive:true});
 document.addEventListener('touchmove',e=>{
   if(!drawerSwipe)return;
-  if(e.touches.length!==1||Math.abs(e.touches[0].clientY-drawerSwipe.y)>=75)drawerSwipe=null;
-},{passive:true});
+  if(e.touches.length!==1){drawerSwipe=null;return;}
+  const t=e.touches[0],dx=t.clientX-drawerSwipe.x,dy=Math.abs(t.clientY-drawerSwipe.y);
+  // Leave scrolling alone, including pull-to-refresh. Claim only a rightward
+  // edge drag so a card or button at the edge cannot cancel the gesture.
+  if(dy>=75||(dy>18&&dy>Math.abs(dx))||dx<-18){drawerSwipe=null;return;}
+  if(dx>=12&&dx>dy*1.6&&e.cancelable)e.preventDefault();
+},{passive:false});
 document.addEventListener('touchend',e=>{
   const start=drawerSwipe;drawerSwipe=null;
-  if(start&&canSwipeDrawer()&&isDrawerSwipe(start,[...e.changedTouches].find(t=>t.identifier===start.id)))setDrawer(true);
-},{passive:true});
+  if(start&&canSwipeDrawer()&&isDrawerSwipe(start,[...e.changedTouches].find(t=>t.identifier===start.id))){
+    if(e.cancelable)e.preventDefault();
+    setDrawer(true);
+  }
+},{passive:false});
 document.addEventListener('touchcancel',()=>{drawerSwipe=null;},{passive:true});
 
 /* Reliable sidebar drag-resize behavior */

@@ -10,8 +10,8 @@ const helpers=html.slice(html.indexOf('function recordNavigationItems('),html.in
 const rec=['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 
 test('mobile-only styles are loaded and cached, and the shortcuts are in the authenticated portal',()=>{
-  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=38">/);
-  assert.match(sw,/'\/app\/mobile\.css\?v=38'/);
+  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=39">/);
+  assert.match(sw,/'\/app\/mobile\.css\?v=39'/);
   assert.match(css,/\.mobile-welcome-heading\{display:none\}/);
   assert.match(html,/<span class="mobile-welcome-heading">Healthcare, made simpler\.<\/span>/);
   assert.match(css,/#auth:not\(\[hidden\]\)::before\s*\{[\s\S]*?grid-area:2\/1\/5\/-1/);
