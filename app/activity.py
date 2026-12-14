@@ -16,7 +16,7 @@ PAGE_LABELS = {
     "dashboard": "Patient dashboard", "workerOverview": "Worker dashboard",
     "stats": "Admin dashboard", "notifications": "Notifications",
     "appointments": "Appointments", "labs": "Labs & test centres",
-    "recordsHome": "Records overview", "timeline": "Health timeline",
+    "recordsHome": "Records overview", "workerRecordsHome": "Healthcare Worker Records", "timeline": "Health timeline",
     "prescriptions": "Prescriptions", "discharge": "Discharge summaries",
     "reports": "Reports", "documents": "Documents", "history": "History",
     "reminders": "Reminders", "emergency": "Emergency information",

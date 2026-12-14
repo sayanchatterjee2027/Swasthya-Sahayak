@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v37';
+const CACHE_NAME = 'swasthya-app-shell-v38';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
@@ -21,7 +21,7 @@ const APP_SHELL = [
   '/app/admin-dashboard.css',
   '/app/activity-logs.js',
   '/app/activity-logs.css',
-  '/app/mobile.css?v=37',
+  '/app/mobile.css?v=38',
   '/app/appointment-directory.js',
   '/app/appointment-directory.css'
 ];

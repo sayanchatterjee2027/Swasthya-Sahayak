@@ -104,3 +104,15 @@ test('both mobile history panels fill the viewport area and keep the list scroll
   assert.match(css,/#sahajjo-panel #sahajjo-panel-body \.sahajjo-popup-history-bar\{\s*display:flex/);
   assert.match(css,/\.sahajjo-chat-menu\[open\] \.sahajjo-chat-menu-pop\{\s*display:flex!important/);
 });
+
+test('mobile history uses a three-dot control at the left of each chat header',async()=>{
+  for(const compact of [true,false]){
+    const {view,host,nodes,toggleId}=setup(mock,compact);
+    await view.sahajjo('#target',compact);
+    const header=host.innerHTML.match(/<header class="sahajjo-phone-header[^"]*">([^]*?)<\/header>/)[1];
+    assert.match(header,new RegExp('^<button id="'+toggleId+'"'));
+    await nodes[toggleId].onclick();assert.equal(nodes[toggleId].getAttribute('aria-label'),'Back to chat');
+    await nodes[toggleId].onclick();assert.equal(nodes[toggleId].getAttribute('aria-label'),'Chat history');
+  }
+  assert.match(source,/aria-label="Chat history" title="Chat history">'\+ico\('more'\)/);
+});

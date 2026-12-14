@@ -652,7 +652,6 @@ table{display:block;overflow-x:auto}
 .rx-selection-open{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;box-shadow:none}
 .rx-selection-open:hover{background:transparent}
 .rx-selection-card .del{align-self:flex-end;margin-top:2px;padding:5px 11px;font-size:.85rem;line-height:1.25}
-#rx-back{background:#fff;border:1px solid #dce8ec;color:#176f69;border-radius:9px;padding:8px 13px;font-weight:650}
 
 
 /* One unified language dropdown for all supported languages */
@@ -750,7 +749,7 @@ table{display:block;overflow-x:auto}
 [data-theme=dark] .rx-med-card p{color:#c0d0d1}
 [data-theme=dark] .rx-med-card .rx-warning{color:#fda4af}
 [data-theme=dark] .rx-schedule span{background:#173a48;color:#a8dff0}
-[data-theme=dark] .rx-read-btn button,[data-theme=dark] #rx-back{background:#193337;color:var(--ink);border-color:var(--line)}
+[data-theme=dark] .rx-read-btn button{background:#193337;color:var(--ink);border-color:var(--line)}
 [data-theme=dark] .rx-empty{background:#142a2e;border-color:#355156;color:var(--mute)}
 [data-theme=dark] .rx-selection-card em{color:#5eead4}
 [data-theme=dark] .rx-selection-card:hover{border-color:#397e76}
@@ -1607,7 +1606,6 @@ details[open]>summary{color:var(--accent)}
 .rx-page>.rx-heading-row .rx-selected-menu{display:flex;align-items:center;gap:9px;max-width:min(760px,70%);margin:0}
 .rx-page>.rx-heading-row .rx-selected-menu label{font-size:.78rem;color:var(--mute)}
 .rx-page>.rx-heading-row .rx-selected-menu select{width:min(390px,36vw);min-width:180px;padding:8px 32px 8px 10px;font-size:.82rem}
-.rx-page>.rx-heading-row #rx-back{padding:8px 11px;font-size:.82rem;white-space:nowrap}
 .rx-page>details.add{margin:0;box-shadow:none;border-radius:13px}
 .rx-page>details.add>summary{min-height:44px;padding:9px 13px;font-size:.88rem;gap:8px}
 .rx-page>details.add>summary:before{width:25px;height:25px;margin:0;font-size:1rem}
@@ -3288,15 +3286,15 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 <style>
 #mobile-settings{display:none}
 @media(max-width:700px){
- #app .top{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;padding:10px 14px!important}
+ #app .top{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:10px 12px!important}
  #app .top #who,#app .top .user-greeting{min-width:0;max-width:100%}
  #app .top #who :is(b,small){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
- #app .top .r{width:44px!important;flex-wrap:nowrap!important}
+ #app .top .r{width:auto!important;flex-wrap:nowrap!important;gap:6px}
  #app .top #mobile-menu,#app .top .r #portal-notifications-bell{height:44px!important;width:44px!important}
  #app #portal-sidebar{display:flex!important;flex-direction:column!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
  #app #portal-sidebar #nav{flex:1 1 auto;min-height:0!important}
  #app #portal-sidebar #nav button{min-height:44px!important}
- #app #mobile-settings{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;flex:none;padding:10px 4px;border-top:1px solid var(--line)}
+ #app #mobile-settings{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:none;padding:10px 4px;border-top:1px solid var(--line)}
  #app #mobile-settings :is(select,button){height:44px;min-width:0;width:100%;margin:0;padding:6px 9px;font-size:14px;border-radius:10px}
  #app #mobile-settings .top-language{min-width:0;width:100%}
  #app #mobile-settings .pwa-tools{grid-column:1/-1;width:100%;justify-content:center}
@@ -3352,7 +3350,7 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
  #auth .panel .reset-actions,#auth .panel .account-create-prompt{flex-wrap:wrap}
  #auth:has(#reset-panel:not([hidden])) :is(#af,#sw,#ph,#ps){display:none}
 }
-/* Critical mobile navigation: exactly five equally sized tabs in one row,
+/* Critical mobile navigation: five patient/worker tabs or six admin tabs in one row,
    even when an older mobile.css is still in the PWA cache. */
 #app #mobile-shortcuts{display:none}
 @media(max-width:700px){
@@ -3364,6 +3362,9 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
    padding:4px max(3px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));
    background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #102d3614;
  }
+ #app:not([hidden]) #mobile-shortcuts[data-role="admin"]:not(:empty){grid-template-columns:repeat(6,minmax(0,1fr))}
+ #app #mobile-shortcuts[data-role="admin"] .quick-label-full:has(+ .quick-label-short){display:none}
+ #app #mobile-shortcuts[data-role="admin"] .quick-label-short{display:block}
  #app #mobile-shortcuts > button{
    grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
    flex-wrap:nowrap;box-sizing:border-box;width:100%;min-width:0;max-width:100%;
@@ -3397,7 +3398,7 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 #auth[hidden],#app[hidden]{display:none!important}
 body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
-<link rel="stylesheet" href="/app/mobile.css?v=37">
+<link rel="stylesheet" href="/app/mobile.css?v=38">
 <link rel="stylesheet" href="/app/appointment-directory.css">
 </head>
 <body>
@@ -3501,10 +3502,17 @@ async function api(p, o = {}) {
 }
 
 /* ---------- theme ---------- */
+const themeSwitchMarkup='<span class="theme-track" aria-hidden="true"><svg class="theme-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="theme-moon" viewBox="0 0 24 24"><path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/></svg><span class="theme-knob"></span></span><span class="theme-label"></span>';
 function theme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('theme', t); } catch (e) {}
-  document.querySelectorAll('.theme').forEach(b => b.textContent = t === 'dark' ? 'Light mode' : 'Dark mode');
+  document.querySelectorAll('.theme').forEach(b => {
+    if(!b.querySelector('.theme-track'))b.innerHTML=themeSwitchMarkup;
+    const dark=t==='dark',label=dark?'Light mode':'Dark mode';
+    b.querySelector('.theme-label').textContent=label;
+    b.setAttribute('aria-label',label);b.title=label;
+    b.setAttribute('aria-pressed',String(dark));
+  });
 }
 document.querySelectorAll('.theme').forEach(b => b.onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 let savedTheme = 'light';
@@ -3554,7 +3562,7 @@ const headerTools = document.querySelector('#app .top .r');
 const mobileSettings = $('#mobile-settings');
 const preferences = ['.top-language','.theme','.pwa-tools'].map(selector=>headerTools.querySelector(selector));
 function arrangeTools(){
-  if (mobileMenu.matches) mobileSettings.append(...preferences);
+  if (mobileMenu.matches) {mobileSettings.append(preferences[0],preferences[2]);headerTools.append(preferences[1]);}
   else headerTools.append(preferences[2],preferences[0],preferences[1]);
 }
 arrangeTools();
@@ -3566,6 +3574,32 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#app').classList.contains('drawer-open')) setDrawer(false);
 });
 $('#dots').onclick = () => mobileMenu.matches ? setDrawer(false) : setMini(!$('#app').classList.contains('mini'));
+
+// Only a deliberate horizontal gesture starting at the left edge opens the menu.
+function isDrawerSwipe(start,end) {
+  if(!start||!end||start.x>24)return false;
+  const dx=end.clientX-start.x,dy=Math.abs(end.clientY-start.y);
+  return dx>=64&&dx>dy*1.6&&dy<75;
+}
+let drawerSwipe=null;
+function canSwipeDrawer() {
+  return mobileMenu.matches&&!$('#app').hidden&&!$('#app').classList.contains('drawer-open')&&
+    view!=='sahajjo'&&!document.body.classList.contains('sahajjo-popup-open')&&$('#viewer').hidden;
+}
+document.addEventListener('touchstart',e=>{
+  drawerSwipe=null;
+  if(!canSwipeDrawer()||e.touches.length!==1||e.target.closest('input,textarea,select,button,a,[contenteditable],iframe'))return;
+  const t=e.touches[0];if(t.clientX<=24)drawerSwipe={x:t.clientX,y:t.clientY,id:t.identifier};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!drawerSwipe)return;
+  if(e.touches.length!==1||Math.abs(e.touches[0].clientY-drawerSwipe.y)>=75)drawerSwipe=null;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  const start=drawerSwipe;drawerSwipe=null;
+  if(start&&canSwipeDrawer()&&isDrawerSwipe(start,[...e.changedTouches].find(t=>t.identifier===start.id)))setDrawer(true);
+},{passive:true});
+document.addEventListener('touchcancel',()=>{drawerSwipe=null;},{passive:true});
 
 /* Reliable sidebar drag-resize behavior */
 (() => {
@@ -3676,6 +3710,7 @@ const IC = {
   heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/><path d="M7 12h3l1.5-3 2.5 6 1.5-3H17"/>',
   book: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  more: '<circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
 const NAVI = { notifications: 'bell', labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
@@ -3685,12 +3720,18 @@ function recordNavigationItems(role) {
   if(role!=='patient')items.push(['medicationProgress','Medication & progress']);
   return items;
 }
+function workerNavigationItems() {
+  return [['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']];
+}
 function mobileShortcutLinks(role) {
+  if(role==='admin')return [['stats','Admin Dashboard','home','Home'],['users','Users Authentication','shield','Users'],['appointments','Appointment requests','cal','Requests'],['recordsHome','Patient Records','folder','Patients'],['workerRecordsHome','Healthcare Worker Records','users','Workers'],['profile','My Profile','user','Profile']];
   const home=role==='patient'?'dashboard':role==='healthcare_worker'?'workerOverview':'stats';
   return [[home,'Home','home'],['appointments','Appointments','cal'],['recordsHome',role==='patient'?'My Records':'Patient Records','folder',role==='patient'?'':'Records'],['voice','Voice Assistance','mic','Voice'],['profile','My Profile','user']];
 }
 function mobileShortcutCurrent(role,v) {
-  if(REC.includes(v)||v==='patient'||(role==='healthcare_worker'&&v==='patients')||(role==='admin'&&v==='users'))return 'recordsHome';
+  if(role==='admin'&&workerNavigationItems().some(([route])=>route===v))return 'workerRecordsHome';
+  if(role==='admin'&&v==='activityLogs')return 'users';
+  if(REC.includes(v)||v==='patient'||(role==='healthcare_worker'&&v==='patients'))return 'recordsHome';
   return v;
 }
 function renderRecordsHome(main,role) {
@@ -3700,14 +3741,19 @@ function renderRecordsHome(main,role) {
   main.innerHTML='<section class="records-home"><h2>'+(role==='patient'?'My Records':'Patient Records')+'</h2><div class="records-home-grid">'+items.map(([v,label])=>'<button type="button" data-record-route="'+v+'"><span class="records-home-icon">'+ico(NAVI[v])+'</span><span>'+label+'</span><span aria-hidden="true" class="records-home-arrow">›</span></button>').join('')+'</div></section>';
   main.querySelectorAll('button[data-record-route]').forEach(button=>button.onclick=()=>go(button.dataset.recordRoute));
 }
+function renderWorkerRecordsHome(main) {
+  main.innerHTML='<section class="records-home"><h2>Healthcare Worker Records</h2><div class="records-home-grid">'+workerNavigationItems().map(([v,label])=>'<button type="button" data-record-route="'+v+'"><span class="records-home-icon">'+ico(NAVI[v])+'</span><span>'+label+'</span><span aria-hidden="true" class="records-home-arrow">›</span></button>').join('')+'</div></section>';
+  main.querySelectorAll('button[data-record-route]').forEach(button=>button.onclick=()=>go(button.dataset.recordRoute));
+}
 function renderAdminOwnProfile(main,account,languages) {
   const language=languages.find(l=>l.code===account.preferred_language)?.name||account.preferred_language||'Not set';
   main.innerHTML='<section class="profile-v2"><h2>My profile</h2><section class="profile-v2-identity"><div class="profile-v2-avatar" aria-hidden="true">'+esc((account.full_name||'A').trim().charAt(0).toUpperCase())+'</div><div class="profile-v2-person"><h3>'+esc(account.full_name||'')+'</h3><p>'+esc(account.phone||'Phone not added')+'</p><span>'+esc(account.email||'Email not added')+'</span></div><span class="profile-v2-role">Admin</span></section><div class="profile-v2-section"><h3>Account information</h3><div class="profile-v2-fields"><div class="profile-v2-field"><div class="profile-v2-field-head"><span>Account ID</span></div><div class="profile-v2-value">'+esc(account.id)+'</div></div><div class="profile-v2-field"><div class="profile-v2-field-head"><span>Preferred language</span></div><div class="profile-v2-value">'+esc(language)+'</div></div></div></div></section>';
 }
 function renderMobileShortcuts(role) {
   const bar=$('#mobile-shortcuts');
+  bar.setAttribute('data-role',role);
   bar.innerHTML=mobileShortcutLinks(role).map(([v,label,icon,short])=>'<button type="button" data-quick="'+v+'" aria-label="'+label+'" title="'+label+'"><span class="quick-icon" aria-hidden="true">'+ico(icon)+'</span><span class="quick-label quick-label-full" aria-hidden="true">'+label+'</span>'+(short?'<span class="quick-label quick-label-short" aria-hidden="true">'+short+'</span>':'')+'</button>').join('');
-  bar.querySelectorAll('button[data-quick]').forEach(button=>button.onclick=()=>go(button.dataset.quick));
+  bar.querySelectorAll('button[data-quick]').forEach(button=>button.onclick=()=>navigateMenu(button.dataset.quick));
 }
 function updateMobileShortcuts(role,v) {
   const active=mobileShortcutCurrent(role,v);
@@ -3904,11 +3950,11 @@ async function boot() {
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const records = recordNavigationItems(me.role);
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
-  const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:[['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']]};
+  const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:workerNavigationItems()};
   const voice = ['voice','Voice assistant'];
   const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['notifications','Notifications'], ['appointments','Appointments'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['notifications','Notifications'], ['patients','My patients'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : [['stats','Admin Dashboard'], ['notifications','Notifications'], ['users','Users Authentication'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+    : [['stats','Admin Dashboard'], ['notifications','Notifications'], ['users','Users Authentication'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
   const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
@@ -3944,7 +3990,7 @@ async function boot() {
     : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-${n.group}" title="${n.label}"><span class="nav-group-leading">${ico(n.group==='worker-records'?'users':'folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-${n.group}" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
   renderMobileShortcuts(me.role);
   requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
-  document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
+  document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => navigateMenu(b.dataset.v));
   document.querySelectorAll('#nav .nav-group-toggle').forEach(toggle=>{
     const submenu=document.getElementById(toggle.getAttribute('aria-controls'));
     toggle.onclick=()=>{
@@ -3960,7 +4006,7 @@ async function boot() {
   navHistory = []; navCurrent = null;
   workerPermissionsEditRequested = false;
   pid = me.role === 'patient' ? me.id : null;
-  window.PortalNotifications.start({api,go,enabled:['patient','healthcare_worker','admin'].includes(me.role)});
+  window.PortalNotifications.start({api,go:navigateMenu,enabled:['patient','healthcare_worker','admin'].includes(me.role)});
   await loadPats(); go(N.find(n=>Array.isArray(n))?.[0] || N[0][0]);
 }
 async function loadPats() {
@@ -3990,6 +4036,20 @@ $('#lang').onchange = async e => {
 };
 
 $('#pick select').onchange = e => { pid = +e.target.value || null; rememberNavigationSelection(); render(); };
+function sectionParent(v,role) {
+  if(REC.includes(v))return 'recordsHome';
+  if(role==='admin'&&workerNavigationItems().some(([route])=>route===v))return 'workerRecordsHome';
+  if(v==='patient')return role==='admin'?'users':'patients';
+  if(v==='activityLogs')return 'users';
+  return null;
+}
+function navigateMenu(v) {
+  // The full-screen chat is an overlay-like page with an explicit return to its origin.
+  if(v==='sahajjo')return go(v);
+  const parent=sectionParent(v,me.role);
+  navHistory=parent?[{view:parent,pid,workerRecordId}]:[];
+  go(v,true);
+}
 function goBack() {
   if(!navHistory.length)return;
   const previous=navHistory.pop();
@@ -3998,6 +4058,8 @@ function goBack() {
 }
 $('#app-back').onclick=goBack;
 function go(v, goingBack=false) {
+  // Dashboard shortcuts are entry points into menu sections, not detail history.
+  if(!goingBack&&navCurrent&&navCurrent.view!==v&&v!=='sahajjo'&&['dashboard','workerOverview','stats'].includes(navCurrent.view))return navigateMenu(v);
   if(mobileMenu.matches) setDrawer(false);
   const next={view:v,pid,workerRecordId};
   if(!goingBack&&navCurrent&&(navCurrent.view!==next.view||navCurrent.pid!==next.pid||navCurrent.workerRecordId!==next.workerRecordId)){
@@ -4022,7 +4084,8 @@ function go(v, goingBack=false) {
     syncMobileSahayakOverlay();
   }
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'activityLogs' ? 'users' : v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
-  const activeMenu = document.querySelector('#nav button.on');
+  document.querySelectorAll('#nav .nav-group-toggle').forEach(b=>b.classList.toggle('on',(v==='recordsHome'&&b.getAttribute('aria-controls')==='nav-records')||(v==='workerRecordsHome'&&b.getAttribute('aria-controls')==='nav-worker-records')));
+  const activeMenu = document.querySelector('#nav button[data-v].on');
   const activeSubmenu = activeMenu?.closest('.nav-submenu');
   if(activeSubmenu){activeSubmenu.hidden=false;activeSubmenu.previousElementSibling.setAttribute('aria-expanded','true');}
   const staff = me.role !== 'patient' && REC.includes(v);
@@ -4560,6 +4623,7 @@ const V = {
   }}),
 
   recordsHome() { renderRecordsHome($('#main'),me.role); },
+  workerRecordsHome() { if(me.role==='admin')renderWorkerRecordsHome($('#main')); },
   async labs() { await LabFinder.render($('#main'), api, esc); },
   async appointments() { await renderAppointments(); },
   async sahajjo(target='#main',compact=false) {
@@ -4569,10 +4633,10 @@ const V = {
     const host=$(target);
     const historyId=compact?'sahajjo-popup-history':'sahajjo-page-history';
     const toggleId=compact?'sahajjo-popup-history-toggle':'sahajjo-history-toggle';
-    const historyButton='<button id="'+toggleId+'" class="sahajjo-history-toggle" type="button" aria-controls="'+historyId+'" aria-expanded="false">'+ico('clock')+'<span>Chat history</span></button>';
+    const historyButton='<button id="'+toggleId+'" class="sahajjo-history-toggle" type="button" aria-controls="'+historyId+'" aria-expanded="false" aria-label="Chat history" title="Chat history">'+ico('more')+'</button>';
     const mobileHeader=compact
       ?'<header class="sahajjo-phone-header sahajjo-popup-history-bar">'+historyButton+'<button id="sahajjo-popup-new" type="button">＋ New chat</button></header>'
-      :'<header class="sahajjo-phone-header"><button id="sahajjo-page-back" type="button" aria-label="Back to portal">← Back</button><b>Sahayak AI</b>'+historyButton+'</header>';
+      :'<header class="sahajjo-phone-header">'+historyButton+'<b>Sahayak AI</b><button id="sahajjo-page-back" type="button" aria-label="Back to portal">← Back</button></header>';
     host.innerHTML=`<div class="sahajjo-layout ${compact?'sahajjo-compact-layout':''}">${mobileHeader}<aside id="${historyId}" class="sahajjo-history" aria-label="Saved conversations" ${compact?'hidden':''}><div class="sahajjo-history-head"><button class="pri" id="sahajjo-new">＋ New chat</button></div><input class="sahajjo-search" id="sahajjo-search" placeholder="Search conversations" aria-label="Search conversations" maxlength="120"><div class="sahajjo-list" id="sahajjo-list" role="region" aria-label="Saved chat list">Loading…</div></aside><section class="sahajjo-workspace"><div class="sahajjo-top"><h3 id="sahajjo-title">New conversation</h3><select id="sahajjo-language" aria-label="Choose conversation language">${options}</select></div><div class="sahajjo-messages" id="sahajjo-messages"></div><div class="sahajjo-compose"><div class="sahajjo-input-bar"><textarea id="sahajjo-input" maxlength="2000" placeholder="Message Sahayak AI…" aria-label="Message Sahayak AI"></textarea><button class="sahajjo-input-action" id="sahajjo-mic" type="button" aria-label="Start voice input" title="Voice input"><svg class="sahajjo-mic-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.8" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.5 21.2h7"></path></svg></button><button class="sahajjo-input-action send" id="sahajjo-send" type="button" aria-label="Send message" title="Send">➤</button></div></div><div class="sahajjo-disclaimer">For urgent symptoms such as trouble breathing, chest pain, unconsciousness or severe bleeding, seek emergency medical care immediately.</div></section></div>`;
     const layout=host.querySelector('.sahajjo-layout');
     const el=id=>layout.querySelector('#'+id),box=el('sahajjo-messages');
@@ -4584,7 +4648,9 @@ const V = {
       layout.classList.toggle('history-open',open);
       if(compact)historyPanel.hidden=!open;
       historyToggle.setAttribute('aria-expanded',String(open));
-      historyToggle.innerHTML=ico('clock')+'<span>'+(open?'Back to chat':'Chat history')+'</span>';
+      historyToggle.innerHTML=ico('more')+(open?'<span>Back to chat</span>':'');
+      historyToggle.setAttribute('aria-label',open?'Back to chat':'Chat history');
+      historyToggle.title=open?'Back to chat':'Chat history';
     };
     historyToggle.onclick=()=>{
       toggleHistory(!historyOpen);
@@ -4647,13 +4713,12 @@ const V = {
     const main = () => {
       $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar rx-heading-row record-heading"><div><h2>Prescriptions</h2><p class="note">Scan prescriptions, review text and understand instructions in your language.</p></div><span class="record-count">'+rows.length+' saved</span></div>'
         + '<details class="add"><summary>Add / upload prescription</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label class="rx-upload-drop" for="rx-prescription-file"><input id="rx-prescription-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><span class="rx-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M17 48h31a11 11 0 0 0 1-22A18 18 0 0 0 15 22a13 13 0 0 0 2 26Z" fill="currentColor"/><path d="M32 43V23m0 0-9 9m9-9 9 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rx-upload-copy"><strong>Upload prescription</strong><small>Drag a file here or <em>browse files</em></small><small class="rx-upload-types">PDF, JPG, PNG or WebP · Optional</small><small class="rx-upload-filename" id="rx-upload-filename">No file selected</small></span></label><label>Purpose of upload '+(me.role !== 'patient' ? '<i class="req">*</i>' : '(optional)')+'<input name="description" placeholder="Why is this prescription being added?" '+(me.role !== 'patient' ? 'required' : '')+'></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button type="submit" class="pri">Save prescription</button></form></details>'
-        + (selected?'<div class="rx-selected-menu rx-after-add"><label for="rx-switcher">All prescriptions</label><select id="rx-switcher" aria-label="Switch prescription">'+rows.map(x=>'<option value="'+x.id+'" '+(x.id===selected.id?'selected':'')+'>'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||'Date not recorded')+' · '+(x.doctor_name||'Doctor not recorded'))+'</option>').join('')+'</select><button type="button" id="rx-back">← List view</button><button type="button" class="del" id="rx-delete-selected">Delete prescription</button></div>': '')
+        + (rows.length?'<div class="rx-selected-menu rx-after-add"><label for="rx-switcher">All prescriptions</label><select id="rx-switcher" aria-label="All prescriptions"><option value="">Choose a prescription</option>'+rows.map(x=>'<option value="'+x.id+'" '+(x.id===selected?.id?'selected':'')+'>'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||'Date not recorded')+' · '+(x.doctor_name||'Doctor not recorded'))+'</option>').join('')+'</select>'+(selected?'<button type="button" class="del" id="rx-delete-selected">Delete prescription</button>':'')+'</div>': '')
         + (selected ? '<div class="rx-toolbar rx-language-row">'+makeLangs()+'</div><div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Loading original prescription…</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" class="listen-control" type="button" title="Read the complete prescription explanation aloud"><svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg><span>Listen</span></button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div>' : (rows.length ? '<label class="record-rx-filter">Search prescriptions<input id="rx-search" type="search" placeholder="Doctor, diagnosis or date"></label><div class="rx-selection-grid">'+rows.map(x=>'<article class="rx-selection-card"><button type="button" class="rx-selection-open" data-rxselect="'+x.id+'"><strong>'+esc(x.diagnosis||'Prescription')+'</strong><span>'+esc(x.prescribed_date||'Date not recorded')+'</span><small>'+esc(x.doctor_name?'Dr. '+x.doctor_name:'Doctor not recorded')+' · '+(x.items||[]).length+' medicines</small><em>View prescription →</em></button><button type="button" class="del" data-rxdelete="'+x.id+'">Delete</button></article>').join('')+'</div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>'))+'</div>';
       $('#rx-search')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.rx-selection-card').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));});
-      $('#rx-back')?.addEventListener('click',()=>{selected=null;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}main();});
       $('#rx-delete-selected')?.addEventListener('click',()=>deletePrescription(selected.id));
       document.querySelectorAll('[data-rxdelete]').forEach(button=>button.addEventListener('click',()=>deletePrescription(+button.dataset.rxdelete)));
-      $('#rx-switcher')?.addEventListener('change',e=>{selected=rows.find(x=>x.id===+e.target.value)||null;main();loadSelected();});
+      $('#rx-switcher')?.addEventListener('change',e=>{if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}selected=rows.find(x=>x.id===+e.target.value)||null;main();loadSelected();});
       document.querySelectorAll('[data-rxselect]').forEach(b=>b.addEventListener('click',()=>{selected=rows.find(x=>x.id===+b.dataset.rxselect)||null;main();loadSelected();}));
       $('#rx-language-select')?.addEventListener('change',e=>{language=e.target.value;loadExplanation();});
       $('#rx-speak')?.addEventListener('click',()=>{if(activeSpeech||activeAudio||('speechSynthesis'in window&&window.speechSynthesis.speaking)){stopVoiceOutput();return;}const text=$('#rx-translated')?.innerText||'';if(text)speakReminder(text);});
@@ -4676,19 +4741,22 @@ const V = {
     };
     const loadSelected=async()=>{
       if(!selected)return;
+      const requestId=selected.id;
       if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
       const source=$('#rx-source');source.innerHTML='<div class="rx-source-placeholder">Loading original file…</div>';
       $('#rx-source-text').innerHTML='<p class="note">Doctor: '+esc(selected.doctor_name||'Not recorded')+' · Date: '+esc(selected.prescribed_date||'Not recorded')+' · Diagnosis: '+esc(selected.diagnosis||'Not recorded')+'</p><ul>'+selected.items.map(i=>'<li>'+esc(i.medicine_name)+' '+esc(i.dosage||'')+' · '+esc(i.frequency||'')+' '+(i.duration_days?'· '+i.duration_days+' days':'')+' '+esc(i.timing||'')+'</li>').join('')+'</ul>';
       if(selected.document_id){const btn=document.createElement('button');btn.type='button';btn.textContent='Read original text (OCR)';const docId=selected.document_id;btn.onclick=()=>RecordCenter.readSaved(docId,api,esc,showHtml,toast,()=>btn.isConnected&&view==='prescriptions');$('#rx-source-text').append(btn);}
-      if(selected.document_id){try{const response=await fetch(API+'/documents/'+selected.document_id+'/download',{headers:{Authorization:'Bearer '+tok}});if(!response.ok)throw new Error('File not available');objectUrl=URL.createObjectURL(await response.blob());const meta=await api('/documents/'+selected.document_id);source.innerHTML=meta.content_type.startsWith('image/')?'<img src="'+objectUrl+'" alt="Original prescription">':'<iframe src="'+objectUrl+'" title="Original prescription"></iframe>';}catch(e){source.innerHTML='<div class="rx-source-placeholder">The original file could not be displayed. You can still read the saved prescription details on the right.</div>';}}else{source.innerHTML='<div class="rx-source-placeholder"><strong>No original file attached</strong>This prescription was entered manually. Its saved medicine details are shown below.</div>';}
-      await loadExplanation();
+      if(selected.document_id){try{const response=await fetch(API+'/documents/'+selected.document_id+'/download',{headers:{Authorization:'Bearer '+tok}});if(!response.ok)throw new Error('File not available');const blob=await response.blob();if(!source.isConnected||selected?.id!==requestId)return;const meta=await api('/documents/'+selected.document_id);if(!source.isConnected||selected?.id!==requestId)return;objectUrl=URL.createObjectURL(blob);source.innerHTML=meta.content_type.startsWith('image/')?'<img src="'+objectUrl+'" alt="Original prescription">':'<iframe src="'+objectUrl+'" title="Original prescription"></iframe>';}catch(e){source.innerHTML='<div class="rx-source-placeholder">The original file could not be displayed. You can still read the saved prescription details on the right.</div>';}}else{source.innerHTML='<div class="rx-source-placeholder"><strong>No original file attached</strong>This prescription was entered manually. Its saved medicine details are shown below.</div>';}
+      if(source.isConnected&&selected?.id===requestId)await loadExplanation();
     };
     const loadExplanation=async()=>{
       if(!selected)return;
+      const target=$('#rx-translated'),requestId=selected.id,requestLanguage=language;
       $('#rx-result-heading').textContent=langLabel(language);
       $('#rx-translated').innerHTML='<div class="rx-empty">AI is reading the complete prescription and preparing a simple explanation…</div>';
       try{
         const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});
+        if(!target.isConnected||selected?.id!==requestId||language!==requestLanguage)return;
         currentExplanation=data;
         const sectionLabels=data.section_labels||{};
         const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').replace(/^\s*\\d+\s*\\\\?[.)]\s*/, '').trim()).filter(Boolean):[];
@@ -4714,7 +4782,7 @@ const V = {
           allSections+(data.follow_up?'<section class="rx-simple-section"><h4>'+esc(label('follow_up_heading','Follow-up'))+'</h4><p>'+esc(data.follow_up)+'</p></section>':'')+
           (data.notice?'<p class="rx-footnote">'+esc(data.notice)+'</p>':'')+
           '<p class="rx-simple-disclaimer">'+esc(data.disclaimer||'This is a simple explanation of the prescription, not a replacement for the original. Confirm unclear writing or instructions with your doctor or pharmacist.')+'</p></article>';
-      }catch(e){$('#rx-translated').innerHTML='<div class="rx-empty">Could not prepare the complete simple explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
+      }catch(e){if(!target.isConnected||selected?.id!==requestId||language!==requestLanguage)return;target.innerHTML='<div class="rx-empty">Could not prepare the complete simple explanation: '+esc(e.message)+'. You can still view the original prescription.</div>';}
     };
     main();
   },
@@ -5132,7 +5200,7 @@ const V = {
     if(!staffView) $('#dose-go-reminders').onclick=()=>go('reminders');
     if(!staffView) $('#dose-empty-add')?.addEventListener('click',()=>go('reminders'));
     $('#dose-refresh').onclick=()=>staffView?openPatientMedicationDashboard(patientId,patientName):go('dashboard');
-    if(staffView) $('#dose-back-record').onclick=()=>go('patient');
+    if(staffView) $('#dose-back-record').onclick=()=>navHistory.at(-1)?.view==='patient'?goBack():navigateMenu('patient');
     $('#dose-export').onclick=()=>{
       const header=['Scheduled date','Medicine','Dosage','Status','Marked at','Note'];
       const csv=[header,...logs.map(x=>[x.scheduled_for,x.medicine_name,x.dosage||'',x.status,x.created_at||'',x.note||''])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
@@ -5234,12 +5302,10 @@ const V = {
     if (p.date_of_birth) { const b = new Date(p.date_of_birth), n = new Date(); age = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) age--; }
     const T = (l, v, c = '') => `<div class="tile ${c}"><b>${l}</b><span>${v || v === 0 ? esc(v) : '<i>Not provided</i>'}</span></div>`;
     const N = (l, n, v) => `<button class="tile" onclick="go('${v}')"><b>${l}</b><span class="num">${n}</span></button>`;
-    const back = me.role === 'admin' ? ['users', 'Back to users'] : ['patients', 'Back to my patients'];
     const pair = (a, b) => [a, b].filter(Boolean).join(', ');
     const careTeamDocs = dc.filter(doc => ['admin','healthcare_worker'].includes(String(doc.uploaded_by_role || '').toLowerCase()));
     const recordActivity = careTeamDocs.length ? careTeamDocs.slice(0, 6).map(doc => `<article class="record-activity-row"><div class="record-activity-icon">▤</div><div class="record-activity-copy"><b>${esc(doc.original_filename)}</b><small>Added by ${esc(doc.uploaded_by_name || 'Care team')}${doc.uploaded_by_role ? ' · '+esc(doc.uploaded_by_role.replace('_',' ')) : ''} · ${esc(new Date(doc.created_at).toLocaleString())}</small><p><strong>Purpose:</strong> ${esc(doc.description || 'Purpose not recorded')}</p><span class="record-activity-type">${esc(doc.document_type.replace(/_/g,' '))}</span></div><button type="button" onclick="viewDoc(${doc.id})">View</button></article>`).join('') : '';
-    $('#main').innerHTML = `<button onclick="go('${back[0]}')">&larr; ${back[1]}</button>
-<div class="pi" style="margin-top:16px"><div class="pi-main">
+    $('#main').innerHTML = `<div class="pi"><div class="pi-main">
 <div class="avatar">${esc((u.full_name.trim()[0] || '?').toUpperCase())}</div>
 <h2>Personal Information</h2><p class="sub">Details of ${esc(u.full_name)}, patient ID ${u.id}.</p>
 <div class="tiles">${T('Full Name', u.full_name)}${T('Mobile Number', u.phone)}${T('Email Address', u.email)}${T('Preferred Language', lang ? lang.name + (lang.native ? ' (' + lang.native + ')' : '') : u.preferred_language)}
@@ -5304,7 +5370,7 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
   async workerPermissions() { await renderWorkerRecords('workerPermissions'); },
   async activityLogs() {
     if(me?.role!=='admin')throw new Error('You do not have permission to view activity logs.');
-    await ActivityLogs.render({main:$('#main'),api,go,isCurrent:()=>view==='activityLogs'&&me?.role==='admin'});
+    await ActivityLogs.render({main:$('#main'),api,go:v=>v==='users'&&navHistory.at(-1)?.view==='users'?goBack():navigateMenu(v),isCurrent:()=>view==='activityLogs'&&me?.role==='admin'});
   },
   async users() {
     const [us, resets, registrations] = await Promise.all([api('/admin/users?limit=200'), api('/admin/password-reset-requests'),api('/admin/registration-requests').catch(e=>({patients:[],workers:[],error:e.message}))]);

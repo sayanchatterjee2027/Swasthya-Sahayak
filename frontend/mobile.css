@@ -1,4 +1,4 @@
-/* Mobile-only presentation. Desktop layouts and features remain unchanged. */
+/* Mobile presentation and shared theme/prescription controls. */
 .mobile-welcome-heading{display:none}
 .sahajjo-phone-header{display:none}
 @media(min-width:701px){#sahajjo-panel #sahajjo-panel-body .sahajjo-compact-layout .sahajjo-history{display:none!important}}
@@ -202,3 +202,84 @@
 #main .records-home-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:11px;background:var(--tint);color:var(--accent)}
 #main .records-home-arrow{margin-left:auto;color:var(--accent);font-size:1.3rem}
 #main .records-home-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Shared theme switch and prescriptions use the same portal palette. */
+#auth .atop .theme,#app .top .r .theme{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:6px 10px;border-radius:14px;white-space:nowrap;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);
+}
+.theme-track{
+  position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;
+  width:66px;height:30px;flex:none;padding:3px;box-sizing:border-box;
+  border-radius:99px;background:#e2edf0;isolation:isolate;transition:background .28s ease;
+}
+.theme-track svg{
+  justify-self:center;width:17px;height:17px;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;z-index:1;
+  transition:color .25s,transform .3s;
+}
+.theme-sun{color:#b76a05}.theme-moon{color:#567183}
+.theme-knob{
+  position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px #132f4a30;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .28s;
+}
+html[data-theme=dark] .theme-track{background:#243e52}
+html[data-theme=dark] .theme-knob{transform:translateX(36px);background:#41617a}
+html[data-theme=dark] .theme-sun{color:#9eb7c9}
+html[data-theme=dark] .theme-moon{color:#f4e2a6}
+.theme[aria-pressed=true] .theme-moon{transform:rotate(-12deg)}
+.theme[aria-pressed=false] .theme-sun{transform:rotate(20deg)}
+@media(prefers-reduced-motion:reduce){.theme-track,.theme-track svg,.theme-knob{transition:none!important}}
+
+#main .rx-page>.rx-selected-menu.rx-after-add{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;
+  width:100%;max-width:none;padding:16px;gap:8px 12px;
+  border:1px solid var(--line);border-radius:15px;background:var(--card);
+  box-sizing:border-box;margin:0;
+}
+#main .rx-page>.rx-selected-menu label{grid-column:1/-1;font-size:.95rem;font-weight:750;color:var(--ink)}
+#main .rx-page>.rx-selected-menu select{
+  width:100%;min-width:0;max-width:none;min-height:54px;padding:12px 34px 12px 14px;
+  border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-size:1rem;
+}
+#main .rx-page>.rx-selected-menu:not(:has(button)) select{grid-column:1/-1}
+#main .rx-page>.rx-selected-menu button{min-height:54px}
+#main .rx-page .rx-selection-card{min-height:128px}
+#main .rx-page .rx-selection-open{padding:16px;min-height:110px}
+html[data-theme=dark] #main .rx-page>details.add{
+  border-color:#3d606f;background:var(--card);box-shadow:0 5px 20px #071b2855
+}
+html[data-theme=dark] #main .rx-page>details.add>summary,
+html[data-theme=dark] #main .rx-page>details.add[open]>summary{
+  background:linear-gradient(115deg,#264c60,var(--card));color:#d1edff!important;border-color:var(--line)
+}
+html[data-theme=dark] #main .rx-page>details.add>summary:before{background:#31566b;color:#a5edff}
+html[data-theme=dark] #main .rx-page>details.add>form>label{color:#d2e2ee}
+html[data-theme=dark] #main .rx-page>details.add>form :is(input:not([type=file]),select,textarea){
+  background:#102737;border-color:#456478;color:#f0f8ff;color-scheme:dark
+}
+html[data-theme=dark] #main .rx-page>details.add>form>label.rx-upload-drop{background:linear-gradient(120deg,#163544,#213d4d);border-color:#688aa2}
+html[data-theme=dark] #main .rx-page>details.add>form>label.rx-upload-drop:hover{background:#244b5a;border-color:#81d8ef}
+html[data-theme=dark] #main .rx-page .rx-upload-copy .rx-upload-filename{color:#a5f0e2}
+html[data-theme=dark] #main .rx-page>details.add>form button#rx-ocr{background:#203f58;border-color:#557995;color:#bfe7ff}
+html[data-theme=dark] #main .rx-page>details.add>form button#rx-ocr:hover{background:#2c506a}
+html[data-theme=dark] #main .rx-page>details.add>form .note{background:#142d3e;border-color:#46647a;color:#c1d9e8}
+@media(max-width:700px){
+  #app .top .r{justify-content:flex-end}
+  #app .top .r .theme{padding:4px;min-width:64px;min-height:44px;flex:none}
+  #app .top .r .theme-label{display:none}
+  #app .top .r .theme-track{width:56px}
+  html[data-theme=dark] #app .top .r .theme-knob{transform:translateX(26px)}
+  #app .top .user-avatar{width:32px;height:32px;flex:0 0 32px}
+  #app .top .user-greeting b{font-size:.82rem}
+  #app .top .user-greeting small{font-size:.68rem}
+  #main .rx-page>.rx-selected-menu.rx-after-add{grid-template-columns:minmax(0,1fr);padding:12px}
+  #main .rx-page>.rx-selected-menu select{min-height:54px;font-size:16px}
+  #main .rx-page>.rx-selected-menu button{min-height:44px;justify-self:end}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-toggle{min-width:44px}
+  :is(#app #main[data-view="sahajjo"],#sahajjo-panel #sahajjo-panel-body) .sahajjo-history-toggle svg{width:23px;height:23px}
+}
+@media(max-width:360px){#app .top .user-avatar{display:none}#app .top{gap:6px;padding-inline:8px!important}}
+
+@media(max-width:800px){#auth .atop .theme-label{display:none}}
