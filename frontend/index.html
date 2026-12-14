@@ -2200,7 +2200,7 @@ html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button
 #app:not(.mini) .app-sidebar #nav .nav-submenu[hidden]{display:none!important}
 #app:not(.mini) .sidebar-actions{flex:none}
 @media(max-width:800px){
- #app{display:grid!important;grid-template-columns:var(--sidebar-width,240px) minmax(0,1fr)!important}
+ #app:not([hidden]){display:grid!important;grid-template-columns:var(--sidebar-width,240px) minmax(0,1fr)!important}
  #app .app-sidebar{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important;padding:12px 8px!important}
  #app .app-sidebar .brand{display:grid!important;grid-template-columns:32px 34px minmax(0,1fr)!important;flex-direction:row!important;padding:2px 4px 16px!important}
  #app .app-sidebar .brand b{display:block!important;white-space:normal!important}
@@ -3312,8 +3312,8 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
  #app #main :is(.notification-actions,.record-actions,.dose-history-actions,.filters) button{min-height:44px}
  #app #main :is(input,textarea,select){font-size:16px}
  #sahajjo-widget #sahajjo-launcher,#sahajjo-widget #sahajjo-launcher img{width:56px!important;height:56px!important;min-width:0!important}
- body:has(#app.drawer-open){overflow:hidden}
- body:has(#app.drawer-open) #sahajjo-widget{visibility:hidden}
+ body:has(#app:not([hidden]).drawer-open){overflow:hidden}
+ body:has(#app:not([hidden]).drawer-open) #sahajjo-widget{visibility:hidden}
 }
 @media(max-width:700px) and (max-height:540px){
  #app #portal-sidebar{overflow-y:auto!important}
@@ -3339,6 +3339,10 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
  #auth .panel .reset-actions,#auth .panel .account-create-prompt{flex-wrap:wrap}
  #auth:has(#reset-panel:not([hidden])) :is(#af,#sw,#ph,#ps){display:none}
 }
+/* Authentication and portal are mutually exclusive at every breakpoint.
+   Preserve hidden even when earlier responsive rules use !important. */
+#auth[hidden],#app[hidden]{display:none!important}
+body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
 </head>
 <body>
@@ -3755,7 +3759,18 @@ async function approveReset(id) {
   catch(x){toast(x.message,1);}
 }
 
-function out() { window.PortalNotifications?.stop(); tok = null; me = null; sessionStorage.removeItem('t'); $('#app').hidden = true; $('#auth').hidden = false; authForm('login'); }
+function out() {
+  window.PortalNotifications?.stop();
+  tok = null; me = null; sessionStorage.removeItem('t');
+  resetMenu();
+  $('#app').hidden = true;
+  $('#sahajjo-widget').hidden = true;
+  $('#sahajjo-panel').hidden = true;
+  $('#sahajjo-panel').classList.remove('is-open','is-closing');
+  document.body.classList.remove('sahajjo-popup-open','voice-assistant-active','system-admin-session');
+  $('#auth').hidden = false;
+  authForm('login');
+}
 $('#out').onclick = out;
 
 /* ---------- shell ---------- */
@@ -3779,7 +3794,8 @@ async function boot() {
   const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
   document.body.classList.toggle('system-admin-session',isSystemAdmin);
   widget.hidden=isSystemAdmin;
-  if(isSystemAdmin){widget.style.setProperty('display','none','important');widget.setAttribute('aria-hidden','true');panel.hidden=true;}
+  if(isSystemAdmin){widget.setAttribute('aria-hidden','true');panel.hidden=true;}
+  else widget.removeAttribute('aria-hidden');
   let sahajjoInitialized=false;
   const hideSahayak=()=>{document.body.classList.remove('sahajjo-popup-open');panel.classList.remove('is-open');panel.classList.add('is-closing');setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);};
   const openSahayak=async()=>{document.body.classList.add('sahajjo-popup-open');panel.hidden=false;panel.classList.remove('is-closing');requestAnimationFrame(()=>panel.classList.add('is-open'));launcher.setAttribute('aria-label','Sahayak AI is open');if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}};
