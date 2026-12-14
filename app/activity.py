@@ -141,9 +141,13 @@ async def activity_middleware(request, call_next):
     else:
         route = getattr(request.scope.get("route"), "path", "")
         prefix = settings.API_PREFIX
-        if not route.startswith(prefix + "/"):
+        # Recent FastAPI versions retain the router-relative route template,
+        # while older versions expose the full path including API_PREFIX.
+        # The actual path is checked only for the API boundary, never stored.
+        if not request.url.path.startswith(prefix + "/") or not route.startswith("/"):
             return response
-        route = route[len(prefix):]
+        if route.startswith(prefix + "/"):
+            route = route[len(prefix):]
         if route == "/auth/login" and method == "POST":
             event = "login_success" if code == 200 else "login_failed"
             action = "Sign in" if code == 200 else "Unsuccessful sign in"
