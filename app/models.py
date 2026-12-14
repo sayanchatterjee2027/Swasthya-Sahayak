@@ -103,10 +103,76 @@ class Appointment(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     patient: Mapped[User] = relationship()
+    slot_booking: Mapped[Optional["AppointmentSlotBooking"]] = relationship(
+        back_populates="appointment", uselist=False, cascade="all, delete-orphan"
+    )
+
+    @property
+    def doctor_id(self) -> Optional[int]:
+        return self.slot_booking.slot.doctor_id if self.slot_booking else None
+
+    @property
+    def slot_id(self) -> Optional[int]:
+        return self.slot_booking.slot_id if self.slot_booking else None
 
     @property
     def patient_name(self) -> str:
         return self.patient.full_name
+
+
+class AppointmentDoctor(Base):
+    """Appointment provider, either staff-entered or linked to a verified worker."""
+
+    __tablename__ = "appointment_doctors"
+    __table_args__ = (UniqueConstraint("name", "facility_name", name="uq_appointment_doctor_facility"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(150))
+    specialty: Mapped[str] = mapped_column(String(100))
+    qualification: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    facility_name: Mapped[str] = mapped_column(String(200))
+    address: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    registration_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+    worker_link: Mapped[Optional["AppointmentDoctorWorker"]] = relationship(
+        back_populates="doctor", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class AppointmentDoctorWorker(Base):
+    """Stable identity for a doctor from Healthcare Worker Records.
+
+    Keep the link row after worker deletion so the provider cannot become an
+    unrelated, externally entered (and bookable) doctor.
+    """
+
+    __tablename__ = "appointment_doctor_workers"
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("appointment_doctors.id", ondelete="CASCADE"), primary_key=True)
+    worker_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), unique=True, nullable=True)
+    doctor: Mapped[AppointmentDoctor] = relationship(back_populates="worker_link")
+    worker: Mapped[Optional[User]] = relationship()
+
+
+class AppointmentSlot(Base):
+    __tablename__ = "appointment_slots"
+    __table_args__ = (UniqueConstraint("doctor_id", "starts_at", name="uq_doctor_slot_start"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("appointment_doctors.id", ondelete="CASCADE"), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    doctor: Mapped[AppointmentDoctor] = relationship()
+
+
+class AppointmentSlotBooking(Base):
+    """One reservation per published slot; separate table preserves old appointments."""
+
+    __tablename__ = "appointment_slot_bookings"
+    appointment_id: Mapped[int] = mapped_column(ForeignKey("appointments.id", ondelete="CASCADE"), primary_key=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey("appointment_slots.id", ondelete="RESTRICT"), unique=True)
+    appointment: Mapped[Appointment] = relationship(back_populates="slot_booking")
+    slot: Mapped[AppointmentSlot] = relationship()
 
 
 class Document(Base):

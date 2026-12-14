@@ -50,7 +50,7 @@ Public lookups first use the authenticated same-origin API (/facilities/public-m
 
 #### Optional OpenAI online facility search
 
-Choose **Search online (AI)** to look up public healthcare facility listings through OpenAI web search. It uses the existing server-side `OPENAI_API_KEY`, configured `OPENAI_BASE_URL`, and optional `OPENAI_SEARCH_MODEL` (defaults to `gpt-5.4-mini`). Search is explicit, not automatic, because model and web-search usage may incur charges. Results must have a supporting web source; each result links to its source and opens a standard Google Maps search URL for the facility name and address without a Google API key. Online search radius is a preference, not a verified distance filter. No patient records or account identifiers are sent to OpenAI.
+Choose **Search centres online** to look up public healthcare facility listings through OpenAI web search. It uses the existing server-side `OPENAI_API_KEY`, configured `OPENAI_BASE_URL`, and optional `OPENAI_SEARCH_MODEL` (defaults to `gpt-5.4-mini`). Search is explicit, not automatic, because model and web-search usage may incur charges. Results must have a supporting web source; each result links to its source and opens a standard Google Maps search URL for the facility name and address without a Google API key. Online search radius is a preference, not a verified distance filter. No patient records or account identifiers are sent to OpenAI.
 
 ### Docker (API + PostgreSQL)
 ```bash
@@ -204,3 +204,14 @@ The first implementation slice is available on the `development` branch. See `do
 
 ## Next: Milestone 4
 Complete the patient and healthcare-worker mobile experiences, administrative analytics and monitoring, full system testing, project documentation, Docker/cloud deployment validation, and final demonstration.
+
+
+### Doctor directory and appointment booking
+
+- In the admin portal, open **Appointment requests → Doctor directory & appointment timing**. Add a doctor with their actual name, specialty, qualification, clinic, address and registration details where available.
+- Select **Manage timing**, enter a start and end date/time, and choose minutes per visit to publish individual slots. Only publish times confirmed by the doctor or clinic. Authorized healthcare workers with Manage appointments permission may manage their own doctor entries; administrators can manage all entries.
+- Patients select a listed doctor, choose an available published time and send a booking request. A pending request reserves the slot; care-team confirmation is still required. Cancelling or declining releases the time; rescheduling reserves another published slot with the same doctor.
+- Existing free-text appointments remain visible and can be cancelled or managed by staff. They must be rebooked through the directory to change timing. No example doctors or unverified appointment times are seeded.
+- The new tables are created by the application startup's `Base.metadata.create_all`. For managed PostgreSQL deployments where the app user cannot create tables, apply `migrations/20261214_add_doctor_directory.sql` with an appropriately authorized database user before deploying. No existing appointment rows are replaced.
+
+Verified, active Healthcare Worker Records with the worker type **Doctor** are automatically included in the appointment provider directory on access. The worker account supplies the doctor's name, clinic, registration number, languages and district/state; private contact details are not included. Add appointment-specific specialty, qualifications, clinic address and confirmed time slots using the directory. Deactivated/unverified doctors and workers who change their type cease to accept bookings; existing appointments are preserved. Changing a verified worker's type or medical registration number requires re-verification. The additive link table is created by application startup; manual PostgreSQL migration: `migrations/20261214_link_worker_doctors.sql` (apply after the doctor directory migration).

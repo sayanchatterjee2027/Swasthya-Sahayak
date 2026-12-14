@@ -21,7 +21,8 @@ test('sign-out closes drawer and hides portal and AI widget before showing login
   for(const id of ['#auth','#app','#sahajjo-widget','#sahajjo-panel']){
     nodes[id]={hidden:id==='#auth',classList:{remove(...values){this.removed=values;}}};
   }
-  let reset=false,stopped=false,tokenRemoved=false,screen;
+  let reset=false,stopped=false,tokenRemoved=false,shortcutsCleared=false,screen;
+  nodes['#mobile-shortcuts']={replaceChildren(){shortcutsCleared=true;}};
   const body={classList:{remove(...values){this.removed=values;}}};
   const source=html.match(/function out\(\) \{[\s\S]*?\n\}/)[0];
   const result=vm.runInNewContext('let tok="token",me={id:1};'+source+'\nout(); ({tok,me})',{
@@ -34,7 +35,7 @@ test('sign-out closes drawer and hides portal and AI widget before showing login
   });
   assert.equal(result.tok,null);
   assert.equal(result.me,null);
-  assert.ok(reset&&stopped&&tokenRemoved);
+  assert.ok(reset&&stopped&&tokenRemoved&&shortcutsCleared);
   assert.equal(screen,'login');
   assert.equal(nodes['#sahajjo-widget'].hidden,true);
   assert.equal(nodes['#sahajjo-panel'].hidden,true);

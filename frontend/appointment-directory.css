@@ -1,0 +1,71 @@
+/* Doctor directory and published appointment schedule */
+#main .doctor-search{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+#main .doctor-search label{margin:0;flex:1;min-width:160px}
+#main .doctor-search button{min-height:44px}
+#main .doctor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}
+#main .doctor-card{display:flex;flex-direction:column;gap:9px;margin:0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:17px;min-width:0;overflow-wrap:anywhere}
+#main .doctor-card-head{display:flex;align-items:center;gap:12px}
+#main .doctor-card-head h3{font-size:1.1rem;line-height:1.3;margin:0 0 3px}
+.doctor-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:15px;display:grid;place-items:center;background:var(--tint);color:var(--accent);font-weight:800}
+.doctor-specialty{font-size:.86rem;color:var(--accent)}.doctor-card small{display:block;color:var(--mute);font-size:.78rem}
+#main .doctor-location,#main .doctor-next{margin:0;font-size:.85rem}
+#main .doctor-availability{display:flex;gap:7px;align-items:center;font-size:.8rem;font-weight:650;color:var(--mute)}
+.doctor-dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:0 0 9px}.doctor-dot[data-available=true]{background:#18ae82}
+.doctor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:auto}
+#main .doctor-actions button{flex:1;min-height:40px;margin:0}
+#main .doctor-schedule-panel{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.doctor-schedule-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.doctor-schedule-title p{margin:4px 0 8px}
+#main .doctor-editor{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:13px}
+#main .doctor-editor summary{font-weight:700;color:var(--accent);cursor:pointer}
+#main .doctor-active{display:flex;gap:8px;align-items:center}#main .doctor-active input{width:18px;height:18px;min-height:0;margin:0}
+#main .doctor-slot-list{display:grid;gap:7px;max-height:350px;overflow:auto}
+#main .doctor-slot-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.doctor-slot-row span{flex:1;min-width:140px}.doctor-slot-row small{color:var(--mute)}
+#main .doctor-slot-row button{margin:0}
+#main #doctor-slots-form{margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+@media(max-width:650px){#main .doctor-grid{grid-template-columns:1fr}#main .doctor-search button{width:100%}#main .doctor-schedule-panel{padding:12px}#main .doctor-card{padding:14px}#main .doctor-actions button{min-height:44px}#main #doctor-book-form button.pri{width:100%}}
+
+#main .doctor-linked{color:var(--accent);font-weight:700;margin-top:4px}
+#main #doctor-profile-form input[readonly]{background:var(--bg);color:var(--mute)}
+
+#main .own-worker-profile .own-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:14px 0}
+#main .own-worker-profile .own-permission-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;background:var(--bg);padding:10px;border-radius:9px;font-size:.85rem}
+#main .own-worker-profile .own-permission-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+#main .own-worker-profile .doctor-search label[hidden]{display:none}
+#main .own-worker-profile .doctor-grid{grid-template-columns:1fr}
+
+/* Mobile-first date and timing chooser with Swasthya Sahayak's own palette. */
+#main .slot-picker{display:grid;gap:14px;min-width:0;margin:10px 0 16px}
+#main .slot-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+#main .slot-picker-head h4{font-size:1rem;margin:0;color:var(--ink)}
+#main .slot-picker-head small,#main .slot-picker-head p{margin:3px 0 0;color:var(--mute);font-size:.78rem}
+#main .slot-date-strip{display:flex;gap:9px;overflow-x:auto;padding:4px 3px 10px;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-x:contain}
+#main .slot-date-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 92px;gap:3px;min-height:99px;margin:0;padding:9px 7px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);scroll-snap-align:start;box-shadow:none;line-height:1.12;white-space:normal}
+#main .slot-date-choice span,#main .slot-date-choice small{font-size:.77rem;font-weight:600;color:var(--mute)}
+#main .slot-date-choice b{font-size:1.5rem;font-weight:800;line-height:1.2}
+#main .slot-date-choice em{font-size:.69rem;font-style:normal;font-weight:700;color:var(--accent);margin-top:3px}
+#main .slot-date-choice[aria-pressed=true]{border-color:var(--accent);background:var(--tint);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#main .slot-date-choice[aria-pressed=true] :is(span,small,em){color:var(--accent)}
+#main .slot-picker-times{padding-top:8px;border-top:1px solid var(--line)}
+#main .slot-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#main .slot-key{display:inline-flex;align-items:center;gap:5px;color:var(--mute);font-size:.74rem}
+#main .slot-key::before{content:"";display:inline-block;height:11px;width:11px;border:1px solid var(--accent);border-radius:4px;background:var(--card)}
+#main .slot-key.selected::before{background:var(--teal);border-color:var(--teal)}
+#main .slot-key.booked::before{background:var(--bg);border-color:var(--mute);opacity:.75}
+#main .slot-time-section{margin:0}
+#main .slot-time-section h5{font-size:.83rem;font-weight:700;color:var(--mute);margin:0 0 8px}
+#main .slot-time-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:9px}
+#main .slot-time-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:80px;margin:0;padding:10px 6px;border:1px solid var(--accent);border-radius:12px;background:var(--card);color:var(--accent);line-height:1.25;box-shadow:none;white-space:normal}
+#main .slot-time-choice b{font-size:.98rem;font-weight:800;white-space:nowrap}
+#main .slot-time-choice small{font-size:.73rem;font-weight:500;color:var(--mute);white-space:nowrap}
+#main .slot-time-choice span{font-size:.68rem;font-weight:700}
+#main .slot-time-choice[aria-pressed=true]{border-color:var(--accent);background:var(--teal);color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
+#main .slot-time-choice[aria-pressed=true] small{color:#fff}
+#main .slot-time-choice:disabled{border-color:var(--line);background:var(--bg);color:var(--mute);opacity:.72;cursor:not-allowed;box-shadow:none}
+#main .slot-time-choice:disabled b{text-decoration:line-through}
+#main .slot-time-choice:not(:disabled):hover,#main .slot-date-choice:hover{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#main .slot-time-choice:focus-visible,#main .slot-date-choice:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#main .slot-selection-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 12px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--bg);font-size:.85rem;color:var(--mute)}
+#main .slot-selection-summary[data-chosen=true]{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+#main .slot-selection-summary b{font-size:.84rem}
+@media(max-width:650px){#main .slot-picker{gap:11px}#main .slot-date-choice{flex-basis:78px;min-height:91px}#main .slot-time-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));gap:7px}#main .slot-time-choice{min-height:74px}#main .slot-legend{gap:9px}#main .slot-selection-summary{align-items:flex-start;flex-direction:column}}

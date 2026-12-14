@@ -195,11 +195,47 @@ class AppointmentTime(BaseModel):
         return value
 
 
-class AppointmentCreate(AppointmentTime):
-    doctor_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
-    facility_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-    specialty: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+class AppointmentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    slot_id: int = Field(gt=0)
     visit_reason: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]] = None
+
+
+class AppointmentReschedule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    slot_id: int = Field(gt=0)
+
+
+class AppointmentDoctorInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+    specialty: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    facility_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    qualification: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=150)]] = None
+    address: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]] = None
+    registration_number: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    is_active: bool = True
+
+
+class AppointmentSlotsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    starts_at: datetime
+    ends_at: datetime
+    duration_minutes: int = Field(ge=5, le=120)
+
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def aware_times(cls, value):
+        return AppointmentTime.aware_future_time(value)
+
+    @model_validator(mode="after")
+    def validate_range(self):
+        seconds = (self.ends_at - self.starts_at).total_seconds()
+        if seconds <= 0 or seconds > 24 * 3600 or seconds % (self.duration_minutes * 60):
+            raise ValueError("Choose a time range up to 24 hours that divides into complete appointment slots")
+        if seconds // (self.duration_minutes * 60) > 96:
+            raise ValueError("Publish at most 96 slots at once")
+        return self
 
 
 class AppointmentStaffUpdate(BaseModel):
@@ -211,6 +247,8 @@ class AppointmentOut(ORMModel):
     id: int
     patient_id: int
     patient_name: str
+    doctor_id: Optional[int] = None
+    slot_id: Optional[int] = None
     doctor_name: str
     facility_name: str
     specialty: Optional[str] = None
@@ -504,17 +542,18 @@ class AdminUserOut(UserOut):
 
     password_hash_preview: str = ""
     worker_id: Optional[int] = None
+    worker_name: Optional[str] = None
+    worker_is_active: Optional[bool] = None
     is_verified: Optional[bool] = None
+    worker_type: Optional[str] = None
 
     @classmethod
     def from_user(cls, user):
         data = UserOut.model_validate(user).model_dump()
-        verification = (
-            bool(user.worker_profile and user.worker_profile.is_verified)
-            if user.role == Role.healthcare_worker.value else None
-        )
+        profile = user.worker_profile if user.role == Role.healthcare_worker.value else None
+        verification = bool(profile and profile.is_verified) if user.role == Role.healthcare_worker.value else None
         return cls(**data, password_hash_preview=(user.hashed_password or "")[:15] + "...",
-                   is_verified=verification)
+                   is_verified=verification, worker_type=profile.worker_type if profile else None)
 
 
 class AdminCreate(UserBase):

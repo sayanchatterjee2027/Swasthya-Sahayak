@@ -148,10 +148,13 @@ async function labPage(providerFails=false,staffRows=[{id:4,name:'Staff lab',lat
   const form=get('#lab-search');form.elements={area:{value:'Bardhaman'},term:{value:'Diagnostic labs'},radius:{value:'10'}};
   const page={isConnected:true,querySelector:get};
   const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',{URLSearchParams,AbortController,setTimeout,clearTimeout});
-  await finder.render({innerHTML:'',querySelector:()=>page},async(path,options)=>{
+  const main={innerHTML:'',querySelector:()=>page};
+  await finder.render(main,async(path,options)=>{
     calls.push({path,options});
     return {places:[{name:'Example Diagnostic',address:'Bardhaman, West Bengal',source_url:'https://example.test/lab',source_title:'Facility website',phone:'1234567890'}, {name:'District Hospital',facility_type:'hospital',address:'Bardhaman',details:'Blood tests available'}, {name:'Dedicated Lab',facility_type:'laboratory',address:'Bardhaman'}]};
   },String);
+  assert.match(main.innerHTML,/id="lab-ai-search">Search centres online<\/button>/);
+  assert.doesNotMatch(main.innerHTML,/API charges may apply|Uses OpenAI web search|Search online \(AI\)/);
   assert.equal(calls.length,0);
   await get('#lab-ai-search').onclick();
   assert.equal(calls.length,1);

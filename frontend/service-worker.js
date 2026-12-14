@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v21';
+const CACHE_NAME = 'swasthya-app-shell-v29';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
@@ -18,7 +18,10 @@ const APP_SHELL = [
   '/app/portal-notifications.js?v=3',
   '/app/portal-notifications.css',
   '/app/admin-dashboard.js?v=2',
-  '/app/admin-dashboard.css'
+  '/app/admin-dashboard.css',
+  '/app/mobile.css',
+  '/app/appointment-directory.js',
+  '/app/appointment-directory.css'
 ];
 
 self.addEventListener('install', event => {

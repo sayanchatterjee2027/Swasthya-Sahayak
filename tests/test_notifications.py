@@ -77,10 +77,9 @@ def test_admin_registration_and_booking_updates(client):
             "full_name": "New Applicant", "phone": phone, "password": "Passw0rd!", **fields,
         })
         assert result.status_code == 201, result.text
-    booking = client.post(f"{API}/appointments", headers=patient, json={
-        "scheduled_at": (utcnow() + timedelta(days=2)).isoformat(),
-        "doctor_name": "Test doctor", "facility_name": "Test clinic",
-    })
+    from .test_appointments import publish_doctor
+    _, slots = publish_doctor(client, admin, utcnow() + timedelta(days=2))
+    booking = client.post(f"{API}/appointments", headers=patient, json={"slot_id": slots[0]["id"]})
     assert booking.status_code == 201, booking.text
     items = client.get(f"{API}/notifications", headers=admin).json()["items"]
     assert {item["title"]: item["route"] for item in items} == {

@@ -1884,6 +1884,11 @@ details[open]>summary{color:var(--accent)}
 #app #main .users-table-wrap .users th:nth-child(11){width:12%}
 #app #main .users-table-wrap .users td code{display:inline;white-space:normal;overflow-wrap:anywhere;font-size:.7rem}
 #app #main .users-table-wrap .users .allocation-cell{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#app #main .users-table-wrap .users .allocation-read,#app #main .users-table-wrap .users .allocation-edit{display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:100%;min-width:0}
+#app #main .users-table-wrap .users .allocation-read[hidden],#app #main .users-table-wrap .users .allocation-edit[hidden]{display:none}
+#app #main .users-table-wrap .users .allocation-name{font-weight:650;overflow-wrap:anywhere;flex:1;min-width:0}
+#app #main .users-table-wrap .users .allocation-name small{display:block;color:var(--mute)}
+
 #app #main .users-table-wrap .users .allocation-cell select{flex:1 1 92px;width:100%;min-width:0;max-width:100%;height:29px;min-height:29px;padding:3px 4px;margin:0;font-size:.72rem;border-radius:7px}
 #app #main .users-table-wrap .users .allocation-cell button,#app #main .users-table-wrap .users .user-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:28px;max-width:100%;padding:4px 6px;margin:0;font-size:.7rem;line-height:1.2;white-space:nowrap;border-radius:7px}
 #app #main .users-table-wrap .users .user-actions button{margin:2px 3px 2px 0;vertical-align:middle}
@@ -3351,13 +3356,15 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 #auth[hidden],#app[hidden]{display:none!important}
 body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
+<link rel="stylesheet" href="/app/mobile.css">
+<link rel="stylesheet" href="/app/appointment-directory.css">
 </head>
 <body>
 <div id="auth">
   <div class="atop"><button class="theme" type="button"></button></div>
   <div class="hero">
     <div class="brand"><span class="logo"></span><b>Swasthya Sahayak</b></div>
-    <p class="tag">Understand prescriptions, reports and discharge summaries, and keep every health record in one safe place.</p>
+    <p class="tag"><span class="mobile-welcome-heading">Healthcare, made simpler.</span>Understand prescriptions, reports and discharge summaries, and keep every health record in one safe place.</p>
     <div class="chips"><span>নমস্কার</span><span>नमस्ते</span><span>Welcome</span></div>
     <ul class="points"><li>Health guidance in your own language</li><li>Upload and keep medical documents</li><li>One timeline for the whole health history</li></ul>
   </div>
@@ -3384,6 +3391,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
     <main id="main"></main>
   </div>
+  <nav id="mobile-shortcuts" aria-label="Quick navigation"></nav>
 </div>
 <div id="sahajjo-widget" class="sahajjo-widget" hidden>
   <button id="sahajjo-launcher" class="sahajjo-launcher" type="button" aria-label="Open Sahayak AI" title="Chat with Sahayak"><img class="sahayak-bot-image launcher-image" src="/app/assets/sahayak-bot.png" alt=""></button>
@@ -3396,6 +3404,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 <div id="toast" role="status"></div>
 
 <script src="/app/nearby-labs.js"></script>
+<script src="/app/appointment-directory.js"></script>
 <script src="/app/record-center.js"></script>
 <script src="/app/portal-notifications.js?v=3"></script>
 <script src="/app/admin-dashboard.js?v=2"></script>
@@ -3444,7 +3453,7 @@ async function api(p, o = {}) {
     if (r.status === 401 && tok) out();
     let m = d && d.detail;
     if (Array.isArray(m)) m = m.map(x => (x.loc || []).slice(1).join('.') + ': ' + x.msg).join('; ');
-    throw new Error(m || r.statusText);
+    const error=new Error(m || r.statusText);error.status=r.status;throw error;
   }
   return d;
 }
@@ -3471,6 +3480,7 @@ function setDrawer(open) {
   $('#mobile-menu').setAttribute('aria-expanded', String(open));
   $('#portal-sidebar').inert = mobileMenu.matches && !open;
   $('#mobile-menu').closest('.top').parentElement.inert = open;
+  $('#mobile-shortcuts').inert = open;
   if (open) $('#dots').focus();
   else if (wasOpen && mobileMenu.matches) $('#mobile-menu').focus();
 }
@@ -3609,6 +3619,28 @@ const IC = {
 };
 const NAVI = { notifications: 'bell', labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+function mobileShortcutLinks(role) {
+  const home=role==='patient'?'dashboard':role==='healthcare_worker'?'workerOverview':'stats';
+  const records=role==='patient'?['timeline','Records','folder']:role==='healthcare_worker'?['patients','Patients','users']:['users','Users','users'];
+  return [[home,'Home','grid'],['appointments','Appointments','cal'],['labs','Labs','flask'],records];
+}
+function mobileShortcutCurrent(role,v) {
+  if(role==='patient'&&REC.includes(v))return 'timeline';
+  if(v==='patient')return role==='admin'?'users':role==='healthcare_worker'?'patients':v;
+  return v;
+}
+function renderMobileShortcuts(role) {
+  const bar=$('#mobile-shortcuts');
+  bar.innerHTML=mobileShortcutLinks(role).map(([v,label,icon])=>'<button type="button" data-quick="'+v+'"><span class="quick-icon">'+ico(icon)+'</span><span>'+label+'</span></button>').join('');
+  bar.querySelectorAll('button[data-quick]').forEach(button=>button.onclick=()=>go(button.dataset.quick));
+}
+function updateMobileShortcuts(role,v) {
+  const active=mobileShortcutCurrent(role,v);
+  $('#mobile-shortcuts').querySelectorAll('button[data-quick]').forEach(button=>{
+    if(button.dataset.quick===active)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+}
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
 let isNew = false, registrationRole = null;
@@ -3771,6 +3803,7 @@ function out() {
   tok = null; me = null; sessionStorage.removeItem('t');
   resetMenu();
   $('#app').hidden = true;
+  $('#mobile-shortcuts').replaceChildren();
   $('#sahajjo-widget').hidden = true;
   $('#sahajjo-panel').hidden = true;
   $('#sahajjo-panel').classList.remove('is-open','is-closing');
@@ -3786,7 +3819,7 @@ async function boot() {
   $('#auth').hidden = true; $('#app').hidden = false;
   resetMenu();
   const initials = String(me.full_name || 'U').trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
-  $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
+  $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${esc(adminUserRoleLabel({...me,worker_type:me.worker_profile?.worker_type}))}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
   if (me.role !== 'patient') records.push(['medicationProgress','Medication & progress']);
@@ -3812,6 +3845,7 @@ async function boot() {
   $('#nav').innerHTML = N.map(n => Array.isArray(n)
     ? `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`
     : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-${n.group}" title="${n.label}"><span class="nav-group-leading">${ico(n.group==='worker-records'?'users':'folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-${n.group}" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
+  renderMobileShortcuts(me.role);
   requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
   document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
   document.querySelectorAll('#nav .nav-group-toggle').forEach(toggle=>{
@@ -3876,7 +3910,10 @@ function go(v, goingBack=false) {
   navCurrent=next;
   $('#app-navigation-back').hidden=!navHistory.length;
   if (view === 'voice' && v !== 'voice' && window.__stopSahayakVoice) { window.__stopSahayakVoice(); window.__stopSahayakVoice = null; }
+  const changedView=view!==v;
   view = v;
+  updateMobileShortcuts(me.role,v);
+  if(mobileMenu.matches&&changedView)window.scrollTo(0,0);
   document.body.classList.toggle('voice-assistant-active', v === 'voice');
   const sahajjoWidget = document.getElementById('sahajjo-widget');
   const sahajjoPanel = document.getElementById('sahajjo-panel');
@@ -4297,11 +4334,6 @@ const apptLocalValue=value=>{const d=new Date(value);return new Date(d.getTime()
 const apptFuture=a=>new Date(a.scheduled_at).getTime()>Date.now();
 const apptOpen=a=>a.status==='requested'||a.status==='confirmed';
 const apptDate=value=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
-function apptTime(value){
-  const d=new Date(value);
-  if(!Number.isFinite(d.getTime())||d.getTime()<=Date.now())throw new Error('Choose a future date and time.');
-  return d.toISOString();
-}
 function apptBadge(a){return '<span class="appt-badge '+a.status+'">'+esc(APPOINTMENT_LABELS[a.status]||a.status)+'</span>';}
 function apptStaffOptions(a){
   if(a.status==='requested')return apptFuture(a)?['confirmed','declined','cancelled']:['declined','cancelled'];
@@ -4321,14 +4353,21 @@ async function fetchAppointments(){
 }
 async function renderAppointments(){
   const patient=me.role==='patient', main=$('#main');
-  const [{items,canManage},facilities]=await Promise.all([fetchAppointments(),patient?api('/facilities').catch(()=>[]):Promise.resolve([])]);
+  let data;
+  try{data=await fetchAppointments();}catch(error){
+    if(patient||error.status!==403)throw error;
+    if(view!=='appointments')return;
+    main.innerHTML='<section class="appt-page"><header><h2>Appointment requests</h2><p class="note">You do not have permission to view assigned patient appointments. You can still manage doctor availability if the administrator has granted Manage appointments.</p></header><section class="appt-panel"><h3>Doctor directory & appointment timing</h3><div id="doctor-directory"></div></section></section>';
+    await DoctorDirectory.render($('#doctor-directory'),{api,esc,toast,staff:true,ownOnly:me.worker_profile?.worker_type==='doctor',complete:async message=>{toast(message);await render();}});
+    return;
+  }
+  const {items,canManage}=data;
   if(view!=='appointments')return;
   const upcoming=items.filter(a=>apptOpen(a)&&apptFuture(a));
   const confirmed=upcoming.find(a=>a.status==='confirmed');
   const next=confirmed||upcoming.find(a=>a.status==='requested');
-  const minTime=()=>apptLocalValue(Date.now()+60000);
-  const booking=patient?`<details class="appt-panel appt-book" id="appt-book"><summary>Book a doctor appointment</summary><form id="appt-book-form"><p class="note">Your request will be sent to your care team. The appointment is confirmed only when they arrange it with the doctor or clinic.</p><div class="appt-form-grid"><label>Doctor name <i class="req">*</i><input name="doctor_name" required maxlength="150" placeholder="Doctor's name"></label><label>Hospital or clinic <i class="req">*</i><input name="facility_name" list="appt-facilities" required maxlength="200" placeholder="Hospital / clinic name"><datalist id="appt-facilities">${facilities.map(f=>'<option value="'+esc(f.name)+'">'+esc(f.district||'')+'</option>').join('')}</datalist></label><label>Department / specialty<input name="specialty" maxlength="100" placeholder="e.g. General medicine"></label><label>Preferred date and time <i class="req">*</i><input name="scheduled_at" type="datetime-local" required min="${minTime()}"></label><label class="appt-form-wide">Reason for visit (optional)<textarea name="visit_reason" maxlength="300" rows="2" placeholder="e.g. Follow-up or routine check-up"></textarea></label></div><p class="note">Times use your device's local time zone. This is not an emergency booking service.</p><button class="pri" type="submit">Send appointment request</button></form></details>`:'';
-  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Book a visit to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
+  const booking=patient?'<section class="appt-panel" id="appt-book"><h3>Find a doctor & book appointment</h3><p class="note">Choose a listed doctor and one of their published appointment times. Times use your device time zone.</p><div id="doctor-directory"></div></section>':'<details class="appt-panel appt-book" id="appt-book"><summary>Doctor directory & appointment timing</summary><p class="note">Manage your authorized doctor profiles and publish confirmed availability.</p><div id="doctor-directory"></div></details>';
+  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Choose a doctor and available time to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
   main.innerHTML=`<section class="appt-page"><header><h2>${patient?'Appointments':'Appointment requests'}</h2><p class="note">${patient?'Manage your upcoming doctor visits and appointment history.':'Review appointments for patients within your authorized care list.'}</p></header>${summary}<div class="appt-metrics"><div><b>${upcoming.length}</b><span>Upcoming</span></div><div><b>${items.filter(a=>a.status==='requested').length}</b><span>Pending approval</span></div><div><b>${items.filter(a=>a.status==='completed').length}</b><span>Completed</span></div></div>${booking}<section class="appt-panel"><div class="appt-filter"><div class="appt-tabs" aria-label="Appointment filters"><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="pending">Pending</button><button type="button" data-filter="history">History</button><button type="button" data-filter="all">All</button></div><input id="appt-search" type="search" placeholder="Search doctor, clinic${patient?'':' or patient'}" aria-label="Search appointments"></div><div id="appt-list" class="appt-list"></div></section></section>`;
   let filter=patient?'upcoming':'pending';
   const list=$('#appt-list');
@@ -4339,38 +4378,68 @@ async function renderAppointments(){
     if(filter==='history')rows.reverse();
     list.innerHTML=rows.map(a=>{
       const editable=patient&&apptOpen(a)&&(a.status==='requested'||apptFuture(a));
+      const canReschedule=editable&&!!a.doctor_id;
       const staffOptions=!patient&&canManage?apptStaffOptions(a):[];
-      return `<article class="appt-card"><div class="appt-card-head"><div><small>Appointment #${a.id}${patient?'':' · '+esc(a.patient_name)+' (ID '+a.patient_id+')'}</small><h3>${esc(a.doctor_name)}</h3><p>${esc(a.facility_name)}${a.specialty?' · '+esc(a.specialty):''}</p></div>${apptBadge(a)}</div><div class="appt-date">${ico('clock')} <b>${esc(apptDate(a.scheduled_at))}</b></div>${a.visit_reason?'<p class="note">Reason: '+esc(a.visit_reason)+'</p>':''}${a.previous_scheduled_at?'<p class="note">Rescheduled from '+esc(apptDate(a.previous_scheduled_at))+'</p>':''}${a.staff_note?'<p class="appt-staff-note">Care-team note: '+esc(a.staff_note)+'</p>':''}${a.status==='requested'&&!apptFuture(a)?'<p class="note">The requested date has passed. Reschedule or cancel this request.</p>':''}<div class="appt-actions">${editable?'<button type="button" data-action="reschedule" data-id="'+a.id+'">Reschedule</button><button type="button" class="del" data-action="cancel" data-id="'+a.id+'">Cancel appointment</button>':''}${patient&&a.status==='confirmed'&&apptFuture(a)?'<button type="button" data-action="calendar" data-id="'+a.id+'">Add to calendar</button>':''}</div>${editable?`<form hidden class="appt-change-form" data-kind="reschedule" data-id="${a.id}"><label>New date and time<input type="datetime-local" name="scheduled_at" required min="${minTime()}" value="${esc(apptLocalValue(a.scheduled_at))}"></label><p class="note">The new time must be confirmed again by your care team.</p><button class="pri" type="submit">Request reschedule</button></form>`:''}${staffOptions.length?`<form class="appt-change-form" data-kind="staff" data-id="${a.id}"><label>Update status<select name="status" required><option value="">Choose action</option>${staffOptions.map(status=>'<option value="'+status+'">'+esc(status==='confirmed'?'Confirm booking':status==='declined'?'Decline request':status==='cancelled'?'Cancel appointment':status==='completed'?'Mark completed':'Mark no-show')+'</option>').join('')}</select></label><label>Message for patient (optional)<input name="staff_note" maxlength="500" placeholder="Confirmation or update details"></label><button class="pri" type="submit">Update appointment</button></form>`:''}</article>`;
+      return `<article class="appt-card"><div class="appt-card-head"><div><small>Appointment #${a.id}${patient?'':' · '+esc(a.patient_name)+' (ID '+a.patient_id+')'}</small><h3>${esc(a.doctor_name)}</h3><p>${esc(a.facility_name)}${a.specialty?' · '+esc(a.specialty):''}</p></div>${apptBadge(a)}</div><div class="appt-date">${ico('clock')} <b>${esc(apptDate(a.scheduled_at))}</b></div>${a.visit_reason?'<p class="note">Reason: '+esc(a.visit_reason)+'</p>':''}${a.previous_scheduled_at?'<p class="note">Rescheduled from '+esc(apptDate(a.previous_scheduled_at))+'</p>':''}${a.staff_note?'<p class="appt-staff-note">Care-team note: '+esc(a.staff_note)+'</p>':''}${a.status==='requested'&&!apptFuture(a)?'<p class="note">The requested date has passed. '+(canReschedule?'Reschedule or cancel this request.':'Cancel and book a new published slot.')+'</p>':''}<div class="appt-actions">${canReschedule?'<button type="button" data-action="reschedule" data-id="'+a.id+'">Reschedule</button>':''}${editable?'<button type="button" class="del" data-action="cancel" data-id="'+a.id+'">Cancel appointment</button>':''}${patient&&a.status==='confirmed'&&apptFuture(a)?'<button type="button" data-action="calendar" data-id="'+a.id+'">Add to calendar</button>':''}</div>${canReschedule?`<form hidden class="appt-change-form" data-kind="reschedule" data-id="${a.id}">${DoctorDirectory.pickerFields}<p class="note">Choose another published time with the same doctor. Your care team must confirm it again.</p><button class="pri" type="submit" disabled>Request reschedule</button></form>`:editable?'<p class="note">This older appointment has no directory slot. Cancel it and book an available time from the doctor directory if you need to change it.</p>':''}${staffOptions.length?`<form class="appt-change-form" data-kind="staff" data-id="${a.id}"><label>Update status<select name="status" required><option value="">Choose action</option>${staffOptions.map(status=>'<option value="'+status+'">'+esc(status==='confirmed'?'Confirm booking':status==='declined'?'Decline request':status==='cancelled'?'Cancel appointment':status==='completed'?'Mark completed':'Mark no-show')+'</option>').join('')}</select></label><label>Message for patient (optional)<input name="staff_note" maxlength="500" placeholder="Confirmation or update details"></label><button class="pri" type="submit">Update appointment</button></form>`:''}</article>`;
     }).join('')||'<p class="empty">No appointments match this view.</p>';
   };
   draw();
   main.querySelectorAll('.appt-tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;draw();});
   $('#appt-search').oninput=draw;
   const complete=async(message)=>{toast(message);if(view==='appointments')await render();};
-  if(patient){
-    $('#appt-new').onclick=()=>{const section=$('#appt-book');section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});section.querySelector('input').focus();};
-    $('#appt-book-form').onsubmit=async e=>{
-      e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;
-      try{const d=Object.fromEntries(new FormData(form));await api('/appointments',{method:'POST',json:{doctor_name:d.doctor_name.trim(),facility_name:d.facility_name.trim(),specialty:d.specialty.trim()||null,visit_reason:d.visit_reason.trim()||null,scheduled_at:apptTime(d.scheduled_at)}});await complete('Appointment request sent');}
-      catch(error){toast(error.message,1);button.disabled=false;}
-    };
-  }
+  if(patient)$('#appt-new').onclick=()=>{const section=$('#appt-book');section.scrollIntoView({behavior:'smooth',block:'start'});section.querySelector('input')?.focus();};
+  const directory=$('#doctor-directory');
+  const loadDirectory=()=>DoctorDirectory.render(directory,{api,esc,toast,staff:!patient,complete});
+  if(patient)loadDirectory();
+  else $('#appt-book').ontoggle=()=>{if($('#appt-book')?.open&&!directory.dataset.loaded){directory.dataset.loaded='true';loadDirectory();}};
   list.onclick=async e=>{
     const button=e.target.closest('button[data-action]');if(!button||button.disabled)return;
     const id=Number(button.dataset.id),a=items.find(x=>x.id===id);if(!a)return;
     if(button.dataset.action==='calendar'){apptCalendar(a);return;}
-    if(button.dataset.action==='reschedule'){const form=button.closest('.appt-card').querySelector('form[data-kind=reschedule]');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('input').focus();return;}
+    if(button.dataset.action==='reschedule'){const form=button.closest('.appt-card').querySelector('form[data-kind=reschedule]');form.hidden=!form.hidden;if(!form.hidden&&form.dataset.submitting!=='true'){await DoctorDirectory.reschedule(form,a,api,esc);form.querySelector('[data-slot-day][aria-pressed=true]')?.focus();}return;}
     if(button.dataset.action==='cancel'&&confirm('Cancel this appointment?')){button.disabled=true;try{await api('/appointments/'+id+'/cancel',{method:'PATCH'});await complete('Appointment cancelled');}catch(error){toast(error.message,1);button.disabled=false;}}
   };
   list.onsubmit=async e=>{
     const form=e.target.closest('form[data-kind]');if(!form)return;e.preventDefault();
-    const button=form.querySelector('button[type=submit]');if(button.disabled)return;
+    const button=form.querySelector('button[type=submit]');if(button.disabled||form.dataset.submitting==='true')return;
     const id=Number(form.dataset.id),d=Object.fromEntries(new FormData(form)),isStaff=form.dataset.kind==='staff';
+    if(!isStaff&&!d.slot_id)return;
     if(isStaff&&d.status==='confirmed'&&!confirm('Confirm only if you have arranged this visit with the doctor or clinic. Continue?'))return;
-    button.disabled=true;
-    try{if(isStaff){await api('/appointments/'+id+'/status',{method:'PATCH',json:{status:d.status,staff_note:d.staff_note.trim()||null}});await complete('Appointment updated');}else{await api('/appointments/'+id+'/reschedule',{method:'PATCH',json:{scheduled_at:apptTime(d.scheduled_at)}});await complete('Reschedule request sent');}}
-    catch(error){toast(error.message,1);button.disabled=false;}
+    button.disabled=true;form.dataset.submitting='true';
+    try{if(isStaff){await api('/appointments/'+id+'/status',{method:'PATCH',json:{status:d.status,staff_note:d.staff_note.trim()||null}});await complete('Appointment updated');}else{await api('/appointments/'+id+'/reschedule',{method:'PATCH',json:{slot_id:Number(d.slot_id)}});await complete('Reschedule request sent');}}
+    catch(error){toast(error.message,1);delete form.dataset.submitting;if(!isStaff&&error.status===409&&form.isConnected){const appointment=items.find(a=>a.id===id);if(appointment)await DoctorDirectory.reschedule(form,appointment,api,esc);}else button.disabled=false;}
+    finally{delete form.dataset.submitting;}
   };
+}
+
+async function renderWorkerOwnProfile(){
+  const [account,grantResult]=await Promise.all([
+    api('/users/me'),api('/users/me/permissions').catch(error=>({error:error.message}))
+  ]);
+  if(view!=='profile'||me?.id!==account.id)return;
+  const profile=account.worker_profile||{},doctor=profile.worker_type==='doctor';
+  const grantsKnown=Array.isArray(grantResult.permissions),grants=new Set(grantResult.permissions||[]);
+  const canManage=grants.has('manage_appointments'),role=adminUserRoleLabel({...account,worker_type:profile.worker_type});
+  const permissionState=(key)=>grantsKnown?(grants.has(key)?'Granted':'Not granted'):'Unavailable';
+  const langName=code=>langs.find(l=>l.code===code)?.name||code;
+  const permissionRows=MANAGED_PERMISSION_ITEMS.map(([key,label])=>`<div class="own-permission-row"><span>${esc(label)}</span><span class="worker-record-status ${grants.has(key)&&grantsKnown?'':'pending'}">${permissionState(key)}</span></div>`).join('');
+  const timingHelp=!profile.is_verified?'Your doctor record needs administrator verification before patients can book your appointments.':
+    grantsKnown&&!canManage?'Ask the administrator to enable Manage appointments in Healthcare Worker Records → Permissions.':
+    'Set your consultation hours, visit duration and available slots. Patients can book your published times.';
+  $('#main').innerHTML=`<section class="worker-records own-worker-profile">
+    <header class="worker-record-header"><div><h2>My profile</h2><p class="note">Your professional information, access permissions and availability.</p></div><button type="button" id="own-profile-refresh">Refresh profile</button></header>
+    <section class="worker-record-panel">
+      <div class="worker-record-header"><div><h3>${esc(account.full_name)}</h3><p class="note">${esc(role)} · Worker ID ${Number(account.id)}</p></div><div>${workerRecordBadges(account,profile.is_verified===true)}</div></div>
+      ${workerRecordFields([['Phone',account.phone],['Email',account.email],['Worker type',profile.worker_type==='doctor'?'Doctor':profile.worker_type],['Registration number',profile.registration_number],['Health centre / clinic',profile.facility_name],['Location',[profile.village,profile.district,profile.state].filter(Boolean).join(', ')],['Languages spoken',(profile.languages_spoken||[]).map(langName).join(', ')],['Preferred language',langName(account.preferred_language)]])}
+    </section>
+    ${doctor?`<section class="worker-record-panel"><div class="worker-record-header"><div><h3>My appointment timings</h3><p class="note">${esc(timingHelp)}</p></div><span class="worker-record-status ${canManage&&grantsKnown?'':'pending'}">Manage appointments: ${permissionState('manage_appointments')}</span></div><div id="own-doctor-directory"></div></section>`:''}
+    <section class="worker-record-panel"><div class="worker-record-header"><div><h3>My permissions</h3><p class="note">Assigned by the administrator · read only</p></div><span class="worker-record-status">${grantsKnown?grants.size+' granted':'Unavailable'}</span></div>
+      ${grantsKnown?'<div class="own-permission-grid">'+permissionRows+'</div>':'<p class="err">'+esc(grantResult.error||'Could not load permissions')+'</p>'}
+      <p class="note">Contact the administrator if you need additional access. Only an authorized administrator can change permissions.</p>
+    </section>
+  </section>`;
+  $('#own-profile-refresh').onclick=()=>render();
+  if(doctor)await DoctorDirectory.render($('#own-doctor-directory'),{api,esc,toast,staff:true,ownOnly:true,complete:async message=>toast(message)});
 }
 
 /* ---------- screens ---------- */
@@ -4922,6 +4991,7 @@ const V = {
     };
   },
   async profile() {
+    if(me.role==='healthcare_worker')return renderWorkerOwnProfile();
     const p = await api('/patients/me/profile');
     const F = [
       { title:'Personal details', icon:'♙', fields:[['date_of_birth','Date of birth','date'],['blood_group','Blood group','text'],['gender','Gender','text']] },
@@ -5104,7 +5174,8 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
       </form></details>
       ${adminRegistrationPanel(registrations)}
       ${adminResetPanel(resets)}
-      <div class="users-table-wrap"><table class="users"><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Language</th><th>Password hash preview</th><th>Patient allocation</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead><tbody>${us.map(u=>{return `<tr><td>${u.id}</td><td>${esc(u.full_name)}</td><td>${esc(u.phone)}</td><td>${esc(u.email||'—')}</td><td>${esc(u.role.replace('_',' '))}</td><td>${esc(u.preferred_language||'en').toUpperCase()}</td><td><code title="Truncated hash preview only">${esc(u.password_hash_preview||'Not available')}</code></td><td>${u.role==='patient'?'<div class="allocation-cell"><select id="worker-'+u.id+'"><option value="">Choose worker</option>'+workers.map(w=>'<option value="'+w.id+'">'+esc(w.full_name)+'</option>').join('')+'</select><button onclick="assignWorker('+u.id+',document.getElementById(\'worker-'+u.id+'\').value)">Save</button></div>':'—'}</td><td>${u.created_at?new Date(u.created_at).toLocaleDateString():'—'}</td><td><span class="user-status ${u.is_active?'active':'inactive'}">${u.is_active?'Active':'Inactive'}</span></td><td class="user-actions">${u.id!==me.id?'<button onclick="act('+u.id+','+(!u.is_active)+')">'+(u.is_active?'Deactivate':'Activate')+'</button><button class="del" onclick="delU('+u.id+')">Delete</button>':'<span>You</span>'} ${workerVerificationControl(u)} ${u.role==='patient'?'<button onclick="openP('+u.id+')">Records</button>':''}</td></tr>`}).join('')}</tbody></table></div>`;
+      <div class="users-table-wrap"><table class="users"><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Language</th><th>Password hash preview</th><th>Patient allocation</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead><tbody>${us.map(u=>{return `<tr><td>${u.id}</td><td>${esc(u.full_name)}</td><td>${esc(u.phone)}</td><td>${esc(u.email||'—')}</td><td>${esc(adminUserRoleLabel(u))}</td><td>${esc(u.preferred_language||'en').toUpperCase()}</td><td><code title="Truncated hash preview only">${esc(u.password_hash_preview||'Not available')}</code></td><td>${u.role==='patient'?patientAllocationCell(u,workers):'—'}</td><td>${u.created_at?new Date(u.created_at).toLocaleDateString():'—'}</td><td><span class="user-status ${u.is_active?'active':'inactive'}">${u.is_active?'Active':'Inactive'}</span></td><td class="user-actions">${u.id!==me.id?'<button onclick="act('+u.id+','+(!u.is_active)+')">'+(u.is_active?'Deactivate':'Activate')+'</button><button class="del" onclick="delU('+u.id+')">Delete</button>':'<span>You</span>'} ${workerVerificationControl(u)} ${u.role==='patient'?'<button onclick="openP('+u.id+')">Records</button>':''}</td></tr>`}).join('')}</tbody></table></div>`;
+    bindPatientAllocations($('#main'));
     const roleEl=$('#account-role'), list=$('#permission-list');
     const drawPermissions=()=>{
       const role=roleEl.value;
@@ -5149,7 +5220,28 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
   reports: () => openRecordCenter('reports'),
   history: rec('history')
 };
-async function assignWorker(patientId, workerId) { try { await api('/admin/users/'+patientId+'/assign-worker?worker_id='+workerId,{method:'POST'}); toast('Patient allocation updated'); } catch(x){toast(x.message,1);} }
+function patientAllocationCell(patient,workers){
+  const current=patient.worker_id==null?'':String(patient.worker_id);
+  const worker=workers.find(w=>String(w.id)===current);
+  const name=patient.worker_name||worker?.full_name||(current?'Worker ID '+current:'Not allocated');
+  const inactive=patient.worker_is_active===false;
+  const options=workers.map(w=>'<option value="'+Number(w.id)+'" '+(String(w.id)===current?'selected':'')+'>'+esc(w.full_name)+'</option>').join('');
+  const unavailable=current&&!worker?'<option value="'+Number(current)+'" selected disabled>'+esc(name)+(inactive?' (inactive)':'')+'</option>':'';
+  return '<div class="allocation-cell" data-patient-id="'+Number(patient.id)+'" data-current-worker="'+esc(current)+'"><div class="allocation-read"><span class="allocation-name">'+esc(name)+(inactive?' <small>(inactive)</small>':'')+'</span><button type="button" data-allocation-edit>'+(current?'Change':'Assign')+'</button></div><div class="allocation-edit" hidden><select aria-label="Select healthcare worker"><option value="" '+(!current?'selected':'')+' disabled>Choose worker</option>'+unavailable+options+'</select><button type="button" data-allocation-save disabled>Save</button><button type="button" data-allocation-cancel>Cancel</button></div></div>';
+}
+function bindPatientAllocations(root){
+  root.querySelectorAll('.allocation-cell[data-patient-id]').forEach(cell=>{
+    const read=cell.querySelector('.allocation-read'),editor=cell.querySelector('.allocation-edit'),select=editor.querySelector('select'),save=editor.querySelector('[data-allocation-save]'),cancel=editor.querySelector('[data-allocation-cancel]'),current=cell.dataset.currentWorker;
+    const update=()=>{save.disabled=!select.value||select.value===current;};
+    const close=()=>{select.value=current;editor.hidden=true;read.hidden=false;update();};
+    cell.querySelector('[data-allocation-edit]').onclick=()=>{read.hidden=true;editor.hidden=false;select.value=current;update();select.focus();};
+    cancel.onclick=close;select.onchange=update;
+    save.onclick=async()=>{if(save.disabled||!select.value||select.value===current)return;save.disabled=true;cancel.disabled=true;select.disabled=true;
+      try{await api('/admin/users/'+Number(cell.dataset.patientId)+'/assign-worker?worker_id='+Number(select.value),{method:'POST'});toast('Patient allocation updated');if(view==='users')await render();}
+      catch(error){toast(error.message,1);select.disabled=false;cancel.disabled=false;update();}
+    };
+  });
+}
 function openPatientMedicationDashboard(id,name) { pid=Number(id); go('medicationProgress'); }
 function openP(id) { pid = id; go('patient'); }
 async function rmP(id) { try { await api('/workers/me/patients/' + id, { method: 'DELETE' }); if (pid === id) pid = null; render(); } catch (x) { toast(x.message, 1); } }
@@ -5157,6 +5249,9 @@ async function act(id, on) { try { await api(`/admin/users/${id}/active?is_activ
 async function delU(id) {
   if (!confirm('Delete this user? The account and all of their records and documents will be permanently removed. This cannot be undone.')) return;
   try { await api('/admin/users/' + id, { method: 'DELETE' }); toast('User deleted'); if (pid === id) pid = null; await loadPats(); render(); } catch (x) { toast(x.message, 1); }
+}
+function adminUserRoleLabel(u) {
+  return u.role==='healthcare_worker' && u.worker_type==='doctor' ? 'Doctor' : u.role.replace('_',' ');
 }
 function workerVerificationControl(u) {
   if (u.role !== 'healthcare_worker') return '';

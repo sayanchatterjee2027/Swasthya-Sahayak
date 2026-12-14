@@ -77,6 +77,14 @@ def test_patient_request_visible_to_worker_and_admin_either_can_approve_once(cli
     h = login(client,body["phone"])
     assert client.get(f"{API}/patients/me/profile",headers=h).json()["date_of_birth"] == "2000-01-01"
     assert client.get(f"{API}/workers/me/patients",headers=wh).json()[0]["phone"] == body["phone"]
+    # The registration selection is the saved allocation and must be returned
+    # even if the admin filters the table to patients only.
+    patient_id = approved.json()["user"]["id"]
+    patient_row = next(row for row in client.get(f"{API}/admin/users?role=patient", headers=admin).json()
+                       if row["id"] == patient_id)
+    assert patient_row["worker_id"] == worker_id
+    assert patient_row["worker_name"] == worker.json()["full_name"]
+    assert patient_row["worker_is_active"] is True
     assert client.get(f"{API}/admin/registration-requests",headers=admin).json()["patients"] == []
     second = client.post(endpoint,json=signup_data("9876543219","Second Patient",worker_id=worker_id))
     assert second.status_code == 201, second.text
@@ -84,3 +92,16 @@ def test_patient_request_visible_to_worker_and_admin_either_can_approve_once(cli
     assert client.post(f"{API}/workers/me/patient-registration-requests/{sid}/approve",headers=wh).status_code == 200
     assert client.post(f"{API}/admin/patient-registration-requests/{sid}/approve",headers=admin).status_code == 404
     assert signin(client,"9876543219").status_code == 200
+    second_row = next(row for row in client.get(f"{API}/admin/users?role=patient", headers=admin).json()
+                      if row["phone"] == "9876543219")
+    assert second_row["worker_id"] == worker_id and second_row["worker_name"] == worker.json()["full_name"]
+    assert client.post(f"{API}/admin/users/{patient_id}/assign-worker?worker_id={worker_id}",headers=admin).status_code == 200
+    other_id = another.json()["id"]
+    assert client.post(f"{API}/admin/users/{patient_id}/assign-worker?worker_id={other_id}", headers=admin).status_code == 200
+    updated = next(row for row in client.get(f"{API}/admin/users?role=patient", headers=admin).json()
+                   if row["id"] == patient_id)
+    assert updated["worker_id"] == other_id and updated["worker_name"] == another.json()["full_name"]
+    assert client.patch(f"{API}/admin/users/{other_id}/active?is_active=false",headers=admin).status_code == 200
+    updated = next(row for row in client.get(f"{API}/admin/users?role=patient", headers=admin).json()
+                   if row["id"] == patient_id)
+    assert updated["worker_id"] == other_id and updated["worker_is_active"] is False

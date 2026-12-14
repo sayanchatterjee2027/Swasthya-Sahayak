@@ -15,6 +15,7 @@ from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
     Appointment,
+    AppointmentDoctorWorker,
     ChatConversation,
     Document,
     HealthcareFacility,
@@ -177,6 +178,11 @@ def update_my_worker_profile(
     if "languages_spoken" in data:
         langs = data.pop("languages_spoken")
         profile.languages_spoken = ",".join(langs) if langs else None
+    # A worker cannot turn an earlier verification into doctor verification
+    # by self-editing their role or medical registration number.
+    if profile.is_verified and any(key in data and getattr(profile, key) != data[key]
+                                   for key in ("worker_type", "registration_number")):
+        profile.is_verified = False
     for key, value in data.items():
         setattr(profile, key, value)
     db.add(profile)
@@ -286,6 +292,20 @@ DEFAULT_PERMISSIONS = {
     Role.healthcare_worker.value: ["view_own_records","edit_own_profile","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","manage_appointments","create_patient_accounts","use_ai_assistance"],
     Role.admin.value: sorted(MANAGED_PERMISSIONS),
 }
+
+def _effective_permissions(db: Session, user_id: int) -> List[str]:
+    rows = db.query(UserPermission).filter(UserPermission.user_id == user_id).all()
+    # Preserve the authorization system's existing legacy allow-by-default policy.
+    return sorted({row.permission_key for row in rows
+                   if row.enabled and row.permission_key in MANAGED_PERMISSIONS}
+                  if rows else MANAGED_PERMISSIONS)
+
+
+@router.get("/users/me/permissions", tags=["Users & Profiles"])
+def my_permissions(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Read only: a signed-in user can inspect their own effective grants."""
+    return {"permissions": _effective_permissions(db, user.id)}
+
 
 @router.post("/admin/accounts", response_model=UserOut, status_code=status.HTTP_201_CREATED, tags=["Admin"])
 def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
@@ -552,11 +572,15 @@ def admin_reassign_patient(user_id: int, worker_id: int, db: Session = Depends(g
     if worker is None or worker.role != Role.healthcare_worker.value or not worker.is_active:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Active health worker not found")
     previous = db.query(PatientWorkerLink).filter_by(patient_id=user_id).all()
+    if len(previous) == 1 and previous[0].worker_id == worker_id:
+        return {"detail": "Patient already assigned to this healthcare worker"}
     for link in previous:
         if link.worker_id != worker_id:
             notify_user(db, link.worker_id, "Care list updated", "A patient assignment has been removed.", "patients")
-    db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id == user_id).delete(synchronize_session=False)
-    db.add(PatientWorkerLink(patient_id=user_id, worker_id=worker_id))
+            db.delete(link)
+    db.flush()
+    if not any(link.worker_id == worker_id for link in previous):
+        db.add(PatientWorkerLink(patient_id=user_id, worker_id=worker_id))
     notify_user(db, user_id, "Care team updated", "Your healthcare worker allocation has changed.", "profile")
     notify_user(db, worker_id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
@@ -580,9 +604,13 @@ def admin_list_users(
         query = query.filter((User.full_name.ilike(like)) | (User.phone.like(like)))
     rows = query.order_by(User.id).offset(skip).limit(limit).all()
     patient_ids = [u.id for u in rows if u.role == Role.patient.value]
-    links = db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id.in_(patient_ids)).all() if patient_ids else []
-    worker_by_patient = {link.patient_id: link.worker_id for link in links}
-    return [AdminUserOut.from_user(u).model_copy(update={"worker_id": worker_by_patient.get(u.id)}) for u in rows]
+    links = (db.query(PatientWorkerLink, User.full_name, User.is_active)
+             .join(User, User.id == PatientWorkerLink.worker_id)
+             .filter(PatientWorkerLink.patient_id.in_(patient_ids))
+             .order_by(PatientWorkerLink.id).all() if patient_ids else [])
+    worker_by_patient = {link.patient_id: {"worker_id": link.worker_id, "worker_name": name,
+                                           "worker_is_active": active} for link, name, active in links}
+    return [AdminUserOut.from_user(u).model_copy(update=worker_by_patient.get(u.id, {})) for u in rows]
 
 
 @router.get("/admin/workers/{worker_id}/records", response_model=AdminWorkerRecordsOut, tags=["Admin"])
@@ -601,11 +629,7 @@ def admin_worker_records(
     can_edit = user_has_permission(db, admin, "manage_users")
     permissions = None
     if can_edit:
-        rows = db.query(UserPermission).filter(UserPermission.user_id == worker_id).all()
-        # Legacy accounts without permission rows retain the existing allow-by-default behavior.
-        permissions = sorted({row.permission_key for row in rows
-                              if row.enabled and row.permission_key in MANAGED_PERMISSIONS}
-                             if rows else MANAGED_PERMISSIONS)
+        permissions = _effective_permissions(db, worker_id)
     return AdminWorkerRecordsOut(worker=UserDetailOut.model_validate(worker),
                                  patients=[UserOut.model_validate(patient) for patient in patients],
                                  permissions=permissions, can_edit_permissions=can_edit)
@@ -737,6 +761,7 @@ def admin_delete_user(
     db.query(PortalNotification).filter(
         (PortalNotification.recipient_id == user_id) | (PortalNotification.patient_id == user_id)
     ).delete(synchronize_session=False)
+    db.query(AppointmentDoctorWorker).filter_by(worker_id=user_id).update({"worker_id": None}, synchronize_session=False)
     db.delete(target)
     db.commit()
 
