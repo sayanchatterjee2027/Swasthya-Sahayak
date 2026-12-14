@@ -41,3 +41,46 @@ test('sign-out closes drawer and hides portal and AI widget before showing login
   assert.deepEqual(nodes['#sahajjo-panel'].classList.removed,['is-open','is-closing']);
   assert.ok(body.classList.removed.includes('sahajjo-popup-open'));
 });
+
+test('mobile welcome content is visible above the sign-in form, at full width',()=>{
+  const lastStyles=html.slice(html.lastIndexOf('<style>',html.indexOf('</head>')),html.indexOf('</head>'));
+  assert.match(lastStyles,/#auth \.hero\{display:contents\}/);
+  assert.match(lastStyles,/#auth \.hero \.brand\{grid-area:1\/1;/);
+  assert.match(lastStyles,/#auth \.atop\{grid-area:1\/2;/);
+  assert.match(lastStyles,/#auth \.hero \.tag\{grid-area:2\/1\/3\/-1;display:block;/);
+  assert.match(lastStyles,/#auth \.hero \.chips\{grid-area:3\/1\/4\/-1;display:flex;/);
+  assert.match(lastStyles,/#auth \.hero \.points\{grid-area:4\/1\/5\/-1;display:grid;/);
+  assert.match(lastStyles,/#auth \.panel[^{}]*\{grid-area:5\/1\/6\/-1;/);
+  assert.doesNotMatch(html,/#auth \.hero[^{}]*\{[^{}]*display:none[^{}]*\}/);
+  assert.match(html,/<span>Welcome<\/span>/);
+});
+
+test('allow native mobile pull-to-refresh at the page root',()=>{
+  assert.match(html,/html\{[^{}]*overscroll-behavior-y:auto/);
+  assert.doesNotMatch(html,/(?:^|\n)\s*(?:html|body|:root)\s*\{[^{}]*overscroll-behavior(?:-y)?:\s*(?:contain|none)/);
+});
+
+test('refresh revalidates the app shell without caching API traffic',async()=>{
+  const source=fs.readFileSync('frontend/service-worker.js','utf8');
+  const listeners={}, fetchCalls=[], puts=[];
+  const response={ok:true,clone(){return this;}};
+  let offline=false;
+  vm.runInNewContext(source,{
+    self:{location:{origin:'https://example.test'},addEventListener(type,callback){listeners[type]=callback;}},
+    URL,Response,
+    fetch:async(request,options)=>{fetchCalls.push({request,options});if(offline)throw new Error('offline');return response;},
+    caches:{open:async()=>({put:async(path)=>puts.push(path)}),match:async(path)=>path==='/app/'?'cached shell':null}
+  });
+  function navigate(path){
+    let result;
+    listeners.fetch({request:{method:'GET',url:'https://example.test'+path,mode:'navigate'},respondWith(promise){result=promise;}});
+    return result;
+  }
+  assert.equal(await navigate('/app/'),response);
+  assert.equal(fetchCalls[0].options.cache,'no-cache');
+  assert.deepEqual(puts,['/app/']);
+  offline=true;
+  assert.equal(await navigate('/app/'),'cached shell');
+  assert.equal(navigate('/api/v1/auth/me'),undefined);
+  assert.equal(fetchCalls.length,2);
+});

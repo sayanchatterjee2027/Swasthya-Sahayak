@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v20';
+const CACHE_NAME = 'swasthya-app-shell-v21';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
@@ -53,7 +53,8 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate' && (url.pathname === '/app/' || url.pathname === '/app/index.html')) {
     event.respondWith(
-      fetch(request)
+      // Revalidate the public HTML on navigation, including pull-to-refresh.
+      fetch(request, { cache: 'no-cache' })
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
