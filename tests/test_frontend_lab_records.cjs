@@ -7,7 +7,7 @@ assert.ok(labs.overpassQuery(origin,5).includes('around:5000,23,88'));
 assert.throws(()=>labs.overpassQuery(origin,100));
 assert.ok(labs.mapURL(origin).startsWith('https://www.openstreetmap.org/'));
 assert.ok(labs.directionsURL(origin,{latitude:23.1,longitude:88}).includes('route='));
-assert.ok(source.includes('https://www.google.com/maps/search/?api=1&query='));
+assert.doesNotMatch(fs.readFileSync('frontend/nearby-labs.js','utf8'),/lab-ai-search|\/facilities\/online-search|online web search/);
 assert.ok(!source.includes('google.com/maps/embed'));
 const elements=[{type:'node',id:1,lat:23.01,lon:88,tags:{name:'Lab',healthcare:'laboratory'}},{type:'way',id:2,center:{lat:23.1,lon:88},tags:{name:'Scan',healthcare:'medical_imaging'}},{type:'node',id:3,lat:24,lon:88,tags:{healthcare:'laboratory'}}];
 const normalized=labs.normalizePublic({elements},origin,25);
@@ -55,10 +55,15 @@ async function labPage(providerFails=false,staffRows=[{id:4,name:'Staff lab',lat
   const context={URLSearchParams,AbortController,setTimeout,clearTimeout,fetch,location:{origin:'https://example.test'},document:{createElement:()=>({contentWindow:{postMessage(data){this.data=data;}}})},navigator:{geolocation:{getCurrentPosition:fn=>gpsSuccess=fn}}};
   const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',context);
   await finder.render(main,api,String);
-  return {form,get,calls,requests,gps:()=>{get('#lab-gps').onclick();gpsSuccess({coords:{latitude:23,longitude:88}});}};
+  return {form,get,calls,requests,markup:main.innerHTML,gps:()=>{get('#lab-gps').onclick();gpsSuccess({coords:{latitude:23,longitude:88}});}};
 }
 (async()=>{
   const s=await labPage();
+  assert.match(s.markup,/Free map search/);
+  assert.match(s.markup,/Use my location/);
+  assert.match(s.markup,/Blood tests/);
+  assert.doesNotMatch(s.markup,/Search centres online|Search online|lab-ai-search|API charges|online web search/);
+  assert.equal(s.calls.length,0);
   s.form.elements.area.value='Bardhaman';s.form.elements.area.oninput();
   for(const radius of [25,5,10]){
     s.form.elements.radius.value=String(radius);
@@ -71,6 +76,7 @@ async function labPage(providerFails=false,staffRows=[{id:4,name:'Staff lab',lat
   }
   assert.equal(s.requests.filter(r=>r.url.includes('photon')).length,1);
   assert.equal(s.requests.filter(r=>r.url.includes('overpass')).length,1);
+  assert.ok(s.calls.every(path=>path==='/facilities/public-map'||path.startsWith('/facilities?')));
   const fallback=await labPage(true);
   fallback.form.elements.area.value='Bardhaman';fallback.form.elements.area.oninput();
   await fallback.form.elements.radius.onchange();
@@ -140,34 +146,4 @@ async function labPage(providerFails=false,staffRows=[{id:4,name:'Staff lab',lat
   assert.equal(results[0].name,'Example Diagnostic Centre');
   assert.deepEqual(calls.map(c=>c.provider),['area','overpass']);
   console.log('Same-origin public search works when browser cross-origin requests are blocked.');
-})().catch(error=>{console.error(error);process.exitCode=1;});
-
-(async()=>{
-  const controls={}, calls=[];
-  const get=selector=>controls[selector]??={textContent:'',innerHTML:'',hidden:false,disabled:false,querySelectorAll:()=>[],replaceChildren(){}};
-  const form=get('#lab-search');form.elements={area:{value:'Bardhaman'},term:{value:'Diagnostic labs'},radius:{value:'10'}};
-  const page={isConnected:true,querySelector:get};
-  const finder=vm.runInNewContext(fs.readFileSync('frontend/nearby-labs.js','utf8')+'\nLabFinder',{URLSearchParams,AbortController,setTimeout,clearTimeout});
-  const main={innerHTML:'',querySelector:()=>page};
-  await finder.render(main,async(path,options)=>{
-    calls.push({path,options});
-    return {places:[{name:'Example Diagnostic',address:'Bardhaman, West Bengal',source_url:'https://example.test/lab',source_title:'Facility website',phone:'1234567890'}, {name:'District Hospital',facility_type:'hospital',address:'Bardhaman',details:'Blood tests available'}, {name:'Dedicated Lab',facility_type:'laboratory',address:'Bardhaman'}]};
-  },String);
-  assert.match(main.innerHTML,/id="lab-ai-search">Search centres online<\/button>/);
-  assert.doesNotMatch(main.innerHTML,/API charges may apply|Uses OpenAI web search|Search online \(AI\)/);
-  assert.equal(calls.length,0);
-  await get('#lab-ai-search').onclick();
-  assert.equal(calls.length,1);
-  assert.equal(calls[0].path,'/facilities/online-search');
-  assert.equal(calls[0].options.json.area,'Bardhaman');
-  assert.ok(get('#lab-results').innerHTML.includes('Example Diagnostic'));
-  assert.ok(get('#lab-results').innerHTML.includes('https://www.google.com/maps/search/?api=1&query=Example%20Diagnostic'));
-  assert.ok(get('#lab-results').innerHTML.includes('https://example.test/lab'));
-  assert.equal(get('#lab-ai-search').disabled,false);
-  form.elements.term.value='Blood test laboratory';
-  await get('#lab-ai-search').onclick();
-  assert.ok(get('#lab-results').innerHTML.includes('Dedicated Lab'));
-  assert.ok(!get('#lab-results').innerHTML.includes('District Hospital'));
-  assert.equal(get('#lab-count').textContent,' · 1');
-  console.log('Explicit online search, sourced cards and Google Maps redirect checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
