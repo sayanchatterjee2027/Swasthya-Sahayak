@@ -90,6 +90,7 @@ def test_worker_registration_and_admin_verification(client):
         return next(row for row in rows if row["id"] == worker_id)
 
     assert listed_worker()["is_verified"] is False
+    assert listed_worker()["worker_type"] == "asha"
     v = client.patch(f"{API}/admin/workers/{worker_id}/verify", headers=admin)
     assert v.status_code == 200 and v.json()["is_verified"] is True
     assert listed_worker()["is_verified"] is True

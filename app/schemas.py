@@ -543,16 +543,15 @@ class AdminUserOut(UserOut):
     password_hash_preview: str = ""
     worker_id: Optional[int] = None
     is_verified: Optional[bool] = None
+    worker_type: Optional[str] = None
 
     @classmethod
     def from_user(cls, user):
         data = UserOut.model_validate(user).model_dump()
-        verification = (
-            bool(user.worker_profile and user.worker_profile.is_verified)
-            if user.role == Role.healthcare_worker.value else None
-        )
+        profile = user.worker_profile if user.role == Role.healthcare_worker.value else None
+        verification = bool(profile and profile.is_verified) if user.role == Role.healthcare_worker.value else None
         return cls(**data, password_hash_preview=(user.hashed_password or "")[:15] + "...",
-                   is_verified=verification)
+                   is_verified=verification, worker_type=profile.worker_type if profile else None)
 
 
 class AdminCreate(UserBase):

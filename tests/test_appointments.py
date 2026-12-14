@@ -128,6 +128,10 @@ def test_verified_worker_doctors_are_linked_automatically(client):
     })
     assert created.status_code == 201, created.text
     worker_id = created.json()["id"]
+    admin_rows = client.get(f"{API}/admin/users", headers=admin).json()
+    row = next(item for item in admin_rows if item["id"] == worker_id)
+    assert row["role"] == "healthcare_worker" and row["worker_type"] == "doctor"
+    assert all(item["worker_type"] is None for item in admin_rows if item["role"] != "healthcare_worker")
     worker = login(client, "9123456782")
     assert client.put(f"{API}/workers/me/profile", headers=worker, json={
         "registration_number": "MED-TEST", "district": "Hooghly", "state": "West Bengal", "languages_spoken": ["bn", "en"]
