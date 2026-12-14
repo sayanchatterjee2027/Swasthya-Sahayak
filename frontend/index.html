@@ -2518,8 +2518,12 @@ button,a{touch-action:manipulation}
 [data-theme="dark"] #app .app-sidebar .brand,
 [data-theme="dark"] #app .app-sidebar .brand b {color:var(--ink)!important}
 [data-theme="dark"] #app .app-sidebar .brand .dots {color:#b5e8df!important}
-[data-theme="dark"] #app .app-sidebar .brand .logo {
+html[data-theme="dark"] #app .app-sidebar .brand .logo {
   background:linear-gradient(135deg,#35c7b2,#0d7775)!important;
+}
+html[data-theme="dark"] #app .app-sidebar .brand .logo::before,
+html[data-theme="dark"] #app .app-sidebar .brand .logo::after {
+  background:#fff;
 }
 [data-theme="dark"] #app .app-sidebar #nav button {
   color:#c0d2d3!important;
