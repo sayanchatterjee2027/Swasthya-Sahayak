@@ -3,6 +3,21 @@ from datetime import datetime, timedelta, timezone
 from .conftest import API, login, register_patient, register_worker
 
 
+def publish_doctor(client, admin, start, name="Dr. Test"):
+    url = f"{API}/appointments/doctors"
+    data = {"name": name, "specialty": "General medicine", "facility_name": "Test Clinic",
+            "qualification": "Test qualification", "address": "Test locality"}
+    result = client.post(url, headers=admin, json=data)
+    assert result.status_code == 201, result.text
+    doctor = result.json()
+    response = client.post(f"{url}/{doctor['id']}/slots", headers=admin, json={
+        "starts_at": start.isoformat(), "ends_at": (start + timedelta(hours=1)).isoformat(),
+        "duration_minutes": 30
+    })
+    assert response.status_code == 201, response.text
+    return doctor, response.json()
+
+
 def test_patient_appointment_lifecycle_and_access(client):
     patient = register_patient(client)
     assert patient.status_code == 201, patient.text
@@ -17,17 +32,25 @@ def test_patient_appointment_lifecycle_and_access(client):
     outsider = login(client, "9123456781")
     now = datetime.now(timezone.utc)
     start = now + timedelta(days=2)
-    body = {"doctor_name": "Dr. Test", "facility_name": "Test Clinic", "scheduled_at": start.isoformat(), "visit_reason": "Follow-up"}
+    doctor, slots = publish_doctor(client, admin, start)
+    body = {"slot_id": slots[0]["id"], "visit_reason": "Follow-up"}
     url = f"{API}/appointments"
-    assert client.post(url, headers=h, json={**body, "scheduled_at": (now-timedelta(days=1)).isoformat()}).status_code == 422
-    assert client.post(url, headers=h, json={**body, "scheduled_at": "2099-01-01T10:00:00"}).status_code == 422
+    assert client.post(url, headers=h, json={"doctor_name": "Unlisted", "scheduled_at": start.isoformat()}).status_code == 422
+    assert client.post(url, headers=h, json={"slot_id": 999999}).status_code == 404
     created = client.post(url, headers=h, json=body)
     assert created.status_code == 201, created.text
     data = created.json()
     assert data["status"] == "requested"
+    assert data["doctor_id"] == doctor["id"]
+    assert data["doctor_name"] == doctor["name"]
+    assert data["facility_name"] == doctor["facility_name"]
+    assert data["slot_id"] == slots[0]["id"]
     assert data["patient_id"] == patient.json()["id"]
     item = f"{url}/{data['id']}"
     assert client.post(url, headers=h, json=body).status_code == 409
+    assert client.post(url, headers=other, json=body).status_code == 409
+    assert [slot["id"] for slot in client.get(f"{url}/doctors/{doctor['id']}/slots", headers=other).json()] == [slots[1]["id"]]
+    assert client.delete(f"{url}/doctors/{doctor['id']}/slots/{slots[0]['id']}", headers=admin).status_code == 409
     assert client.get(url, headers=other).json()["items"] == []
     assert client.get(url, headers=outsider).json()["items"] == []
     assert client.patch(item+"/cancel", headers=other).status_code == 403
@@ -41,12 +64,51 @@ def test_patient_appointment_lifecycle_and_access(client):
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["status"] == "confirmed"
     assert client.patch(item+"/status", headers=admin, json={"status":"completed"}).status_code == 409
-    rescheduled = client.patch(item+"/reschedule", headers=h, json={"scheduled_at":(start+timedelta(days=1)).isoformat()})
+    rescheduled = client.patch(item+"/reschedule", headers=h, json={"slot_id":slots[1]["id"]})
     assert rescheduled.status_code == 200, rescheduled.text
     assert rescheduled.json()["status"] == "requested"
     assert rescheduled.json()["previous_scheduled_at"] is not None
+    assert rescheduled.json()["slot_id"] == slots[1]["id"]
+    assert client.post(url, headers=other, json={"slot_id":slots[0]["id"]}).status_code == 201
     assert rescheduled.json()["staff_note"] is None
     assert client.patch(item+"/cancel", headers=h).json()["status"] == "cancelled"
-    assert client.patch(item+"/reschedule", headers=h, json={"scheduled_at":start.isoformat()}).status_code == 409
+    assert client.patch(item+"/reschedule", headers=h, json={"slot_id":slots[0]["id"]}).status_code == 409
     assert client.get(url, headers=h).json()["items"][0]["status"] == "cancelled"
-    assert client.post(url, headers=h, json=body).status_code == 201
+    assert client.post(url, headers=h, json={"slot_id":slots[1]["id"]}).status_code == 201
+
+def test_doctor_directory_permissions_and_timing(client):
+    register_patient(client)
+    admin = login(client, "9000000000", "AdminPass123")
+    patient = login(client, "9876543210")
+    worker = login(client, "9123456780")
+    start = datetime.now(timezone.utc) + timedelta(days=3)
+    doctor, slots = publish_doctor(client, admin, start)
+    url = f"{API}/appointments/doctors"
+    doctor_url = f"{url}/{doctor['id']}"
+    payload = {"name": "Dr. Other", "specialty": "Dentistry", "facility_name": "Test Clinic"}
+    assert client.post(url, headers=patient, json=payload).status_code == 403
+    assert client.post(url, headers=worker, json=payload).status_code == 403
+    assert client.get(doctor_url+"/slots?manage=true", headers=patient).status_code == 403
+    assert client.get(url, headers=patient).json()["items"][0]["available_slots"] == 2
+    assert client.post(doctor_url+"/slots", headers=admin, json={
+        "starts_at": start.isoformat(), "ends_at": (start+timedelta(hours=1)).isoformat(),
+        "duration_minutes": 30}).status_code == 409
+    assert client.post(doctor_url+"/slots", headers=admin, json={
+        "starts_at": start.isoformat(), "ends_at": (start+timedelta(minutes=17)).isoformat(),
+        "duration_minutes": 30}).status_code == 422
+    assert client.post(doctor_url+"/slots", headers=admin, json={
+        "starts_at": (start-timedelta(days=9)).isoformat(), "ends_at": (start-timedelta(days=9)+timedelta(hours=1)).isoformat(),
+        "duration_minutes": 30}).status_code == 422
+    worker_id = client.get(f"{API}/auth/me", headers=worker).json()["id"]
+    assert client.put(f"{API}/admin/users/{worker_id}/permissions", headers=admin, json={"permissions":["view_assigned_patients","manage_appointments"]}).status_code == 200
+    assert client.put(doctor_url, headers=worker, json=payload).status_code == 403
+    owned = client.post(url, headers=worker, json=payload)
+    assert owned.status_code == 201, owned.text
+    assert client.put(f"{url}/{owned.json()['id']}", headers=admin, json={**payload,"is_active":False}).status_code == 200
+    assert len(client.get(url,headers=patient).json()["items"]) == 1
+    assert client.delete(f"{doctor_url}/slots/{slots[1]['id']}",headers=admin).status_code == 204
+    booked = client.post(f"{API}/appointments",headers=patient,json={"slot_id":slots[0]["id"]})
+    assert booked.status_code == 201, booked.text
+    declined = client.patch(f"{API}/appointments/{booked.json()['id']}/status",headers=admin,json={"status":"declined"})
+    assert declined.status_code == 200
+    assert client.post(f"{API}/appointments",headers=patient,json={"slot_id":slots[0]["id"]}).status_code == 201

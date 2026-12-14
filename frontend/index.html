@@ -3352,6 +3352,7 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
 <link rel="stylesheet" href="/app/mobile.css">
+<link rel="stylesheet" href="/app/appointment-directory.css">
 </head>
 <body>
 <div id="auth">
@@ -3398,6 +3399,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 <div id="toast" role="status"></div>
 
 <script src="/app/nearby-labs.js"></script>
+<script src="/app/appointment-directory.js"></script>
 <script src="/app/record-center.js"></script>
 <script src="/app/portal-notifications.js?v=3"></script>
 <script src="/app/admin-dashboard.js?v=2"></script>
@@ -4327,11 +4329,6 @@ const apptLocalValue=value=>{const d=new Date(value);return new Date(d.getTime()
 const apptFuture=a=>new Date(a.scheduled_at).getTime()>Date.now();
 const apptOpen=a=>a.status==='requested'||a.status==='confirmed';
 const apptDate=value=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
-function apptTime(value){
-  const d=new Date(value);
-  if(!Number.isFinite(d.getTime())||d.getTime()<=Date.now())throw new Error('Choose a future date and time.');
-  return d.toISOString();
-}
 function apptBadge(a){return '<span class="appt-badge '+a.status+'">'+esc(APPOINTMENT_LABELS[a.status]||a.status)+'</span>';}
 function apptStaffOptions(a){
   if(a.status==='requested')return apptFuture(a)?['confirmed','declined','cancelled']:['declined','cancelled'];
@@ -4351,14 +4348,13 @@ async function fetchAppointments(){
 }
 async function renderAppointments(){
   const patient=me.role==='patient', main=$('#main');
-  const [{items,canManage},facilities]=await Promise.all([fetchAppointments(),patient?api('/facilities').catch(()=>[]):Promise.resolve([])]);
+  const {items,canManage}=await fetchAppointments();
   if(view!=='appointments')return;
   const upcoming=items.filter(a=>apptOpen(a)&&apptFuture(a));
   const confirmed=upcoming.find(a=>a.status==='confirmed');
   const next=confirmed||upcoming.find(a=>a.status==='requested');
-  const minTime=()=>apptLocalValue(Date.now()+60000);
-  const booking=patient?`<details class="appt-panel appt-book" id="appt-book"><summary>Book a doctor appointment</summary><form id="appt-book-form"><p class="note">Your request will be sent to your care team. The appointment is confirmed only when they arrange it with the doctor or clinic.</p><div class="appt-form-grid"><label>Doctor name <i class="req">*</i><input name="doctor_name" required maxlength="150" placeholder="Doctor's name"></label><label>Hospital or clinic <i class="req">*</i><input name="facility_name" list="appt-facilities" required maxlength="200" placeholder="Hospital / clinic name"><datalist id="appt-facilities">${facilities.map(f=>'<option value="'+esc(f.name)+'">'+esc(f.district||'')+'</option>').join('')}</datalist></label><label>Department / specialty<input name="specialty" maxlength="100" placeholder="e.g. General medicine"></label><label>Preferred date and time <i class="req">*</i><input name="scheduled_at" type="datetime-local" required min="${minTime()}"></label><label class="appt-form-wide">Reason for visit (optional)<textarea name="visit_reason" maxlength="300" rows="2" placeholder="e.g. Follow-up or routine check-up"></textarea></label></div><p class="note">Times use your device's local time zone. This is not an emergency booking service.</p><button class="pri" type="submit">Send appointment request</button></form></details>`:'';
-  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Book a visit to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
+  const booking=patient?'<section class="appt-panel" id="appt-book"><h3>Find a doctor & book appointment</h3><p class="note">Choose a listed doctor and one of their published appointment times. Times use your device time zone.</p><div id="doctor-directory"></div></section>':'<details class="appt-panel appt-book" id="appt-book"><summary>Doctor directory & appointment timing</summary><p class="note">Manage your authorized doctor profiles and publish confirmed availability.</p><div id="doctor-directory"></div></details>';
+  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Choose a doctor and available time to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
   main.innerHTML=`<section class="appt-page"><header><h2>${patient?'Appointments':'Appointment requests'}</h2><p class="note">${patient?'Manage your upcoming doctor visits and appointment history.':'Review appointments for patients within your authorized care list.'}</p></header>${summary}<div class="appt-metrics"><div><b>${upcoming.length}</b><span>Upcoming</span></div><div><b>${items.filter(a=>a.status==='requested').length}</b><span>Pending approval</span></div><div><b>${items.filter(a=>a.status==='completed').length}</b><span>Completed</span></div></div>${booking}<section class="appt-panel"><div class="appt-filter"><div class="appt-tabs" aria-label="Appointment filters"><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="pending">Pending</button><button type="button" data-filter="history">History</button><button type="button" data-filter="all">All</button></div><input id="appt-search" type="search" placeholder="Search doctor, clinic${patient?'':' or patient'}" aria-label="Search appointments"></div><div id="appt-list" class="appt-list"></div></section></section>`;
   let filter=patient?'upcoming':'pending';
   const list=$('#appt-list');
@@ -4369,27 +4365,25 @@ async function renderAppointments(){
     if(filter==='history')rows.reverse();
     list.innerHTML=rows.map(a=>{
       const editable=patient&&apptOpen(a)&&(a.status==='requested'||apptFuture(a));
+      const canReschedule=editable&&!!a.doctor_id;
       const staffOptions=!patient&&canManage?apptStaffOptions(a):[];
-      return `<article class="appt-card"><div class="appt-card-head"><div><small>Appointment #${a.id}${patient?'':' · '+esc(a.patient_name)+' (ID '+a.patient_id+')'}</small><h3>${esc(a.doctor_name)}</h3><p>${esc(a.facility_name)}${a.specialty?' · '+esc(a.specialty):''}</p></div>${apptBadge(a)}</div><div class="appt-date">${ico('clock')} <b>${esc(apptDate(a.scheduled_at))}</b></div>${a.visit_reason?'<p class="note">Reason: '+esc(a.visit_reason)+'</p>':''}${a.previous_scheduled_at?'<p class="note">Rescheduled from '+esc(apptDate(a.previous_scheduled_at))+'</p>':''}${a.staff_note?'<p class="appt-staff-note">Care-team note: '+esc(a.staff_note)+'</p>':''}${a.status==='requested'&&!apptFuture(a)?'<p class="note">The requested date has passed. Reschedule or cancel this request.</p>':''}<div class="appt-actions">${editable?'<button type="button" data-action="reschedule" data-id="'+a.id+'">Reschedule</button><button type="button" class="del" data-action="cancel" data-id="'+a.id+'">Cancel appointment</button>':''}${patient&&a.status==='confirmed'&&apptFuture(a)?'<button type="button" data-action="calendar" data-id="'+a.id+'">Add to calendar</button>':''}</div>${editable?`<form hidden class="appt-change-form" data-kind="reschedule" data-id="${a.id}"><label>New date and time<input type="datetime-local" name="scheduled_at" required min="${minTime()}" value="${esc(apptLocalValue(a.scheduled_at))}"></label><p class="note">The new time must be confirmed again by your care team.</p><button class="pri" type="submit">Request reschedule</button></form>`:''}${staffOptions.length?`<form class="appt-change-form" data-kind="staff" data-id="${a.id}"><label>Update status<select name="status" required><option value="">Choose action</option>${staffOptions.map(status=>'<option value="'+status+'">'+esc(status==='confirmed'?'Confirm booking':status==='declined'?'Decline request':status==='cancelled'?'Cancel appointment':status==='completed'?'Mark completed':'Mark no-show')+'</option>').join('')}</select></label><label>Message for patient (optional)<input name="staff_note" maxlength="500" placeholder="Confirmation or update details"></label><button class="pri" type="submit">Update appointment</button></form>`:''}</article>`;
+      return `<article class="appt-card"><div class="appt-card-head"><div><small>Appointment #${a.id}${patient?'':' · '+esc(a.patient_name)+' (ID '+a.patient_id+')'}</small><h3>${esc(a.doctor_name)}</h3><p>${esc(a.facility_name)}${a.specialty?' · '+esc(a.specialty):''}</p></div>${apptBadge(a)}</div><div class="appt-date">${ico('clock')} <b>${esc(apptDate(a.scheduled_at))}</b></div>${a.visit_reason?'<p class="note">Reason: '+esc(a.visit_reason)+'</p>':''}${a.previous_scheduled_at?'<p class="note">Rescheduled from '+esc(apptDate(a.previous_scheduled_at))+'</p>':''}${a.staff_note?'<p class="appt-staff-note">Care-team note: '+esc(a.staff_note)+'</p>':''}${a.status==='requested'&&!apptFuture(a)?'<p class="note">The requested date has passed. '+(canReschedule?'Reschedule or cancel this request.':'Cancel and book a new published slot.')+'</p>':''}<div class="appt-actions">${canReschedule?'<button type="button" data-action="reschedule" data-id="'+a.id+'">Reschedule</button>':''}${editable?'<button type="button" class="del" data-action="cancel" data-id="'+a.id+'">Cancel appointment</button>':''}${patient&&a.status==='confirmed'&&apptFuture(a)?'<button type="button" data-action="calendar" data-id="'+a.id+'">Add to calendar</button>':''}</div>${canReschedule?`<form hidden class="appt-change-form" data-kind="reschedule" data-id="${a.id}"><label>New available date and time<select name="slot_id" required><option value="">Choose a time</option></select></label><p class="note">Choose another published time with the same doctor. Your care team must confirm it again.</p><button class="pri" type="submit" disabled>Request reschedule</button></form>`:editable?'<p class="note">This older appointment has no directory slot. Cancel it and book an available time from the doctor directory if you need to change it.</p>':''}${staffOptions.length?`<form class="appt-change-form" data-kind="staff" data-id="${a.id}"><label>Update status<select name="status" required><option value="">Choose action</option>${staffOptions.map(status=>'<option value="'+status+'">'+esc(status==='confirmed'?'Confirm booking':status==='declined'?'Decline request':status==='cancelled'?'Cancel appointment':status==='completed'?'Mark completed':'Mark no-show')+'</option>').join('')}</select></label><label>Message for patient (optional)<input name="staff_note" maxlength="500" placeholder="Confirmation or update details"></label><button class="pri" type="submit">Update appointment</button></form>`:''}</article>`;
     }).join('')||'<p class="empty">No appointments match this view.</p>';
   };
   draw();
   main.querySelectorAll('.appt-tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;draw();});
   $('#appt-search').oninput=draw;
   const complete=async(message)=>{toast(message);if(view==='appointments')await render();};
-  if(patient){
-    $('#appt-new').onclick=()=>{const section=$('#appt-book');section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});section.querySelector('input').focus();};
-    $('#appt-book-form').onsubmit=async e=>{
-      e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;
-      try{const d=Object.fromEntries(new FormData(form));await api('/appointments',{method:'POST',json:{doctor_name:d.doctor_name.trim(),facility_name:d.facility_name.trim(),specialty:d.specialty.trim()||null,visit_reason:d.visit_reason.trim()||null,scheduled_at:apptTime(d.scheduled_at)}});await complete('Appointment request sent');}
-      catch(error){toast(error.message,1);button.disabled=false;}
-    };
-  }
+  if(patient)$('#appt-new').onclick=()=>{const section=$('#appt-book');section.scrollIntoView({behavior:'smooth',block:'start'});section.querySelector('input')?.focus();};
+  const directory=$('#doctor-directory');
+  const loadDirectory=()=>DoctorDirectory.render(directory,{api,esc,toast,staff:!patient,complete});
+  if(patient)loadDirectory();
+  else $('#appt-book').ontoggle=()=>{if($('#appt-book')?.open&&!directory.dataset.loaded){directory.dataset.loaded='true';loadDirectory();}};
   list.onclick=async e=>{
     const button=e.target.closest('button[data-action]');if(!button||button.disabled)return;
     const id=Number(button.dataset.id),a=items.find(x=>x.id===id);if(!a)return;
     if(button.dataset.action==='calendar'){apptCalendar(a);return;}
-    if(button.dataset.action==='reschedule'){const form=button.closest('.appt-card').querySelector('form[data-kind=reschedule]');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('input').focus();return;}
+    if(button.dataset.action==='reschedule'){const form=button.closest('.appt-card').querySelector('form[data-kind=reschedule]');form.hidden=!form.hidden;if(!form.hidden){await DoctorDirectory.reschedule(form,a,api,esc);form.querySelector('select').focus();}return;}
     if(button.dataset.action==='cancel'&&confirm('Cancel this appointment?')){button.disabled=true;try{await api('/appointments/'+id+'/cancel',{method:'PATCH'});await complete('Appointment cancelled');}catch(error){toast(error.message,1);button.disabled=false;}}
   };
   list.onsubmit=async e=>{
@@ -4398,7 +4392,7 @@ async function renderAppointments(){
     const id=Number(form.dataset.id),d=Object.fromEntries(new FormData(form)),isStaff=form.dataset.kind==='staff';
     if(isStaff&&d.status==='confirmed'&&!confirm('Confirm only if you have arranged this visit with the doctor or clinic. Continue?'))return;
     button.disabled=true;
-    try{if(isStaff){await api('/appointments/'+id+'/status',{method:'PATCH',json:{status:d.status,staff_note:d.staff_note.trim()||null}});await complete('Appointment updated');}else{await api('/appointments/'+id+'/reschedule',{method:'PATCH',json:{scheduled_at:apptTime(d.scheduled_at)}});await complete('Reschedule request sent');}}
+    try{if(isStaff){await api('/appointments/'+id+'/status',{method:'PATCH',json:{status:d.status,staff_note:d.staff_note.trim()||null}});await complete('Appointment updated');}else{await api('/appointments/'+id+'/reschedule',{method:'PATCH',json:{slot_id:Number(d.slot_id)}});await complete('Reschedule request sent');}}
     catch(error){toast(error.message,1);button.disabled=false;}
   };
 }

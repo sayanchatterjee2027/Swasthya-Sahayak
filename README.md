@@ -204,3 +204,12 @@ The first implementation slice is available on the `development` branch. See `do
 
 ## Next: Milestone 4
 Complete the patient and healthcare-worker mobile experiences, administrative analytics and monitoring, full system testing, project documentation, Docker/cloud deployment validation, and final demonstration.
+
+
+### Doctor directory and appointment booking
+
+- In the admin portal, open **Appointment requests → Doctor directory & appointment timing**. Add a doctor with their actual name, specialty, qualification, clinic, address and registration details where available.
+- Select **Manage timing**, enter a start and end date/time, and choose minutes per visit to publish individual slots. Only publish times confirmed by the doctor or clinic. Authorized healthcare workers with Manage appointments permission may manage their own doctor entries; administrators can manage all entries.
+- Patients select a listed doctor, choose an available published time and send a booking request. A pending request reserves the slot; care-team confirmation is still required. Cancelling or declining releases the time; rescheduling reserves another published slot with the same doctor.
+- Existing free-text appointments remain visible and can be cancelled or managed by staff. They must be rebooked through the directory to change timing. No example doctors or unverified appointment times are seeded.
+- The new tables are created by the application startup's `Base.metadata.create_all`. For managed PostgreSQL deployments where the app user cannot create tables, apply `migrations/20261214_add_doctor_directory.sql` with an appropriately authorized database user before deploying. No existing appointment rows are replaced.

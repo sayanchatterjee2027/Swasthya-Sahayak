@@ -1,0 +1,36 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {test}=require('node:test');
+const source=fs.readFileSync('frontend/appointment-directory.js','utf8');
+const html=fs.readFileSync('frontend/index.html','utf8');
+const directory=vm.runInNewContext(source+'\nDoctorDirectory');
+const esc=value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const doctor={id:1,name:'Dr. Example <test>',specialty:'General medicine',qualification:'MBBS',facility_name:'Test Clinic',address:'Test address',registration_number:'TEST',is_active:true,available_slots:2,can_manage:true,next_available:new Date(Date.now()+86400000).toISOString()};
+test('directory displays named doctors and availability, not a free-text appointment form',()=>{
+ const markup=directory.card(doctor,false,esc);
+ for(const text of ['Dr. Example &lt;test>','General medicine','MBBS','Test Clinic','Test address','2 available slots','Next:','View times & book'])assert.ok(markup.includes(text),text);
+ assert.ok(!markup.includes('Edit doctor'));
+ assert.ok(directory.card({...doctor,available_slots:0},false,esc).includes('disabled'));
+ assert.ok(directory.card(doctor,true,esc).includes('Manage timing'));
+ assert.ok(directory.card(doctor,true,esc).includes('Edit doctor'));
+ assert.ok(!directory.card({...doctor,can_manage:false},true,esc).includes('Edit doctor'));
+ assert.ok(!html.includes('id="appt-book-form"'));
+ assert.match(html,/Find a doctor & book appointment/);
+ assert.match(html,/DoctorDirectory\.reschedule\(form,a,api,esc\)/);
+ assert.match(source,/slot_id:Number\(form\.elements\.slot_id\.value\)/);
+ assert.match(html,/json:\{slot_id:Number\(d\.slot_id\)\}/);
+});
+test('only future unreserved slots appear and rescheduling uses the same doctor',async()=>{
+ const slot={id:1,starts_at:new Date(Date.now()+3600000).toISOString(),ends_at:new Date(Date.now()+5400000).toISOString(),booked:false};
+ const slots=[slot,{...slot,id:2,booked:true},{...slot,id:3,starts_at:new Date(Date.now()-3600000).toISOString()}];
+ const markup=directory.slotOptions(slots,esc);
+ assert.ok(markup.includes('value="1"'));
+ assert.ok(!markup.includes('value="2"'));
+ assert.ok(!markup.includes('value="3"'));
+ const button={disabled:false},select={innerHTML:'',get options(){return Array.from(this.innerHTML.matchAll(/<option /g));}};
+ const form={isConnected:true,elements:{slot_id:select},querySelector:()=>button};
+ await directory.reschedule(form,{doctor_id:99},async path=>{assert.equal(path,'/appointments/doctors/99/slots');return slots;},esc);
+ assert.equal(button.disabled,false);
+ assert.ok(select.innerHTML.includes('value="1"'));
+ await directory.reschedule(form,{doctor_id:99},async()=>[],esc);
+ assert.equal(button.disabled,true);
+});

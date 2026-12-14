@@ -1,0 +1,26 @@
+/* Doctor directory and published appointment schedule */
+#main .doctor-search{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+#main .doctor-search label{margin:0;flex:1;min-width:160px}
+#main .doctor-search button{min-height:44px}
+#main .doctor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}
+#main .doctor-card{display:flex;flex-direction:column;gap:9px;margin:0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:17px;min-width:0;overflow-wrap:anywhere}
+#main .doctor-card-head{display:flex;align-items:center;gap:12px}
+#main .doctor-card-head h3{font-size:1.1rem;line-height:1.3;margin:0 0 3px}
+.doctor-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:15px;display:grid;place-items:center;background:var(--tint);color:var(--accent);font-weight:800}
+.doctor-specialty{font-size:.86rem;color:var(--accent)}.doctor-card small{display:block;color:var(--mute);font-size:.78rem}
+#main .doctor-location,#main .doctor-next{margin:0;font-size:.85rem}
+#main .doctor-availability{display:flex;gap:7px;align-items:center;font-size:.8rem;font-weight:650;color:var(--mute)}
+.doctor-dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:0 0 9px}.doctor-dot[data-available=true]{background:#18ae82}
+.doctor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:auto}
+#main .doctor-actions button{flex:1;min-height:40px;margin:0}
+#main .doctor-schedule-panel{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.doctor-schedule-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.doctor-schedule-title p{margin:4px 0 8px}
+#main .doctor-editor{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:13px}
+#main .doctor-editor summary{font-weight:700;color:var(--accent);cursor:pointer}
+#main .doctor-active{display:flex;gap:8px;align-items:center}#main .doctor-active input{width:18px;height:18px;min-height:0;margin:0}
+#main .doctor-slot-list{display:grid;gap:7px;max-height:350px;overflow:auto}
+#main .doctor-slot-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.doctor-slot-row span{flex:1;min-width:140px}.doctor-slot-row small{color:var(--mute)}
+#main .doctor-slot-row button{margin:0}
+#main #doctor-slots-form{margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+@media(max-width:650px){#main .doctor-grid{grid-template-columns:1fr}#main .doctor-search button{width:100%}#main .doctor-schedule-panel{padding:12px}#main .doctor-card{padding:14px}#main .doctor-actions button{min-height:44px}#main #doctor-book-form button.pri{width:100%}}
