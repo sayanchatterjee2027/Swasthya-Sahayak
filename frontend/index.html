@@ -3351,13 +3351,14 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 #auth[hidden],#app[hidden]{display:none!important}
 body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
+<link rel="stylesheet" href="/app/mobile.css">
 </head>
 <body>
 <div id="auth">
   <div class="atop"><button class="theme" type="button"></button></div>
   <div class="hero">
     <div class="brand"><span class="logo"></span><b>Swasthya Sahayak</b></div>
-    <p class="tag">Understand prescriptions, reports and discharge summaries, and keep every health record in one safe place.</p>
+    <p class="tag"><span class="mobile-welcome-heading">Healthcare, made simpler.</span>Understand prescriptions, reports and discharge summaries, and keep every health record in one safe place.</p>
     <div class="chips"><span>নমস্কার</span><span>नमस्ते</span><span>Welcome</span></div>
     <ul class="points"><li>Health guidance in your own language</li><li>Upload and keep medical documents</li><li>One timeline for the whole health history</li></ul>
   </div>
@@ -3384,6 +3385,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
     <main id="main"></main>
   </div>
+  <nav id="mobile-shortcuts" aria-label="Quick navigation"></nav>
 </div>
 <div id="sahajjo-widget" class="sahajjo-widget" hidden>
   <button id="sahajjo-launcher" class="sahajjo-launcher" type="button" aria-label="Open Sahayak AI" title="Chat with Sahayak"><img class="sahayak-bot-image launcher-image" src="/app/assets/sahayak-bot.png" alt=""></button>
@@ -3471,6 +3473,7 @@ function setDrawer(open) {
   $('#mobile-menu').setAttribute('aria-expanded', String(open));
   $('#portal-sidebar').inert = mobileMenu.matches && !open;
   $('#mobile-menu').closest('.top').parentElement.inert = open;
+  $('#mobile-shortcuts').inert = open;
   if (open) $('#dots').focus();
   else if (wasOpen && mobileMenu.matches) $('#mobile-menu').focus();
 }
@@ -3609,6 +3612,28 @@ const IC = {
 };
 const NAVI = { notifications: 'bell', labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+function mobileShortcutLinks(role) {
+  const home=role==='patient'?'dashboard':role==='healthcare_worker'?'workerOverview':'stats';
+  const records=role==='patient'?['timeline','Records','folder']:role==='healthcare_worker'?['patients','Patients','users']:['users','Users','users'];
+  return [[home,'Home','grid'],['appointments','Appointments','cal'],['labs','Labs','flask'],records];
+}
+function mobileShortcutCurrent(role,v) {
+  if(role==='patient'&&REC.includes(v))return 'timeline';
+  if(v==='patient')return role==='admin'?'users':role==='healthcare_worker'?'patients':v;
+  return v;
+}
+function renderMobileShortcuts(role) {
+  const bar=$('#mobile-shortcuts');
+  bar.innerHTML=mobileShortcutLinks(role).map(([v,label,icon])=>'<button type="button" data-quick="'+v+'"><span class="quick-icon">'+ico(icon)+'</span><span>'+label+'</span></button>').join('');
+  bar.querySelectorAll('button[data-quick]').forEach(button=>button.onclick=()=>go(button.dataset.quick));
+}
+function updateMobileShortcuts(role,v) {
+  const active=mobileShortcutCurrent(role,v);
+  $('#mobile-shortcuts').querySelectorAll('button[data-quick]').forEach(button=>{
+    if(button.dataset.quick===active)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+}
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
 let isNew = false, registrationRole = null;
@@ -3771,6 +3796,7 @@ function out() {
   tok = null; me = null; sessionStorage.removeItem('t');
   resetMenu();
   $('#app').hidden = true;
+  $('#mobile-shortcuts').replaceChildren();
   $('#sahajjo-widget').hidden = true;
   $('#sahajjo-panel').hidden = true;
   $('#sahajjo-panel').classList.remove('is-open','is-closing');
@@ -3812,6 +3838,7 @@ async function boot() {
   $('#nav').innerHTML = N.map(n => Array.isArray(n)
     ? `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`
     : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-${n.group}" title="${n.label}"><span class="nav-group-leading">${ico(n.group==='worker-records'?'users':'folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-${n.group}" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
+  renderMobileShortcuts(me.role);
   requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
   document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
   document.querySelectorAll('#nav .nav-group-toggle').forEach(toggle=>{
@@ -3876,7 +3903,10 @@ function go(v, goingBack=false) {
   navCurrent=next;
   $('#app-navigation-back').hidden=!navHistory.length;
   if (view === 'voice' && v !== 'voice' && window.__stopSahayakVoice) { window.__stopSahayakVoice(); window.__stopSahayakVoice = null; }
+  const changedView=view!==v;
   view = v;
+  updateMobileShortcuts(me.role,v);
+  if(mobileMenu.matches&&changedView)window.scrollTo(0,0);
   document.body.classList.toggle('voice-assistant-active', v === 'voice');
   const sahajjoWidget = document.getElementById('sahajjo-widget');
   const sahajjoPanel = document.getElementById('sahajjo-panel');

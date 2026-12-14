@@ -1,0 +1,102 @@
+/* Mobile-only presentation. Desktop layouts and features remain unchanged. */
+.mobile-welcome-heading,#mobile-shortcuts{display:none}
+
+@media(max-width:800px), (max-width:950px) and (max-height:500px){
+  #auth:not([hidden]){gap:11px 8px}
+  /* The existing five-row auth grid keeps the theme button beside the brand,
+     and all welcome content spans both columns without hiding any messages. */
+  #auth:not([hidden])::before{
+    content:"";grid-area:2/1/5/-1;align-self:stretch;pointer-events:none;
+    border:1px solid #cce8e3;border-radius:22px;
+    background:radial-gradient(ellipse at 100% 0%,#b9eee5 0,transparent 65%),linear-gradient(135deg,#e8f9f6,#f4fbfd);
+  }
+  #auth .hero :is(.tag,.chips,.points){position:relative;z-index:1}
+  #auth .hero .brand .logo{box-shadow:0 4px 12px #087c7333}
+  #auth .hero .tag{margin:15px 16px 0;color:var(--ink);font-size:.87rem;line-height:1.5}
+  #auth .hero .mobile-welcome-heading{
+    display:block;margin-bottom:7px;font-size:clamp(1.2rem,5.5vw,1.65rem);
+    font-weight:750;line-height:1.2;letter-spacing:-.025em;color:var(--accent)
+  }
+  #auth .hero .chips{margin:0 16px}
+  #auth .hero .chips span{box-shadow:none;border:1px solid var(--line);font-weight:650}
+  #auth .hero .points{margin:0 16px 15px;color:var(--mute);gap:3px;font-size:.79rem}
+  #auth .hero .points li::before{border-color:var(--accent)}
+  #auth .atop .theme{border-radius:14px;background:var(--card);font-weight:650;font-size:.8rem}
+  #auth .panel,#auth:has(#reset-panel:not([hidden])) .panel{
+    border:1px solid var(--line);border-radius:22px;
+    box-shadow:0 5px 24px rgba(16,65,74,.07);padding:clamp(16px,4.5vw,24px)
+  }
+  #auth .panel h2{margin-bottom:6px;font-size:clamp(1.35rem,5.5vw,1.65rem);line-height:1.3}
+  #auth .panel>#ps{margin-bottom:16px;line-height:1.5}
+  #auth .panel :is(input:not([type=checkbox]):not([type=radio]),select){min-height:48px;border-radius:13px}
+  #auth .panel #af button.pri,#auth .panel #reset-form button.pri{min-height:50px;border-radius:13px;font-weight:750}
+  #auth .panel .fl .eye{min-width:44px;justify-content:center;align-items:center}
+  #auth .account-create-button{width:100%;border-radius:13px}
+  html[data-theme=dark] #auth:not([hidden])::before{
+    border-color:#3b606d;
+    background:radial-gradient(ellipse at 100% 0%,#245e61 0,transparent 65%),linear-gradient(135deg,#203f4e,#1c3448);
+  }
+  html[data-theme=dark] #auth .panel{box-shadow:0 7px 20px #07162055}
+  html[data-theme=dark] #auth .panel #af button.pri,
+  html[data-theme=dark] #auth .panel #reset-form button.pri{background:#45ebd2;color:#062832;border-color:#76ffea}
+}
+
+@media(max-width:700px){
+  :root{--mobile-shortcuts-height:68px}
+  #app .top{
+    min-height:64px;gap:9px;padding:9px 12px!important;
+    background:var(--card);border-bottom:1px solid var(--line);
+    box-shadow:0 3px 14px #102d360b
+  }
+  #app .top #who{flex-wrap:nowrap;gap:8px}
+  #app .top .user-avatar{width:36px;height:36px;border-radius:12px}
+  #app .top .user-greeting b{font-size:.91rem}
+  #app .top .user-greeting small{font-size:.72rem}
+  #app .top :is(#mobile-menu,#portal-notifications-bell){border-radius:13px;background:var(--tint);border-color:var(--line);color:var(--accent)}
+  #app:not(.mini) #portal-sidebar{width:min(320px,88vw)!important;border-radius:0 22px 22px 0;box-shadow:12px 0 35px #102d3633}
+  #app:not(.mini) #portal-sidebar #nav button span:not(.action-icon):not(.nav-group-leading):not(.nav-group-chevron){
+    min-width:0!important;flex:0 1 auto!important;white-space:normal!important;overflow-wrap:anywhere!important
+  }
+  #app #portal-sidebar #nav button{border-radius:13px}
+  #app #main{padding-left:14px;padding-right:14px;padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;min-width:0}
+  #app #main :is(.ad-panel,.dose-panel,.overview-panel,.appt-panel,.lab-panel,.record-card,.notification-item){
+    border-radius:18px;min-width:0;box-shadow:0 2px 10px #103b4410
+  }
+  #app #main :is(.ad-kpi,.overview-metric,.dose-stats article){border-radius:16px;min-width:0}
+  #app #main :is(.ad-heading,.patient-dash-head,.staff-overview-head) h2{line-height:1.3;font-size:clamp(1.3rem,5vw,1.6rem)}
+  #app #main button.pri,#app #app-back{min-height:44px;border-radius:12px}
+  #app #main .ad-tools{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  #app #main .ad-tools button:last-child{grid-column:1/-1}
+  #app #main:has(.sahajjo-layout){height:auto!important;overflow:visible!important}
+  /* Direct child of the portal: avoids fixed-position containment by the
+     main grid wrapper. The full menu remains available from the top header. */
+  #app:not([hidden]) #mobile-shortcuts:not(:empty){
+    position:fixed;inset:auto 0 0;z-index:40;display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+    min-height:calc(var(--mobile-shortcuts-height) + env(safe-area-inset-bottom));
+    padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 22px #102d3610;
+  }
+  #mobile-shortcuts button{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;min-width:0;min-height:50px;padding:3px 2px;border:0;
+    border-radius:14px;background:transparent;color:var(--mute);font-size:clamp(10px,2.8vw,12px);font-weight:650;line-height:1.2;text-align:center
+  }
+  #mobile-shortcuts .quick-icon{display:grid;place-items:center;border-radius:99px;width:48px;height:27px}
+  #mobile-shortcuts svg{width:21px;height:21px}
+  #mobile-shortcuts button[aria-current="page"]{color:var(--accent);font-weight:750}
+  #mobile-shortcuts button[aria-current="page"] .quick-icon{background:var(--tint)}
+  #mobile-shortcuts button:active{background:var(--tint)}
+  #app.drawer-open #mobile-shortcuts,body:has(#viewer:not([hidden])) #mobile-shortcuts{visibility:hidden}
+  /* Keep focused inputs and document/chat controls clear of fixed mobile UI. */
+  body:has(#app input:not([type=checkbox]):not([type=radio]):focus,#app textarea:focus) #mobile-shortcuts{visibility:hidden}
+  body:has(#app:not([hidden])) #sahajjo-widget{bottom:calc(78px + env(safe-area-inset-bottom));right:10px}
+  body:has(#app:not([hidden])) #sahajjo-widget .sahajjo-panel{max-height:calc(100dvh - 166px - env(safe-area-inset-bottom))}
+  body:has(#app:not([hidden])) #toast{bottom:calc(82px + env(safe-area-inset-bottom))}
+  html[data-theme=dark] #app #main :is(.ad-panel,.dose-panel,.overview-panel,.appt-panel,.lab-panel,.record-card,.notification-item){box-shadow:0 3px 12px #09172555}
+  html[data-theme=dark] #mobile-shortcuts button[aria-current="page"] .quick-icon{background:#28565e}
+}
+@media(max-width:360px){
+  #app .top .user-avatar{display:none}
+  #app #main{padding-left:10px;padding-right:10px}
+}
