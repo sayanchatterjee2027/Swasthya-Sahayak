@@ -112,3 +112,79 @@ def test_doctor_directory_permissions_and_timing(client):
     declined = client.patch(f"{API}/appointments/{booked.json()['id']}/status",headers=admin,json={"status":"declined"})
     assert declined.status_code == 200
     assert client.post(f"{API}/appointments",headers=patient,json={"slot_id":slots[0]["id"]}).status_code == 201
+
+
+def test_verified_worker_doctors_are_linked_automatically(client):
+    register_patient(client)
+    admin = login(client, "9000000000", "AdminPass123")
+    patient = login(client, "9876543210")
+    asha = login(client, "9123456780")
+    asha_id = client.get(f"{API}/auth/me", headers=asha).json()["id"]
+    assert client.patch(f"{API}/admin/workers/{asha_id}/verify", headers=admin).status_code == 200
+    created = client.post(f"{API}/admin/accounts", headers=admin, json={
+        "full_name": "Dr. Linked Worker", "phone": "9123456782", "email": "private@example.com",
+        "password": "Passw0rd!", "role": "healthcare_worker", "worker_type": "doctor",
+        "facility_name": "Worker Clinic", "permissions": ["manage_appointments", "view_assigned_patients"]
+    })
+    assert created.status_code == 201, created.text
+    worker_id = created.json()["id"]
+    worker = login(client, "9123456782")
+    assert client.put(f"{API}/workers/me/profile", headers=worker, json={
+        "registration_number": "MED-TEST", "district": "Hooghly", "state": "West Bengal", "languages_spoken": ["bn", "en"]
+    }).status_code == 200
+    url = f"{API}/appointments/doctors"
+    assert client.get(url, headers=patient).json()["items"] == []
+    verify = f"{API}/admin/workers/{worker_id}/verify"
+    assert client.patch(verify, headers=admin).status_code == 200
+    listed = client.get(url, headers=patient)
+    assert listed.status_code == 200, listed.text
+    doctor, = listed.json()["items"]
+    assert doctor["name"] == "Dr. Linked Worker"
+    assert doctor["facility_name"] == "Worker Clinic"
+    assert doctor["registration_number"] == "MED-TEST"
+    assert doctor["languages_spoken"] == ["bn", "en"]
+    assert doctor["service_area"] == "Hooghly, West Bengal"
+    assert doctor["linked_worker"] and doctor["worker_verified"]
+    assert doctor["available_slots"] == 0
+    assert "phone" not in doctor and "email" not in doctor and "worker_id" not in doctor
+    assert client.get(url, headers=patient).json()["items"][0]["id"] == doctor["id"]
+    assert client.get(url, headers=worker).json()["items"][0]["can_manage"]
+    detail = f"{url}/{doctor['id']}"
+    edit = client.put(detail, headers=admin, json={
+        "name": "Incorrect override", "facility_name": "Incorrect", "registration_number": "Wrong",
+        "specialty": "General medicine", "qualification": "MBBS", "address": "Clinic address"
+    })
+    assert edit.status_code == 200, edit.text
+    assert edit.json()["name"] == doctor["name"]
+    assert edit.json()["registration_number"] == "MED-TEST"
+    assert edit.json()["specialty"] == "General medicine"
+    assert client.put(f"{API}/workers/me/profile", headers=worker, json={"facility_name": "Updated Clinic"}).status_code == 200
+    assert client.get(url, headers=patient).json()["items"][0]["facility_name"] == "Updated Clinic"
+    start = datetime.now(timezone.utc) + timedelta(days=3)
+    slots = client.post(detail+"/slots", headers=worker, json={
+        "starts_at": start.isoformat(), "ends_at": (start+timedelta(hours=1)).isoformat(), "duration_minutes": 30
+    })
+    assert slots.status_code == 201, slots.text
+    assert client.get(url, headers=patient).json()["items"][0]["available_slots"] == 2
+    booked = client.post(f"{API}/appointments", headers=patient, json={"slot_id": slots.json()[0]["id"]})
+    assert booked.status_code == 201, booked.text
+    assert booked.json()["doctor_name"] == doctor["name"] and booked.json()["facility_name"] == "Updated Clinic"
+    assert client.patch(verify+"?verified=false", headers=admin).status_code == 200
+    assert client.get(url, headers=patient).json()["items"] == []
+    assert client.get(detail+"/slots", headers=patient).json() == []
+    assert client.post(f"{API}/appointments", headers=patient, json={"slot_id": slots.json()[1]["id"]}).status_code == 409
+    assert client.patch(verify, headers=admin).status_code == 200
+    assert client.get(url, headers=patient).json()["items"][0]["id"] == doctor["id"]
+    assert client.post(url, headers=admin, json={
+        "name": doctor["name"], "facility_name": "Updated Clinic", "specialty": "General medicine"
+    }).status_code == 409
+    assert client.patch(f"{API}/admin/users/{worker_id}/active?is_active=false", headers=admin).status_code == 200
+    assert client.get(url, headers=patient).json()["items"] == []
+    assert client.post(f"{API}/appointments", headers=patient, json={"slot_id": slots.json()[1]["id"]}).status_code == 409
+    assert client.patch(f"{API}/admin/users/{worker_id}/active?is_active=true", headers=admin).status_code == 200
+    assert client.get(url, headers=patient).json()["items"][0]["id"] == doctor["id"]
+    assert client.put(f"{API}/workers/me/profile", headers=worker, json={"worker_type": "nurse"}).json()["is_verified"] is False
+    assert client.get(url, headers=patient).json()["items"] == []
+    # An already-verified non-doctor cannot grant themselves doctor status.
+    assert client.put(f"{API}/workers/me/profile", headers=asha, json={"worker_type": "doctor"}).json()["is_verified"] is False
+    assert client.get(url, headers=patient).json()["items"] == []

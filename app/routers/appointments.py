@@ -8,10 +8,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from ..notifications import notify_admins, notify_patient_team
-from ..constants import Role
+from ..constants import Role, WorkerType
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
-from ..models import Appointment, AppointmentDoctor, AppointmentSlot, AppointmentSlotBooking, PatientWorkerLink, User
+from ..models import Appointment, AppointmentDoctor, AppointmentSlot, AppointmentSlotBooking, AppointmentDoctorWorker, PatientWorkerLink, User, WorkerProfile
 from ..schemas import (AppointmentCreate, AppointmentDoctorInput, AppointmentListOut, AppointmentOut,
                        AppointmentReschedule, AppointmentSlotsInput, AppointmentStaffUpdate)
 
@@ -67,10 +67,93 @@ def _save(db: Session, row: Appointment):
     return row
 
 
+def _eligible_worker(worker):
+    return bool(worker and worker.role == Role.healthcare_worker.value and worker.is_active
+                and worker.worker_profile and worker.worker_profile.is_verified
+                and worker.worker_profile.worker_type == WorkerType.doctor.value)
+
+
+def _linked_worker(doctor):
+    return doctor.worker_link.worker if doctor.worker_link else None
+
+
+def _doctor_active(doctor):
+    return doctor.is_active and (not doctor.worker_link or _eligible_worker(_linked_worker(doctor)))
+
+
+def _professional_details(doctor):
+    worker = _linked_worker(doctor)
+    if worker and worker.worker_profile:
+        profile = worker.worker_profile
+        return worker.full_name, (profile.facility_name or "").strip() or "Facility not specified", profile.registration_number
+    return doctor.name, doctor.facility_name, doctor.registration_number
+
+
+def _sync_worker_doctors(db: Session):
+    """Provision stable appointment identities for verified doctors, including
+    existing accounts. Read their professional details live, not from a copy.
+    """
+    ids = (db.query(User.id).join(WorkerProfile, WorkerProfile.user_id == User.id)
+           .outerjoin(AppointmentDoctorWorker, AppointmentDoctorWorker.worker_id == User.id)
+           .filter(User.role == Role.healthcare_worker.value, User.is_active.is_(True),
+                   WorkerProfile.worker_type == WorkerType.doctor.value, WorkerProfile.is_verified.is_(True),
+                   AppointmentDoctorWorker.worker_id.is_(None)).order_by(User.id).all())
+    if not ids:
+        return
+    for (worker_id,) in ids:
+        try:
+            with db.begin_nested():
+                worker = db.query(User).filter_by(id=worker_id).with_for_update().first()
+                if not _eligible_worker(worker) or db.query(AppointmentDoctorWorker).filter_by(worker_id=worker_id).first():
+                    continue
+                profile = worker.worker_profile
+                facility = (profile.facility_name or "").strip() or "Facility not specified"
+                matching = db.query(AppointmentDoctor).filter_by(name=worker.full_name, facility_name=facility).first()
+                # Reuse a previously entered provider only when the registration
+                # number also establishes the professional identity.
+                if (matching and not matching.worker_link and profile.registration_number
+                        and matching.registration_number == profile.registration_number):
+                    doctor = matching
+                else:
+                    # The old manual directory has a name/facility uniqueness
+                    # constraint. Preserve different providers with the same
+                    # name without overwriting either professional record.
+                    stored_name = worker.full_name if not matching else f"Worker doctor #{worker.id}"
+                    doctor = AppointmentDoctor(name=stored_name, facility_name=facility,
+                        specialty="Specialty not specified", registration_number=profile.registration_number,
+                        is_active=True, created_by_id=worker.id)
+                    db.add(doctor)
+                doctor.worker_link = AppointmentDoctorWorker(worker_id=worker.id)
+                db.flush()
+        except IntegrityError:
+            # Another request may already have provisioned the same worker.
+            if not db.query(AppointmentDoctorWorker).filter_by(worker_id=worker_id).first():
+                raise
+    db.commit()
+
+
+def _reject_linked_duplicate(db: Session, payload: AppointmentDoctorInput):
+    """Tell staff to edit linked records instead of recreating their identity."""
+    workers = (db.query(User, WorkerProfile)
+               .join(WorkerProfile, WorkerProfile.user_id == User.id)
+               .join(AppointmentDoctorWorker, AppointmentDoctorWorker.worker_id == User.id)
+               .filter(User.role == Role.healthcare_worker.value,
+                       func.lower(User.full_name) == payload.name.casefold()).all())
+    for _, profile in workers:
+        facility = (profile.facility_name or "").strip() or "Facility not specified"
+        if facility.casefold() == payload.facility_name.casefold() or (
+                payload.registration_number and profile.registration_number == payload.registration_number):
+            raise HTTPException(409, "This doctor is already linked to Healthcare Worker Records; edit the linked doctor instead")
+
+
+def _doctor_owner(doctor):
+    return doctor.worker_link.worker_id if doctor.worker_link else doctor.created_by_id
+
+
 def _can_edit_doctor(db: Session, user: User, doctor: Optional[AppointmentDoctor] = None):
     return (user.role in (Role.admin.value, Role.healthcare_worker.value)
             and user_has_permission(db, user, "manage_appointments")
-            and (doctor is None or user.role == Role.admin.value or doctor.created_by_id == user.id))
+            and (doctor is None or user.role == Role.admin.value or _doctor_owner(doctor) == user.id))
 
 
 def _doctor(db: Session, doctor_id: int, lock=False):
@@ -82,11 +165,20 @@ def _doctor(db: Session, doctor_id: int, lock=False):
 
 
 def _doctor_payload(doctor, can_manage, count=0, next_slot=None):
-    return {**{field: getattr(doctor, field) for field in
-               ("id", "name", "specialty", "qualification", "facility_name", "address",
-                "registration_number", "is_active")},
-            "can_manage": bool(can_manage), "available_slots": count,
-            "next_available": as_utc(next_slot).isoformat() if next_slot else None}
+    name, facility, registration = _professional_details(doctor)
+    worker = _linked_worker(doctor)
+    active = _doctor_active(doctor)
+    profile = worker.worker_profile if worker else None
+    return {"id": doctor.id, "name": name, "facility_name": facility,
+            "specialty": doctor.specialty, "qualification": doctor.qualification,
+            "address": doctor.address, "registration_number": registration,
+            "is_active": active, "accepting_bookings": doctor.is_active,
+            "linked_worker": doctor.worker_link is not None,
+            "worker_verified": _eligible_worker(worker),
+            "languages_spoken": (profile.languages_spoken or "").split(",") if profile and profile.languages_spoken else [],
+            "service_area": ", ".join(x for x in (profile.district, profile.state) if x) if profile else None,
+            "can_manage": bool(can_manage), "available_slots": count if active else 0,
+            "next_available": as_utc(next_slot).isoformat() if active and next_slot else None}
 
 
 def _slot_payload(slot, booked=False):
@@ -97,21 +189,22 @@ def _slot_payload(slot, booked=False):
 
 @router.get("/doctors")
 def list_doctors(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    query = db.query(AppointmentDoctor)
+    _sync_worker_doctors(db)
+    query = db.query(AppointmentDoctor).options(
+        joinedload(AppointmentDoctor.worker_link).joinedload(AppointmentDoctorWorker.worker).joinedload(User.worker_profile))
     manager = _can_edit_doctor(db, user)
-    if not manager:
-        query = query.filter(AppointmentDoctor.is_active.is_(True))
-    elif user.role != Role.admin.value:
-        query = query.filter((AppointmentDoctor.is_active.is_(True)) | (AppointmentDoctor.created_by_id == user.id))
     availability = {doctor_id: (count, first) for doctor_id, count, first in (
         db.query(AppointmentSlot.doctor_id, func.count(AppointmentSlot.id), func.min(AppointmentSlot.starts_at))
         .outerjoin(AppointmentSlotBooking, AppointmentSlotBooking.slot_id == AppointmentSlot.id)
         .filter(AppointmentSlot.starts_at > now(), AppointmentSlotBooking.slot_id.is_(None))
         .group_by(AppointmentSlot.doctor_id).all())}
-    return {"can_manage": bool(manager), "items": [
-        _doctor_payload(doctor, manager and (user.role == Role.admin.value or doctor.created_by_id == user.id),
-                        *(availability.get(doctor.id, (0, None)) if doctor.is_active else (0, None)))
-        for doctor in query.order_by(AppointmentDoctor.name, AppointmentDoctor.id).all()]}
+    items = []
+    for doctor in query.all():
+        can_manage = manager and (user.role == Role.admin.value or _doctor_owner(doctor) == user.id)
+        if not _doctor_active(doctor) and not can_manage:
+            continue
+        items.append(_doctor_payload(doctor, can_manage, *availability.get(doctor.id, (0, None))))
+    return {"can_manage": bool(manager), "items": sorted(items, key=lambda item: (item["name"].casefold(), item["id"]))}
 
 
 @router.post("/doctors", status_code=201)
@@ -119,6 +212,8 @@ def create_doctor(payload: AppointmentDoctorInput, db: Session = Depends(get_db)
                   user: User = Depends(require_roles(Role.admin, Role.healthcare_worker))):
     if not _can_edit_doctor(db, user):
         raise HTTPException(403, "You do not have permission to manage doctors")
+    _sync_worker_doctors(db)
+    _reject_linked_duplicate(db, payload)
     doctor = AppointmentDoctor(**payload.model_dump(), created_by_id=user.id)
     db.add(doctor)
     _commit(db)
@@ -132,7 +227,11 @@ def edit_doctor(doctor_id: int, payload: AppointmentDoctorInput, db: Session = D
     doctor = _doctor(db, doctor_id, lock=True)
     if not _can_edit_doctor(db, user, doctor):
         raise HTTPException(403, "You do not have permission to edit this doctor")
+    if not doctor.worker_link:
+        _reject_linked_duplicate(db, payload)
     for field, value in payload.model_dump().items():
+        if doctor.worker_link and field in ("name", "facility_name", "registration_number"):
+            continue  # Professional identity comes from Healthcare Worker Records.
         setattr(doctor, field, value)
     _commit(db)
     return _doctor_payload(doctor, True)
@@ -144,7 +243,7 @@ def list_doctor_slots(doctor_id: int, manage: bool = False, db: Session = Depend
     doctor = _doctor(db, doctor_id)
     if manage and not _can_edit_doctor(db, user, doctor):
         raise HTTPException(403, "You do not have permission to manage this doctor's slots")
-    if not doctor.is_active and not manage:
+    if not _doctor_active(doctor) and not manage:
         return []
     query = (db.query(AppointmentSlot, AppointmentSlotBooking.slot_id)
              .outerjoin(AppointmentSlotBooking, AppointmentSlotBooking.slot_id == AppointmentSlot.id)
@@ -160,8 +259,8 @@ def publish_slots(doctor_id: int, payload: AppointmentSlotsInput, db: Session = 
     doctor = _doctor(db, doctor_id, lock=True)
     if not _can_edit_doctor(db, user, doctor):
         raise HTTPException(403, "You do not have permission to manage this doctor's slots")
-    if not doctor.is_active:
-        raise HTTPException(409, "Activate the doctor before publishing appointments")
+    if not _doctor_active(doctor):
+        raise HTTPException(409, "The doctor must be active and any linked healthcare worker must be verified")
     if db.query(AppointmentSlot).filter(AppointmentSlot.doctor_id == doctor_id,
             AppointmentSlot.starts_at < payload.ends_at, AppointmentSlot.ends_at > payload.starts_at).first():
         raise HTTPException(409, "This time range overlaps an existing appointment slot")
@@ -200,7 +299,7 @@ def _available_slot(db: Session, slot_id: int, doctor_id: Optional[int] = None):
         raise HTTPException(400, "Choose a time for the same doctor")
     doctor = _doctor(db, candidate.doctor_id, lock=True)
     slot = db.query(AppointmentSlot).filter_by(id=slot_id).with_for_update().first()
-    if not slot or not doctor.is_active or as_utc(slot.starts_at) <= now():
+    if not slot or not _doctor_active(doctor) or as_utc(slot.starts_at) <= now():
         raise HTTPException(409, "This appointment slot is no longer available")
     if db.query(AppointmentSlotBooking).filter_by(slot_id=slot_id).first():
         raise HTTPException(409, "This appointment slot is already reserved")
@@ -246,8 +345,9 @@ def book_appointment(payload: AppointmentCreate, db: Session = Depends(get_db),
     slot = _available_slot(db, payload.slot_id)
     _check_slot(db, patient.id, slot.starts_at)
     _check_patient_overlap(db, patient.id, slot)
-    row = Appointment(patient_id=patient.id, doctor_name=slot.doctor.name,
-                      facility_name=slot.doctor.facility_name, specialty=slot.doctor.specialty,
+    doctor_name, facility, _ = _professional_details(slot.doctor)
+    row = Appointment(patient_id=patient.id, doctor_name=doctor_name,
+                      facility_name=facility, specialty=slot.doctor.specialty,
                       scheduled_at=slot.starts_at, visit_reason=payload.visit_reason, status="requested")
     row.slot_booking = AppointmentSlotBooking(slot=slot)
     db.add(row)

@@ -34,3 +34,13 @@ test('only future unreserved slots appear and rescheduling uses the same doctor'
  await directory.reschedule(form,{doctor_id:99},async()=>[],esc);
  assert.equal(button.disabled,true);
 });
+test('worker-linked doctor cards identify verified records and use public professional details',()=>{
+ const linked={...doctor,linked_worker:true,worker_verified:true,languages_spoken:['bn','en'],service_area:'Hooghly, West Bengal'};
+ const markup=directory.card(linked,false,esc);
+ assert.ok(markup.includes('Admin-verified healthcare worker'));
+ assert.ok(markup.includes('Hooghly, West Bengal'));
+ assert.ok(markup.includes('Languages:'));
+ assert.ok(!directory.card(doctor,false,esc).includes('Admin-verified'));
+ assert.ok(directory.card({...linked,worker_verified:false,is_active:false,available_slots:0},true,esc).includes('not verified or inactive'));
+ assert.match(source,/identityFields\.forEach\(k=>form\.elements\[k\]\.readOnly=true\)/);
+});

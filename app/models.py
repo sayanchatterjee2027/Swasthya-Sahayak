@@ -121,7 +121,7 @@ class Appointment(Base):
 
 
 class AppointmentDoctor(Base):
-    """Staff-maintained public doctor directory (not automatically verified)."""
+    """Appointment provider, either staff-entered or linked to a verified worker."""
 
     __tablename__ = "appointment_doctors"
     __table_args__ = (UniqueConstraint("name", "facility_name", name="uq_appointment_doctor_facility"),)
@@ -134,6 +134,25 @@ class AppointmentDoctor(Base):
     registration_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+    worker_link: Mapped[Optional["AppointmentDoctorWorker"]] = relationship(
+        back_populates="doctor", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class AppointmentDoctorWorker(Base):
+    """Stable identity for a doctor from Healthcare Worker Records.
+
+    Keep the link row after worker deletion so the provider cannot become an
+    unrelated, externally entered (and bookable) doctor.
+    """
+
+    __tablename__ = "appointment_doctor_workers"
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("appointment_doctors.id", ondelete="CASCADE"), primary_key=True)
+    worker_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), unique=True, nullable=True)
+    doctor: Mapped[AppointmentDoctor] = relationship(back_populates="worker_link")
+    worker: Mapped[Optional[User]] = relationship()
 
 
 class AppointmentSlot(Base):

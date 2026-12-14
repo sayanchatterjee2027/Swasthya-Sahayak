@@ -15,6 +15,7 @@ from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
     Appointment,
+    AppointmentDoctorWorker,
     ChatConversation,
     Document,
     HealthcareFacility,
@@ -177,6 +178,11 @@ def update_my_worker_profile(
     if "languages_spoken" in data:
         langs = data.pop("languages_spoken")
         profile.languages_spoken = ",".join(langs) if langs else None
+    # A worker cannot turn an earlier verification into doctor verification
+    # by self-editing their role or medical registration number.
+    if profile.is_verified and any(key in data and getattr(profile, key) != data[key]
+                                   for key in ("worker_type", "registration_number")):
+        profile.is_verified = False
     for key, value in data.items():
         setattr(profile, key, value)
     db.add(profile)
@@ -737,6 +743,7 @@ def admin_delete_user(
     db.query(PortalNotification).filter(
         (PortalNotification.recipient_id == user_id) | (PortalNotification.patient_id == user_id)
     ).delete(synchronize_session=False)
+    db.query(AppointmentDoctorWorker).filter_by(worker_id=user_id).update({"worker_id": None}, synchronize_session=False)
     db.delete(target)
     db.commit()
 
