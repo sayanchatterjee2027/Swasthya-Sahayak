@@ -188,10 +188,14 @@ def _slot_payload(slot, booked=False):
 
 
 @router.get("/doctors")
-def list_doctors(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def list_doctors(mine: bool = False, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if mine and user.role != Role.healthcare_worker.value:
+        raise HTTPException(403, "Only healthcare workers can view their own doctor schedule")
     _sync_worker_doctors(db)
     query = db.query(AppointmentDoctor).options(
         joinedload(AppointmentDoctor.worker_link).joinedload(AppointmentDoctorWorker.worker).joinedload(User.worker_profile))
+    if mine:
+        query = query.filter(AppointmentDoctor.worker_link.has(AppointmentDoctorWorker.worker_id == user.id))
     manager = _can_edit_doctor(db, user)
     availability = {doctor_id: (count, first) for doctor_id, count, first in (
         db.query(AppointmentSlot.doctor_id, func.count(AppointmentSlot.id), func.min(AppointmentSlot.starts_at))
@@ -201,7 +205,7 @@ def list_doctors(db: Session = Depends(get_db), user: User = Depends(get_current
     items = []
     for doctor in query.all():
         can_manage = manager and (user.role == Role.admin.value or _doctor_owner(doctor) == user.id)
-        if not _doctor_active(doctor) and not can_manage:
+        if not _doctor_active(doctor) and not can_manage and not mine:
             continue
         items.append(_doctor_payload(doctor, can_manage, *availability.get(doctor.id, (0, None))))
     return {"can_manage": bool(manager), "items": sorted(items, key=lambda item: (item["name"].casefold(), item["id"]))}

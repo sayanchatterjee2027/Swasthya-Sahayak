@@ -293,6 +293,20 @@ DEFAULT_PERMISSIONS = {
     Role.admin.value: sorted(MANAGED_PERMISSIONS),
 }
 
+def _effective_permissions(db: Session, user_id: int) -> List[str]:
+    rows = db.query(UserPermission).filter(UserPermission.user_id == user_id).all()
+    # Preserve the authorization system's existing legacy allow-by-default policy.
+    return sorted({row.permission_key for row in rows
+                   if row.enabled and row.permission_key in MANAGED_PERMISSIONS}
+                  if rows else MANAGED_PERMISSIONS)
+
+
+@router.get("/users/me/permissions", tags=["Users & Profiles"])
+def my_permissions(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Read only: a signed-in user can inspect their own effective grants."""
+    return {"permissions": _effective_permissions(db, user.id)}
+
+
 @router.post("/admin/accounts", response_model=UserOut, status_code=status.HTTP_201_CREATED, tags=["Admin"])
 def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
     required_permission = {Role.patient.value: "create_patient_accounts", Role.healthcare_worker.value: "create_health_worker_accounts", Role.admin.value: "create_admin_accounts"}[payload.role] if payload.role in {r.value for r in Role} else "manage_users"
@@ -607,11 +621,7 @@ def admin_worker_records(
     can_edit = user_has_permission(db, admin, "manage_users")
     permissions = None
     if can_edit:
-        rows = db.query(UserPermission).filter(UserPermission.user_id == worker_id).all()
-        # Legacy accounts without permission rows retain the existing allow-by-default behavior.
-        permissions = sorted({row.permission_key for row in rows
-                              if row.enabled and row.permission_key in MANAGED_PERMISSIONS}
-                             if rows else MANAGED_PERMISSIONS)
+        permissions = _effective_permissions(db, worker_id)
     return AdminWorkerRecordsOut(worker=UserDetailOut.model_validate(worker),
                                  patients=[UserOut.model_validate(patient) for patient in patients],
                                  permissions=permissions, can_edit_permissions=can_edit)

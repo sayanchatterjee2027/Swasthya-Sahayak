@@ -3448,7 +3448,7 @@ async function api(p, o = {}) {
     if (r.status === 401 && tok) out();
     let m = d && d.detail;
     if (Array.isArray(m)) m = m.map(x => (x.loc || []).slice(1).join('.') + ': ' + x.msg).join('; ');
-    throw new Error(m || r.statusText);
+    const error=new Error(m || r.statusText);error.status=r.status;throw error;
   }
   return d;
 }
@@ -3814,7 +3814,7 @@ async function boot() {
   $('#auth').hidden = true; $('#app').hidden = false;
   resetMenu();
   const initials = String(me.full_name || 'U').trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
-  $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
+  $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${esc(adminUserRoleLabel({...me,worker_type:me.worker_profile?.worker_type}))}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
   if (me.role !== 'patient') records.push(['medicationProgress','Medication & progress']);
@@ -4348,7 +4348,15 @@ async function fetchAppointments(){
 }
 async function renderAppointments(){
   const patient=me.role==='patient', main=$('#main');
-  const {items,canManage}=await fetchAppointments();
+  let data;
+  try{data=await fetchAppointments();}catch(error){
+    if(patient||error.status!==403)throw error;
+    if(view!=='appointments')return;
+    main.innerHTML='<section class="appt-page"><header><h2>Appointment requests</h2><p class="note">You do not have permission to view assigned patient appointments. You can still manage doctor availability if the administrator has granted Manage appointments.</p></header><section class="appt-panel"><h3>Doctor directory & appointment timing</h3><div id="doctor-directory"></div></section></section>';
+    await DoctorDirectory.render($('#doctor-directory'),{api,esc,toast,staff:true,ownOnly:me.worker_profile?.worker_type==='doctor',complete:async message=>{toast(message);await render();}});
+    return;
+  }
+  const {items,canManage}=data;
   if(view!=='appointments')return;
   const upcoming=items.filter(a=>apptOpen(a)&&apptFuture(a));
   const confirmed=upcoming.find(a=>a.status==='confirmed');
@@ -4395,6 +4403,36 @@ async function renderAppointments(){
     try{if(isStaff){await api('/appointments/'+id+'/status',{method:'PATCH',json:{status:d.status,staff_note:d.staff_note.trim()||null}});await complete('Appointment updated');}else{await api('/appointments/'+id+'/reschedule',{method:'PATCH',json:{slot_id:Number(d.slot_id)}});await complete('Reschedule request sent');}}
     catch(error){toast(error.message,1);button.disabled=false;}
   };
+}
+
+async function renderWorkerOwnProfile(){
+  const [account,grantResult]=await Promise.all([
+    api('/users/me'),api('/users/me/permissions').catch(error=>({error:error.message}))
+  ]);
+  if(view!=='profile'||me?.id!==account.id)return;
+  const profile=account.worker_profile||{},doctor=profile.worker_type==='doctor';
+  const grantsKnown=Array.isArray(grantResult.permissions),grants=new Set(grantResult.permissions||[]);
+  const canManage=grants.has('manage_appointments'),role=adminUserRoleLabel({...account,worker_type:profile.worker_type});
+  const permissionState=(key)=>grantsKnown?(grants.has(key)?'Granted':'Not granted'):'Unavailable';
+  const langName=code=>langs.find(l=>l.code===code)?.name||code;
+  const permissionRows=MANAGED_PERMISSION_ITEMS.map(([key,label])=>`<div class="own-permission-row"><span>${esc(label)}</span><span class="worker-record-status ${grants.has(key)&&grantsKnown?'':'pending'}">${permissionState(key)}</span></div>`).join('');
+  const timingHelp=!profile.is_verified?'Your doctor record needs administrator verification before patients can book your appointments.':
+    grantsKnown&&!canManage?'Ask the administrator to enable Manage appointments in Healthcare Worker Records → Permissions.':
+    'Set your consultation hours, visit duration and available slots. Patients can book your published times.';
+  $('#main').innerHTML=`<section class="worker-records own-worker-profile">
+    <header class="worker-record-header"><div><h2>My profile</h2><p class="note">Your professional information, access permissions and availability.</p></div><button type="button" id="own-profile-refresh">Refresh profile</button></header>
+    <section class="worker-record-panel">
+      <div class="worker-record-header"><div><h3>${esc(account.full_name)}</h3><p class="note">${esc(role)} · Worker ID ${Number(account.id)}</p></div><div>${workerRecordBadges(account,profile.is_verified===true)}</div></div>
+      ${workerRecordFields([['Phone',account.phone],['Email',account.email],['Worker type',profile.worker_type==='doctor'?'Doctor':profile.worker_type],['Registration number',profile.registration_number],['Health centre / clinic',profile.facility_name],['Location',[profile.village,profile.district,profile.state].filter(Boolean).join(', ')],['Languages spoken',(profile.languages_spoken||[]).map(langName).join(', ')],['Preferred language',langName(account.preferred_language)]])}
+    </section>
+    ${doctor?`<section class="worker-record-panel"><div class="worker-record-header"><div><h3>My appointment timings</h3><p class="note">${esc(timingHelp)}</p></div><span class="worker-record-status ${canManage&&grantsKnown?'':'pending'}">Manage appointments: ${permissionState('manage_appointments')}</span></div><div id="own-doctor-directory"></div></section>`:''}
+    <section class="worker-record-panel"><div class="worker-record-header"><div><h3>My permissions</h3><p class="note">Assigned by the administrator · read only</p></div><span class="worker-record-status">${grantsKnown?grants.size+' granted':'Unavailable'}</span></div>
+      ${grantsKnown?'<div class="own-permission-grid">'+permissionRows+'</div>':'<p class="err">'+esc(grantResult.error||'Could not load permissions')+'</p>'}
+      <p class="note">Contact the administrator if you need additional access. Only an authorized administrator can change permissions.</p>
+    </section>
+  </section>`;
+  $('#own-profile-refresh').onclick=()=>render();
+  if(doctor)await DoctorDirectory.render($('#own-doctor-directory'),{api,esc,toast,staff:true,ownOnly:true,complete:async message=>toast(message)});
 }
 
 /* ---------- screens ---------- */
@@ -4946,6 +4984,7 @@ const V = {
     };
   },
   async profile() {
+    if(me.role==='healthcare_worker')return renderWorkerOwnProfile();
     const p = await api('/patients/me/profile');
     const F = [
       { title:'Personal details', icon:'♙', fields:[['date_of_birth','Date of birth','date'],['blood_group','Blood group','text'],['gender','Gender','text']] },

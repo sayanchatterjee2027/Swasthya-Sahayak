@@ -192,3 +192,56 @@ def test_verified_worker_doctors_are_linked_automatically(client):
     # An already-verified non-doctor cannot grant themselves doctor status.
     assert client.put(f"{API}/workers/me/profile", headers=asha, json={"worker_type": "doctor"}).json()["is_verified"] is False
     assert client.get(url, headers=patient).json()["items"] == []
+
+
+def test_doctor_own_profile_permissions_and_schedule_without_patient_access(client):
+    admin = login(client, "9000000000", "AdminPass123")
+    assert register_patient(client).status_code == 201
+    patient = login(client, "9876543210")
+    account_url = f"{API}/admin/accounts"
+    created = client.post(account_url, headers=admin, json={
+        "full_name": "Dr. Own Schedule", "phone": "9123456783", "password": "Passw0rd!",
+        "role": "healthcare_worker", "worker_type": "doctor", "facility_name": "Own Clinic",
+        "permissions": ["manage_appointments"]
+    })
+    assert created.status_code == 201, created.text
+    worker_id = created.json()["id"]
+    doctor = login(client, "9123456783")
+    permissions_url = f"{API}/users/me/permissions"
+    account = client.get(f"{API}/users/me", headers=doctor)
+    assert account.status_code == 200
+    assert account.json()["worker_profile"]["worker_type"] == "doctor"
+    assert client.get(permissions_url, headers=doctor).json() == {"permissions": ["manage_appointments"]}
+    assert client.get(permissions_url, headers=patient).json()["permissions"] != ["manage_appointments"]
+    assert client.put(permissions_url, headers=doctor, json={"permissions": ["manage_users"]}).status_code == 405
+    directory = f"{API}/appointments/doctors"
+    mine = directory + "?mine=true"
+    assert client.get(mine, headers=patient).status_code == 403
+    assert client.get(mine, headers=doctor).json()["items"] == []
+    assert client.get(f"{API}/appointments", headers=doctor).status_code == 403
+    assert client.patch(f"{API}/admin/workers/{worker_id}/verify", headers=admin).status_code == 200
+    start = datetime.now(timezone.utc) + timedelta(days=4)
+    external, _ = publish_doctor(client, admin, start, name="Dr. External")
+    result = client.get(mine, headers=doctor)
+    assert result.status_code == 200, result.text
+    own, = result.json()["items"]
+    assert own["name"] == "Dr. Own Schedule" and own["can_manage"] is True
+    assert own["id"] != external["id"]
+    availability = {"starts_at": start.isoformat(), "ends_at": (start+timedelta(hours=1)).isoformat(),
+                    "duration_minutes": 30}
+    assert client.post(f"{directory}/{external['id']}/slots", headers=doctor, json=availability).status_code == 403
+    own_slots = f"{directory}/{own['id']}/slots"
+    published = client.post(own_slots, headers=doctor, json=availability)
+    assert published.status_code == 201, published.text
+    slots = published.json()
+    assert len(slots) == 2
+    assert len(client.get(own_slots, headers=patient).json()) == 2
+    assert client.put(f"{API}/admin/users/{worker_id}/permissions", headers=admin, json={"permissions": []}).status_code == 200
+    assert client.get(permissions_url, headers=doctor).json() == {"permissions": []}
+    assert client.get(mine, headers=doctor).json()["items"][0]["can_manage"] is False
+    assert client.get(own_slots+"?manage=true", headers=doctor).status_code == 403
+    assert client.delete(f"{own_slots}/{slots[0]['id']}", headers=doctor).status_code == 403
+    assert client.post(own_slots, headers=doctor, json=availability).status_code == 403
+    assert client.put(f"{API}/admin/users/{worker_id}/permissions", headers=admin,
+                      json={"permissions": ["manage_appointments"]}).status_code == 200
+    assert client.delete(f"{own_slots}/{slots[0]['id']}", headers=doctor).status_code == 204

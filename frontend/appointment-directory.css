@@ -27,3 +27,9 @@
 
 #main .doctor-linked{color:var(--accent);font-weight:700;margin-top:4px}
 #main #doctor-profile-form input[readonly]{background:var(--bg);color:var(--mute)}
+
+#main .own-worker-profile .own-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:14px 0}
+#main .own-worker-profile .own-permission-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;background:var(--bg);padding:10px;border-radius:9px;font-size:.85rem}
+#main .own-worker-profile .own-permission-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+#main .own-worker-profile .doctor-search label[hidden]{display:none}
+#main .own-worker-profile .doctor-grid{grid-template-columns:1fr}
