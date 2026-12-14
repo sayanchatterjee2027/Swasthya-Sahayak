@@ -33,6 +33,21 @@ class User(Base):
     )
 
 
+
+class ActivityLog(Base):
+    """Minimal operational metadata, separate from medical records."""
+
+    __tablename__ = "activity_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    event_type: Mapped[str] = mapped_column(String(30), index=True)
+    action: Mapped[str] = mapped_column(String(100))
+    actor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    actor_role: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    device: Mapped[str] = mapped_column(String(15))
+    status_code: Mapped[int] = mapped_column(Integer)
+
+
 class PatientProfile(Base):
     __tablename__ = "patient_profiles"
 

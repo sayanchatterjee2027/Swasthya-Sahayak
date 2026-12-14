@@ -3187,6 +3187,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
 @media(max-width:600px){.record-form{grid-template-columns:1fr}.record-heading input{width:100%}}
 </style>
 <link rel="stylesheet" href="/app/admin-dashboard.css">
+<link rel="stylesheet" href="/app/activity-logs.css">
 <link rel="stylesheet" href="/app/portal-notifications.css">
 <style>
 #app #nav button[data-unread]::after{
@@ -3407,6 +3408,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 <script src="/app/record-center.js"></script>
 <script src="/app/portal-notifications.js?v=3"></script>
 <script src="/app/admin-dashboard.js?v=2"></script>
+<script src="/app/activity-logs.js"></script>
 <script>
 const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
 const $ = s => document.querySelector(s);
@@ -3844,7 +3846,12 @@ function out() {
   $('#auth').hidden = false;
   authForm('login');
 }
-$('#out').onclick = out;
+function trackPortalActivity(event, page) {
+  if (!tok) return;
+  // Never include profile, medical, search or record data in these events.
+  fetch(API+'/activity/event',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(page?{event,page}:{event}),keepalive:true}).catch(()=>{});
+}
+$('#out').onclick = () => {trackPortalActivity('logout');out();};
 
 /* ---------- shell ---------- */
 async function boot() {
@@ -3884,6 +3891,7 @@ async function boot() {
     syncMobileSahayakOverlay();
     requestAnimationFrame(()=>{if(!panel.hidden&&!panel.classList.contains('is-closing')){panel.classList.add('is-open');if(mobileMenu.matches)$('#sahajjo-panel-close').focus();}});
     launcher.setAttribute('aria-label','Sahayak AI is open');
+    trackPortalActivity('page_view','sahajjo');
     if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}
   };
   launcher.onclick=()=>panel.hidden?openSahayak():hideSahayak();
@@ -3955,6 +3963,7 @@ function go(v, goingBack=false) {
     navHistory.push({...navCurrent});
     if(navHistory.length>100)navHistory.shift();
   }
+  if(!navCurrent||navCurrent.view!==v)trackPortalActivity('page_view',v);
   navCurrent=next;
   $('#app-navigation-back').hidden=!navHistory.length;
   if (view === 'voice' && v !== 'voice' && window.__stopSahayakVoice) { window.__stopSahayakVoice(); window.__stopSahayakVoice = null; }
@@ -3971,7 +3980,7 @@ function go(v, goingBack=false) {
     if (sahajjoPanel) { sahajjoPanel.hidden = true; sahajjoPanel.classList.remove('is-open','is-closing'); }
     syncMobileSahayakOverlay();
   }
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'activityLogs' ? 'users' : v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
   const activeMenu = document.querySelector('#nav button.on');
   const activeSubmenu = activeMenu?.closest('.nav-submenu');
   if(activeSubmenu){activeSubmenu.hidden=false;activeSubmenu.previousElementSibling.setAttribute('aria-expanded','true');}
@@ -3992,7 +4001,7 @@ async function render() {
   const m = $('#main');
   m.classList.remove('view-enter');
   m.dataset.view = view || 'default';
-  m.classList.toggle('wide', view === 'users' || view === 'patient');
+  m.classList.toggle('wide', view === 'users' || view === 'patient' || view === 'activityLogs');
   if (REC.includes(view) && !pid) { m.innerHTML = '<p class="empty">Choose a patient above to see their records.</p>'; return; }
   m.innerHTML = '<p class="empty">Loading…</p>';
   try { await V[view](); } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
@@ -5213,12 +5222,16 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
   async workerProfiles() { await renderWorkerRecords('workerProfiles'); },
   async workerAssignments() { await renderWorkerRecords('workerAssignments'); },
   async workerPermissions() { await renderWorkerRecords('workerPermissions'); },
+  async activityLogs() {
+    if(me?.role!=='admin')throw new Error('You do not have permission to view activity logs.');
+    await ActivityLogs.render({main:$('#main'),api,go,isCurrent:()=>view==='activityLogs'&&me?.role==='admin'});
+  },
   async users() {
     const [us, resets, registrations] = await Promise.all([api('/admin/users?limit=200'), api('/admin/password-reset-requests'),api('/admin/registration-requests').catch(e=>({patients:[],workers:[],error:e.message}))]);
     const workers = us.filter(u => u.role === 'healthcare_worker' && u.is_active);
     const permissionItems = MANAGED_PERMISSION_ITEMS;
     const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','manage_appointments','create_patient_accounts','approve_patient_password_resets','view_reports','manage_users','manage_health_content','manage_patient_assignments','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
-    $('#main').innerHTML = `<h2>Users Authentication</h2>
+    $('#main').innerHTML = `<div class="user-auth-heading"><h2>Users Authentication</h2><button type="button" class="pri" onclick="go('activityLogs')">${ico('clock')} Activity logs</button></div>
       <details class="add user-create-box"><summary>Add user</summary><form id="account-form" novalidate>
         <div class="account-fields">
           ${field('full_name','Full name','user',{req:1})}

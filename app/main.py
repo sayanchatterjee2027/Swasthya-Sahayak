@@ -7,11 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from .activity import activity_middleware
 from .config import settings
 from .constants import Role
 from .database import Base, SessionLocal, engine
 from .models import ChatConversation, ChatMessage, PatientProfile, User  # noqa: F401  (imports register all models)
 from .routers import (
+    activity,
     appointments,
     notifications,
     auth,
@@ -97,7 +99,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.middleware("http")(activity_middleware)
+
 for r in (
+    activity.router,
     auth.router,
     appointments.router,
     notifications.router,
