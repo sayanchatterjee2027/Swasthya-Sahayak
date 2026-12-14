@@ -14,6 +14,7 @@ from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
+    ActivityLog,
     Appointment,
     AppointmentDoctorWorker,
     ChatConversation,
@@ -762,6 +763,7 @@ def admin_delete_user(
         (PortalNotification.recipient_id == user_id) | (PortalNotification.patient_id == user_id)
     ).delete(synchronize_session=False)
     db.query(AppointmentDoctorWorker).filter_by(worker_id=user_id).update({"worker_id": None}, synchronize_session=False)
+    db.query(ActivityLog).filter_by(actor_id=user_id).update({"actor_id": None}, synchronize_session=False)
     db.delete(target)
     db.commit()
 

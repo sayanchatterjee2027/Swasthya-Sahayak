@@ -1,7 +1,7 @@
 import re
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -122,7 +122,7 @@ def register_worker(payload: WorkerRegister, db: Session = Depends(get_db), _: U
 
 
 @router.post("/login", response_model=Token)
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     """Log in with phone number OR email in the `username` field."""
     identifier = form.username.strip()
     if "@" in identifier:
@@ -138,6 +138,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         )
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Account is deactivated")
+    request.state.activity_actor = (user.id, user.role)
     return Token(access_token=create_access_token(user.id, user.role), user=UserOut.model_validate(user))
 
 

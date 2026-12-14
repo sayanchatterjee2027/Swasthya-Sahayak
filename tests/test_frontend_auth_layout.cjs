@@ -85,3 +85,17 @@ test('refresh revalidates the app shell without caching API traffic',async()=>{
   assert.equal(navigate('/api/v1/auth/me'),undefined);
   assert.equal(fetchCalls.length,2);
 });
+
+
+test('brand icon has a contrasting teal square, white cross and shadow on desktop and mobile',()=>{
+  const brand=html.match(/#app \.app-sidebar \.brand \.logo\{width:36px[^}]*\}/)[0];
+  assert.match(brand,/height:36px/);
+  assert.match(brand,/background:linear-gradient\(145deg,#0b897f,#075f59\)/);
+  assert.match(brand,/box-shadow:0 3px 5px/);
+  assert.match(html,/#app aside \.logo:before,#app aside \.logo:after\{background:#fff\}/);
+  assert.match(html,/aside \.logo:before\{width:20px;height:5px\}aside \.logo:after\{width:5px;height:20px\}/);
+  const dark=html.match(/html\[data-theme="dark"\] #app \.app-sidebar \.brand \.logo\s*\{[^}]*\}/)[0];
+  assert.match(dark,/background:linear-gradient\(145deg,#0b897f,#075f59\)!important/);
+  assert.match(dark,/box-shadow:/);
+  assert.match(fs.readFileSync('frontend/mobile.css','utf8'),/#auth \.hero \.brand \.logo\{box-shadow:/);
+});
