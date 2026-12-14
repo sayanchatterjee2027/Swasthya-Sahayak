@@ -7,6 +7,7 @@ An existing Chromium executable can be supplied with --browser-executable.
 No production credentials, external AI calls or patient records are used.
 """
 import argparse
+from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import socket
@@ -37,6 +38,10 @@ def run_smoke(base, executable, screenshots):
     patient=post('/admin/accounts',admin,json={'full_name':'Test Patient','phone':patient_phone,'password':'Passw0rd!','role':'patient','worker_id':worker['id'],'preferred_language':'en','permissions':['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance']})
     ph=auth(patient_phone,'Passw0rd!')
     for i in range(2):post('/prescriptions',ph,json={'doctor_name':'Test Clinician','diagnosis':'Synthetic record '+str(i+1),'items':[{'medicine_name':'Test medicine','dosage':'Recorded dose'}]})
+    yesterday=datetime.now(timezone.utc)-timedelta(days=1)
+    reminder=post('/reminders',ph,json={'medicine_name':'Synthetic medication','dosage':'Recorded test dose','reminder_time':'08:30','days_of_week':[0,1,2,3,4,5,6],'start_date':yesterday.date().isoformat(),'timezone_name':'Asia/Kolkata'})
+    post('/reminders/'+str(reminder['id'])+'/logs',ph,json={'scheduled_for':yesterday.isoformat(),'status':'taken','note':'Synthetic dose log'})
+    post('/documents',admin,data={'patient_id':patient['id'],'document_type':'medical_report','description':'Synthetic report for review'},files={'file':('sample-report.pdf',b'%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF','application/pdf')})
     chat=post('/chat/conversations',ph,json={'language':'en'})
     r=api.patch('/chat/conversations/'+str(chat['id']),headers=ph,json={'title':'Test conversation'})
     assert r.status_code==200,r.text
@@ -78,9 +83,42 @@ def run_smoke(base, executable, screenshots):
             page.set_viewport_size({'width':390,'height':844})
         def check_no_errors(errors):
             assert not errors,errors
+        def check_dashboard(page,root,sections,desktop_copy,mobile_copy=None):
+            for width in [320,390,430,700]:
+                page.set_viewport_size({'width':width,'height':844})
+                expect(page.locator(root)).to_be_visible()
+                for selector in sections:
+                    expect(page.locator(selector).first).to_be_visible()
+                expect(page.locator(desktop_copy).first).to_be_hidden()
+                if mobile_copy: expect(page.locator(mobile_copy).first).to_be_visible()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),('dashboard horizontal overflow',root,width)
+            page.set_viewport_size({'width':1280,'height':844})
+            expect(page.locator(desktop_copy).first).to_be_visible()
+            if mobile_copy: expect(page.locator(mobile_copy).first).to_be_hidden()
+            for selector in sections: expect(page.locator(selector).first).to_be_visible()
+            page.set_viewport_size({'width':390,'height':844})
+            page.evaluate('window.scrollTo(0,0);document.querySelector("#main").scrollTop=0')
         ctx,p,e=login('9000000000','AdminPass123')
         footer(p,6)
         assert p.locator('#mobile-shortcuts button').evaluate_all('els=>els.map(e=>e.dataset.quick)')==['stats','users','appointments','recordsHome','workerRecordsHome','profile']
+        check_dashboard(p,'.admin-dashboard',['.ad-kpis','.ad-approvals','.ad-primary .ad-donut','.ad-bars','.ad-pair','.ad-record-grid','.ad-footer','#ad-period','#ad-refresh','#ad-export'],'.ad-heading .dash-desktop-copy','.ad-kpi .dash-mobile-copy')
+        expect(p.locator('.ad-kpi')).to_have_count(4)
+        expect(p.locator('.ad-panel')).to_have_count(10)
+        expect(p.locator('.ad-queue-row')).to_have_count(5)
+        period=p.locator('#ad-period')
+        period.select_option('7')
+        expect(p.locator('#ad-export')).to_be_enabled()
+        period.select_option('90')
+        expect(p.locator('#ad-export')).to_be_enabled()
+        expect(period).to_have_value('90')
+        p.locator('[data-review=reset]').tap()
+        expect(p.locator('#ad-review')).to_contain_text('No pending Health Worker or Admin reset requests.')
+        expect(p.locator('#ad-review .reset-list')).to_be_visible()
+        p.locator('[data-review=reset]').tap()
+        if screenshots:
+            p.evaluate('window.scrollTo(0,0);document.querySelector("#main").scrollTop=0');p.wait_for_timeout(300)
+            p.screenshot(path=str(screenshots/'admin-dashboard.png'))
+        print('PASS admin mobile dashboard: all sections, period controls, reset queue and full desktop copy',flush=True)
         clickroute(p,'users')
         expect(p.locator('#app-back')).to_be_hidden()
         actions=p.locator('.admin-auth-actions [data-auth-action]')
@@ -165,6 +203,21 @@ def run_smoke(base, executable, screenshots):
         print('PASS admin: 6 footer tabs in one row, account profile, logs and worker records navigation',flush=True)
         ctx,p,e=login(patient_phone,'Passw0rd!')
         footer(p,5)
+        check_dashboard(p,'.patient-dash',['.dose-stats','.dose-adherence','.dose-overview-grid .dose-panel','#dose-go-reminders','.dose-history-panel','.dose-filters','#dose-export','.dose-table-wrap','.record-activity-panel','#record-activity-all'],'.patient-dash-head .dash-desktop-copy','.dose-adherence .dash-mobile-copy')
+        expect(p.locator('.dose-stats article')).to_have_count(4)
+        expect(p.locator('.record-activity-panel')).to_contain_text('sample-report.pdf')
+        expect(p.locator('.record-activity-panel')).to_contain_text('Synthetic report for review')
+        expect(p.locator('.dose-medicine-list')).to_contain_text('Synthetic medication')
+        expect(p.locator('#dose-history-body')).to_contain_text('Synthetic dose log')
+        p.locator('#dose-filter-status').select_option('missed')
+        expect(p.locator('#dose-history-body')).to_contain_text('No dose records found.')
+        p.locator('#dose-clear-filters').tap()
+        expect(p.locator('#dose-history-body')).to_contain_text('Synthetic dose log')
+        p.evaluate('window.scrollTo(0,0);document.querySelector("#main").scrollTop=0')
+        expect(p.locator('.dose-dashboard-note .dash-mobile-copy')).to_contain_text('Follow your clinician')
+        if screenshots:
+            p.wait_for_timeout(300);p.screenshot(path=str(screenshots/'patient-dashboard.png'))
+        print('PASS patient mobile dashboard: metrics, medication schedule, dose history, filters and medical caution retained',flush=True)
         clickroute(p,'appointments')
         expect(p.locator('#app-back')).to_be_hidden()
         clickroute(p,'recordsHome')
@@ -264,7 +317,19 @@ def run_smoke(base, executable, screenshots):
         ctx.close()
         print('PASS patient: Back, prescription switching, dark mode, discharge, swipe, menu and bubble chat history',flush=True)
         ctx,p,e=login(worker_phone,'Passw0rd!')
-        footer(p,5);clickroute(p,'profile')
+        footer(p,5)
+        check_dashboard(p,'.staff-overview',['.overview-metrics','.overview-panels .overview-panel','.overview-recent','.overview-patient-row','.overview-patient-condition','#overview-refresh','#overview-patients'],'.staff-overview-head p.dash-desktop-copy','.overview-panels .dash-mobile-copy')
+        expect(p.locator('.overview-metric')).to_have_count(4)
+        if screenshots:
+            p.wait_for_timeout(300);p.screenshot(path=str(screenshots/'worker-dashboard.png'))
+        p.locator('#app .top .theme').tap()
+        expect(p.locator('html')).to_have_attribute('data-theme','dark')
+        expect(p.locator('.overview-patient-condition').first).to_be_visible()
+        if screenshots:
+            p.wait_for_timeout(300);p.screenshot(path=str(screenshots/'worker-dashboard-dark.png'))
+        p.locator('#app .top .theme').tap()
+        print('PASS worker mobile dashboard: metrics, condition and completeness charts, patient list and dark mode',flush=True)
+        clickroute(p,'profile')
         expect(p.locator('#main')).to_contain_text('Test Doctor')
         expect(p.locator('#app-back')).to_be_hidden()
         check_no_errors(e);ctx.close();browser.close()
