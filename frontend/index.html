@@ -3508,9 +3508,10 @@ function theme(t) {
   try { localStorage.setItem('theme', t); } catch (e) {}
   document.querySelectorAll('.theme').forEach(b => {
     if(!b.querySelector('.theme-track'))b.innerHTML=themeSwitchMarkup;
-    const dark=t==='dark',label=dark?'Light mode':'Dark mode';
+    const dark=t==='dark',label=dark?'Dark mode':'Light mode';
+    const action=dark?'Switch to light mode':'Switch to dark mode';
     b.querySelector('.theme-label').textContent=label;
-    b.setAttribute('aria-label',label);b.title=label;
+    b.setAttribute('aria-label',label+' — '+action);b.title=action;
     b.setAttribute('aria-pressed',String(dark));
   });
 }

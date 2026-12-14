@@ -265,3 +265,21 @@ test('admin authentication action cards expose request counts and open one full-
   assert.ok(Object.values(panels).every(p=>p.hidden&&!p.open));
   assert.match(css,/\.admin-auth-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
+
+test('theme label reports the current mode, while accessibility text names the switching action',()=>{
+  const src=html.slice(html.indexOf('const themeSwitchMarkup='),html.indexOf("document.querySelectorAll('.theme').forEach(b => b.onclick"));
+  const label={textContent:''},attrs={},button={
+    querySelector:selector=>selector==='.theme-label'?label:null,
+    setAttribute:(name,value)=>attrs[name]=value
+  };
+  const root={dataset:{}};
+  const toggle=vm.runInNewContext(src+'\ntheme',{document:{documentElement:root,querySelectorAll:()=>[button]},localStorage:{setItem(){}}});
+  toggle('light');
+  assert.equal(label.textContent,'Light mode');
+  assert.equal(button.title,'Switch to dark mode');
+  assert.equal(attrs['aria-pressed'],'false');
+  toggle('dark');
+  assert.equal(label.textContent,'Dark mode');
+  assert.equal(button.title,'Switch to light mode');
+  assert.equal(attrs['aria-pressed'],'true');
+});
