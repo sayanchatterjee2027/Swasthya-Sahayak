@@ -10,7 +10,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="/app/icons/icon-192.svg">
+<meta name="apple-mobile-web-app-title" content="Swasthya Sahayak">
+<meta name="application-name" content="Swasthya Sahayak">
+<link rel="apple-touch-icon" href="/app/icons/icon-192.png">
+<link rel="icon" type="image/png" href="/app/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -367,35 +370,6 @@ table{display:block;overflow-x:auto}
  #main .filters{padding:11px}
  #main .tl{padding-left:24px}
 }
-
-
-/* Admin users table: keep every action button visible */
-.users-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:15px;background:var(--card);overscroll-behavior-x:contain;scrollbar-width:thin}
-.users-table-wrap .users{display:table;width:100%;min-width:1280px;border:0;border-radius:0;table-layout:auto}
-.users-table-wrap .users th,.users-table-wrap .users td{white-space:nowrap;vertical-align:middle}
-.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{min-width:360px;width:360px}
-.users-table-wrap .users td:last-child{white-space:normal}
-.users-table-wrap .users td:last-child button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin:3px 5px 3px 0;min-height:40px;padding:8px 13px;border-radius:10px}
-.users-table-wrap .users td:last-child button.del{color:#b45309}
-@media(min-width:1450px){.users-table-wrap .users{min-width:100%}.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{min-width:340px;width:340px}}
-@media(max-width:900px){.users-table-wrap .users{min-width:1280px}.users-table-wrap .users td:last-child{white-space:nowrap}}
-
-
-/* Compact admin users table so the full row fits on normal desktop screens */
-.users-table-wrap .users{min-width:0;width:100%;table-layout:auto;font-size:.82rem}
-.users-table-wrap .users th,.users-table-wrap .users td{padding:8px 9px;white-space:nowrap;font-size:.82rem}
-.users-table-wrap .users th:last-child,.users-table-wrap .users td:last-child{width:260px;min-width:260px}
-.users-table-wrap .users td:last-child{white-space:nowrap}
-.users-table-wrap .users td:last-child button{min-height:32px;padding:6px 9px;margin:2px 3px 2px 0;font-size:.76rem;border-radius:8px}
-.users-table-wrap .users td:nth-child(1){width:42px}
-.users-table-wrap .users td:nth-child(2){min-width:125px}
-.users-table-wrap .users td:nth-child(3){min-width:112px}
-.users-table-wrap .users td:nth-child(4){min-width:145px}
-.users-table-wrap .users td:nth-child(5){min-width:75px}
-.users-table-wrap .users td:nth-child(6){min-width:125px}
-.users-table-wrap .users td:nth-child(7){max-width:115px}
-.users-table-wrap .users td:nth-child(7) code{display:inline-block;max-width:105px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-@media(max-width:1100px){.users-table-wrap .users{min-width:1050px}.users-table-wrap .users th,.users-table-wrap .users td{padding:7px 8px}}
 
 
 .reminder-list{display:grid;gap:12px;margin-top:18px}
@@ -1891,20 +1865,122 @@ details[open]>summary{color:var(--accent)}
  #main details.user-create-box .permission-panel{width:100%}
 }
 
-/* Compact user directory: preserve account details without oversized rows */
-.users-table-wrap{max-width:100%;overflow-x:auto;overflow-y:hidden}
-.users-table-wrap .users{width:100%;min-width:1180px;table-layout:auto;font-size:.76rem;border-collapse:collapse}
-.users-table-wrap .users th,.users-table-wrap .users td{padding:6px 7px;white-space:nowrap;vertical-align:middle;line-height:1.25}
-.users-table-wrap .users th{font-size:.72rem}
-.users-table-wrap .users td code{display:inline-block;max-width:118px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-size:.7rem}
-.users-table-wrap .users .allocation-cell{display:flex;align-items:center;gap:4px}
-.users-table-wrap .users .allocation-cell select{width:125px;min-width:0;height:29px;padding:3px 6px;font-size:.72rem}
-.users-table-wrap .users .allocation-cell button,.users-table-wrap .users .user-actions button{min-height:28px;padding:4px 7px;margin:1px 2px;font-size:.7rem;border-radius:7px}
-.users-table-wrap .users .user-actions{min-width:190px;white-space:normal}
-.users-table-wrap .users .user-status{display:inline-block;padding:3px 7px;border-radius:12px;font-size:.69rem;font-weight:600}
-.users-table-wrap .users .user-status.active{background:#dcfce7;color:#166534}
-.users-table-wrap .users .user-status.inactive{background:#fee2e2;color:#991b1b}
-@media(max-width:900px){.users-table-wrap .users{min-width:1180px}}
+/* Compact admin user directory: keep all 11 columns, wrap long values and
+   actions, and allow horizontal scrolling only when the available space is small. */
+#app #main .users-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:15px;background:var(--card);overscroll-behavior-x:contain;scrollbar-width:thin}
+#app #main .users-table-wrap .users{display:table;width:100%;min-width:1040px;max-width:none;table-layout:fixed;border:0;border-radius:0;border-collapse:collapse;box-shadow:none}
+#app #main .users-table-wrap .users th,#app #main .users-table-wrap .users td{padding:7px 6px;font-size:.76rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+#app #main .users-table-wrap .users th{font-size:.73rem;font-weight:600}
+#app #main .users-table-wrap .users th:nth-child(1){width:3%}
+#app #main .users-table-wrap .users th:nth-child(2){width:11%}
+#app #main .users-table-wrap .users th:nth-child(3){width:9%}
+#app #main .users-table-wrap .users th:nth-child(4){width:14%}
+#app #main .users-table-wrap .users th:nth-child(5){width:8%}
+#app #main .users-table-wrap .users th:nth-child(6){width:6%}
+#app #main .users-table-wrap .users th:nth-child(7){width:9%}
+#app #main .users-table-wrap .users th:nth-child(8){width:13%}
+#app #main .users-table-wrap .users th:nth-child(9){width:8%}
+#app #main .users-table-wrap .users th:nth-child(10){width:7%}
+#app #main .users-table-wrap .users th:nth-child(11){width:12%}
+#app #main .users-table-wrap .users td code{display:inline;white-space:normal;overflow-wrap:anywhere;font-size:.7rem}
+#app #main .users-table-wrap .users .allocation-cell{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#app #main .users-table-wrap .users .allocation-cell select{flex:1 1 92px;width:100%;min-width:0;max-width:100%;height:29px;min-height:29px;padding:3px 4px;margin:0;font-size:.72rem;border-radius:7px}
+#app #main .users-table-wrap .users .allocation-cell button,#app #main .users-table-wrap .users .user-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:28px;max-width:100%;padding:4px 6px;margin:0;font-size:.7rem;line-height:1.2;white-space:nowrap;border-radius:7px}
+#app #main .users-table-wrap .users .user-actions button{margin:2px 3px 2px 0;vertical-align:middle}
+#app #main .users-table-wrap .users .user-actions button.del{color:var(--bad)}
+#app #main .users-table-wrap .users .user-status{display:inline-block;padding:3px 5px;border-radius:12px;font-size:.69rem;font-weight:600;white-space:nowrap}
+#app #main .users-table-wrap .users .user-status.active{background:#dcfce7;color:#166534}
+#app #main .users-table-wrap .users .user-status.inactive{background:#fee2e2;color:#991b1b}
+#app #main .users-table-wrap .users .user-actions button.worker-verify{background:#fff7ed;color:#92400e;border-color:#fed7aa}
+#app #main .users-table-wrap .users .user-actions button.worker-verify:hover{background:#ffedd5;border-color:#f59e0b}
+#app #main .users-table-wrap .users .user-actions button.worker-verify:disabled{opacity:.6;cursor:wait}
+html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button.worker-verify{background:#422d17;color:#fcd34d;border-color:#80541f}
+html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button.worker-verify:hover{background:#54391c}
+
+/* Shared back navigation and public account type selector */
+.page-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:max-content;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--accent);font-size:.78rem;font-weight:650;white-space:nowrap;flex:none}
+.page-back:disabled{opacity:.45;cursor:default}
+#auth .panel>.page-back{margin:0 0 12px}
+#app-navigation-back{max-width:1600px;margin:0 auto;padding:12px clamp(16px,3vw,38px) 0}
+#app-navigation-back[hidden],#auth-back[hidden]{display:none!important}
+#app-navigation-back .page-back{margin:0}
+#app-navigation-back:not([hidden])~#main{padding-top:14px}
+#auth #seg:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:14px 0}
+#auth #seg button{min-width:0;line-height:1.3;white-space:normal;padding:10px 6px}
+#auth #seg button svg{flex:none}
+.registration-choice-note{padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.85rem;color:var(--mute)}
+
+/* Patient appointments and care-team request queue */
+#main .appt-page{display:grid;gap:14px;min-width:0}
+#main .appt-page h2{margin-bottom:4px}
+#main .appt-next{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--tint)}
+#main .appt-next h3{margin:4px 0;font-size:1.25rem;overflow-wrap:anywhere}
+#main .appt-next p{margin:0 0 8px;color:var(--mute);overflow-wrap:anywhere}
+#main .appt-next small{color:var(--accent);font-weight:700;font-size:.72rem;letter-spacing:.05em}
+#main .appt-panel{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);min-width:0}
+#main .appt-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#main .appt-metrics>div{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:0}
+#main .appt-metrics b{display:block;font-size:1.35rem;color:var(--accent)}
+#main .appt-metrics span{font-size:.76rem;color:var(--mute)}
+#main .appt-book summary{cursor:pointer;font-weight:700;color:var(--accent)}
+#main .appt-book form{padding-top:12px}
+#main .appt-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+#main .appt-form-grid label{margin:6px 0;min-width:0}
+#main .appt-form-wide{grid-column:1/-1}
+#main .appt-book form>.pri{margin-top:12px}
+#main .appt-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#main .appt-filter input{width:min(100%,320px);min-height:36px;margin:0;padding:7px 10px}
+#main .appt-tabs{display:flex;flex-wrap:wrap;gap:5px}
+#main .appt-tabs button{font-size:.78rem;padding:7px 10px}
+#main .appt-tabs button.on{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:700}
+#main .appt-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+#main .appt-card{display:grid;gap:8px;padding:13px;margin:0;min-width:0}
+#main .appt-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+#main .appt-card-head h3{font-size:1rem;overflow-wrap:anywhere}
+#main .appt-card-head small{color:var(--mute);font-size:.71rem}
+#main .appt-card-head p{margin:2px 0;color:var(--mute);font-size:.83rem;overflow-wrap:anywhere}
+#main .appt-date{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--accent)}
+#main .appt-badge{display:inline-block;width:max-content;max-width:100%;border-radius:20px;padding:3px 8px;background:var(--tint);color:var(--accent);font-size:.71rem;font-weight:650}
+#main .appt-badge.requested{background:#fff7ed;color:#92400e}
+#main .appt-badge.confirmed,#main .appt-badge.completed{background:#dcfce7;color:#166534}
+#main .appt-badge.cancelled,#main .appt-badge.declined,#main .appt-badge.no_show{background:#fee2e2;color:#991b1b}
+#main .appt-actions{display:flex;flex-wrap:wrap;gap:6px}
+#main .appt-actions button,#main .appt-change-form button{margin:0;font-size:.76rem;padding:6px 10px;min-height:34px}
+#main .appt-change-form{background:var(--bg);padding:10px;border-radius:9px;display:grid;gap:8px}
+#main .appt-change-form label{margin:0}
+#main .appt-change-form :is(input,select){min-height:36px;padding:6px 8px;font-size:.8rem}
+#main .appt-staff-note{margin:0;padding:8px;border-radius:8px;background:var(--bg);font-size:.8rem;overflow-wrap:anywhere}
+@media(max-width:650px){#main .appt-form-grid{grid-template-columns:1fr}#main .appt-metrics>div{padding:8px}#main .appt-metrics span{font-size:.68rem}}
+
+/* Admin healthcare worker records */
+#main .worker-records{display:grid;gap:14px;min-width:0}
+#main .worker-records h2{margin:0}
+#main .worker-records .worker-record-panel{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);min-width:0}
+#main .worker-records .worker-record-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#main .worker-records .worker-record-header h3{font-size:1.05rem}
+#main .worker-records .worker-record-filter{margin:0;max-width:390px;min-width:0;width:100%}
+#main .worker-records .worker-record-filter :is(input,select){min-height:38px;padding:7px 10px;margin:5px 0 0;font-size:.84rem}
+#main .worker-records .worker-record-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+#main .worker-records .worker-record-card{display:grid;gap:9px;padding:14px;margin:0;min-width:0}
+#main .worker-records .worker-record-card b{font-size:.96rem;overflow-wrap:anywhere}
+#main .worker-records .worker-record-card small{overflow-wrap:anywhere}
+#main .worker-records .worker-record-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#main .worker-records .worker-record-actions button{min-height:34px;margin:0;padding:6px 10px;font-size:.76rem;border-radius:8px}
+#main .worker-records .worker-record-status{display:inline-block;width:max-content;border-radius:20px;padding:3px 8px;font-size:.72rem;font-weight:650;background:var(--tint);color:var(--accent)}
+#main .worker-records .worker-record-status.pending{background:#fff7ed;color:#92400e}
+#main .worker-records .worker-record-status.inactive{background:#fee2e2;color:#991b1b}
+#main .worker-records .worker-record-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:12px 0 0}
+#main .worker-records .worker-record-field{padding:10px;background:var(--bg);border-radius:9px;min-width:0}
+#main .worker-records .worker-record-field dt{font-size:.73rem;color:var(--mute);margin:0 0 4px}
+#main .worker-records .worker-record-field dd{margin:0;overflow-wrap:anywhere;font-size:.86rem}
+#main .worker-records .worker-record-patients{display:grid;gap:8px;margin-top:12px}
+#main .worker-records .worker-record-patient{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:10px}
+#main .worker-records .worker-record-patient>div{min-width:0;overflow-wrap:anywhere}
+#main .worker-records .worker-record-patient small{display:block;color:var(--mute)}
+#main .worker-records .worker-record-permissions .permission-list{max-height:none;overflow:visible}
+#main .worker-records .worker-record-permissions fieldset{border:0;padding:0;margin:0;min-width:0}
+#main .worker-records .worker-record-permissions .worker-record-actions{padding:12px 16px;border-top:1px solid var(--line)}
+#main .worker-records .worker-record-permissions .permission-check input{padding:0;min-height:0;margin:0}
 
 /* Group all health records under one expandable menu item */
 #nav .nav-group{display:block;width:100%;min-width:0}
@@ -2113,24 +2189,24 @@ details[open]>summary{color:var(--accent)}
 @media(max-width:760px){.dose-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.dose-filters button{width:auto!important}}\n@media(max-width:520px){.patient-dash-head h2{font-size:1.45rem}.dose-panel{padding:13px}.dose-panel-heading{align-items:flex-start;flex-direction:column}.dose-history-actions{width:100%;justify-content:space-between}.dose-filters{grid-template-columns:1fr}.dose-filters button{width:100%}}
 
 
-/* Sidebar final layout: single-line labels with a comfortable default width. */
-#app{--sidebar-width:285px;grid-template-columns:var(--sidebar-width) minmax(0,1fr)!important}
+/* Compact sidebar: wrap long labels so every menu word remains visible. */
+#app{--sidebar-width:240px;grid-template-columns:var(--sidebar-width) minmax(0,1fr)!important}
 #app:not(.mini) .app-sidebar{width:100%!important;min-width:0;overflow:hidden}
 #app:not(.mini) .app-sidebar #nav{display:flex!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:thin;overscroll-behavior:contain}
-#app:not(.mini) .app-sidebar #nav button{width:100%!important;min-width:0!important;max-width:100%;justify-content:flex-start!important;white-space:nowrap!important;overflow:visible!important;flex-wrap:nowrap!important}
-#app:not(.mini) .app-sidebar #nav button span:not(.action-icon){display:block!important;flex:1 1 auto;min-width:0;max-width:none;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;overflow-wrap:normal!important;line-height:1.3}
+#app:not(.mini) .app-sidebar #nav button{width:100%!important;min-width:0!important;max-width:100%;min-height:43px;height:auto!important;justify-content:flex-start!important;align-items:center!important;white-space:nowrap!important;overflow:visible!important;flex-wrap:nowrap!important}
+#app:not(.mini) .app-sidebar #nav button span:not(.action-icon){display:block!important;flex:0 0 auto!important;min-width:max-content!important;max-width:none;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;overflow-wrap:normal!important;line-height:1.3}
 #app:not(.mini) .app-sidebar #nav .nav-group{width:100%;min-width:0}
 #app:not(.mini) .app-sidebar #nav .nav-submenu{display:block}
 #app:not(.mini) .app-sidebar #nav .nav-submenu[hidden]{display:none!important}
 #app:not(.mini) .sidebar-actions{flex:none}
 @media(max-width:800px){
- #app{display:grid!important;grid-template-columns:minmax(285px,285px) minmax(0,1fr)!important}
+ #app{display:grid!important;grid-template-columns:var(--sidebar-width,240px) minmax(0,1fr)!important}
  #app .app-sidebar{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important;padding:12px 8px!important}
  #app .app-sidebar .brand{display:grid!important;grid-template-columns:32px 34px minmax(0,1fr)!important;flex-direction:row!important;padding:2px 4px 16px!important}
- #app .app-sidebar .brand b{display:block!important;white-space:nowrap!important}
+ #app .app-sidebar .brand b{display:block!important;white-space:normal!important}
  #app .app-sidebar #nav{display:flex!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;min-height:0!important;max-height:none!important}
- #app .app-sidebar #nav button{width:100%!important;min-width:0!important;justify-content:flex-start!important;white-space:nowrap!important;flex-wrap:nowrap!important}
- #app .app-sidebar #nav button span:not(.action-icon){display:block!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}
+ #app .app-sidebar #nav button{width:100%!important;min-width:0!important;min-height:43px;height:auto!important;justify-content:flex-start!important;white-space:nowrap!important;flex-wrap:nowrap!important}
+ #app .app-sidebar #nav button span:not(.action-icon){display:block!important;flex:0 0 auto!important;min-width:max-content!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}
  #app .sidebar-actions{display:grid!important;grid-template-columns:1fr!important;justify-content:stretch!important}
  #app .sidebar-actions a,#app .sidebar-actions button{width:100%!important;justify-content:flex-start!important}
  #app.mini{grid-template-columns:76px minmax(0,1fr)!important}
@@ -2258,9 +2334,9 @@ body.voice-assistant-active #main{padding-top:18px}
 :root{color-scheme:light}
 :root[data-theme=dark]{
   color-scheme:dark;
-  --ink:#e7f1f1;--mute:#a4b8ba;--teal:#22b8a8;--teal2:#48d8c7;
-  --accent:#65dfd0;--tint:#183638;--bg:#0b171a;--card:#142529;
-  --line:#2a4145;--bad:#ff9a72;--pickbg:#3b341b;--glow:#1a4542;
+  --ink:#ffffff;--mute:#d2e5f2;--teal:#31e4ce;--teal2:#62fce5;
+  --accent:#72ffea;--tint:#20535d;--bg:#122337;--card:#203b50;
+  --line:#47677d;--bad:#ffbb96;--pickbg:#3b341b;--glow:#1a4542;
   --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 30px rgba(0,0,0,.28);
 }
 :root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
@@ -2445,8 +2521,12 @@ button,a{touch-action:manipulation}
 [data-theme="dark"] #app .app-sidebar .brand,
 [data-theme="dark"] #app .app-sidebar .brand b {color:var(--ink)!important}
 [data-theme="dark"] #app .app-sidebar .brand .dots {color:#b5e8df!important}
-[data-theme="dark"] #app .app-sidebar .brand .logo {
+html[data-theme="dark"] #app .app-sidebar .brand .logo {
   background:linear-gradient(135deg,#35c7b2,#0d7775)!important;
+}
+html[data-theme="dark"] #app .app-sidebar .brand .logo::before,
+html[data-theme="dark"] #app .app-sidebar .brand .logo::after {
+  background:#fff;
 }
 [data-theme="dark"] #app .app-sidebar #nav button {
   color:#c0d2d3!important;
@@ -2626,22 +2706,22 @@ html[data-theme="dark"] #app > div > #main {
 }
 html[data-theme="dark"] #app > aside,
 html[data-theme="dark"] #app > aside.app-sidebar {
-  background:linear-gradient(180deg,#10282d 0%,#10232d 58%,#171f39 100%)!important;
-  color:#e6f2f1!important;
-  border-color:#294449!important;
+  background:linear-gradient(180deg,#18475a 0%,#18364f 58%,#253562 100%)!important;
+  color:#ffffff!important;
+  border-color:#466982!important;
 }
 html[data-theme="dark"] #app > aside .brand,
 html[data-theme="dark"] #app > aside .brand b,
 html[data-theme="dark"] #app > aside #nav,
 html[data-theme="dark"] #app > aside #nav button {
-  color:#dcebea!important;
+  color:#f7fcff!important;
 }
 html[data-theme="dark"] #app > aside #nav button {background:transparent!important}
 html[data-theme="dark"] #app > aside #nav button:hover {
-  background:#1b3a3e!important;color:#fff!important;
+  background:#27546c!important;color:#fff!important;
 }
 html[data-theme="dark"] #app > aside #nav button.on {
-  background:#194447!important;color:#79e5d5!important;
+  background:#12616a!important;color:#94fff1!important;
   box-shadow:inset 3px 0 0 #2dd4bf!important;
 }
 html[data-theme="dark"] #app > aside .sidebar-actions .logout-action {
@@ -2651,23 +2731,23 @@ html[data-theme="dark"] #app > aside .sidebar-actions .emergency-action {
   color:#fff!important;
 }
 html[data-theme="dark"] #app > div > .top {
-  background:#12262a!important;color:#e6f2f1!important;
-  border-color:#294449!important;
+  background:#1d3a51!important;color:#ffffff!important;
+  border-color:#466982!important;
 }
 html[data-theme="dark"] #app > div > .top #who,
-html[data-theme="dark"] #app > div > .top #who b {color:#e6f2f1!important}
-html[data-theme="dark"] #app > div > .top #who small {color:#a8bdbc!important}
+html[data-theme="dark"] #app > div > .top #who b {color:#ffffff!important}
+html[data-theme="dark"] #app > div > .top #who small {color:#d2e5f2!important}
 html[data-theme="dark"] #app > div > .top select,
 html[data-theme="dark"] #app > div > .top .theme {
-  background:#193337!important;color:#e6f2f1!important;
-  border:1px solid #355256!important;
+  background:#2b4b63!important;color:#ffffff!important;
+  border:1px solid #577f98!important;
 }
 html[data-theme="dark"] #app > div > #pick {
-  background:#0b1a1c!important;color:#e6f2f1!important;
+  background:#122337!important;color:#ffffff!important;
 }
 html[data-theme="dark"] #app > div > #pick label {color:#b5c9c8!important}
 html[data-theme="dark"] #app > div > #pick select {
-  background:#12262a!important;color:#e6f2f1!important;border-color:#355256!important;
+  background:#1d3a51!important;color:#ffffff!important;border-color:#577f98!important;
 }
 html[data-theme="dark"] #app > div > #main {
   background:var(--bg)!important;color:var(--ink)!important;
@@ -2678,16 +2758,16 @@ html[data-theme="dark"] #app > div > #main :is(article,.tile,.add,.empty,.dose-p
   background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important;
 }
 html[data-theme="dark"] #app > div > #main :is(input,select,textarea) {
-  background:#0e2023!important;color:var(--ink)!important;border-color:#355256!important;
+  background:#162d42!important;color:var(--ink)!important;border-color:#577f98!important;
 }
 html[data-theme="dark"] #app > div > #main :is(table,thead,tbody,tr,td,th) {
   background:var(--card);color:var(--ink);border-color:var(--line);
 }
 html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del) {
-  background:#193337;color:var(--ink);border-color:#355256;
+  background:#2b4b63;color:var(--ink);border-color:#577f98;
 }
 html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
-  background:#234448;border-color:var(--teal2);
+  background:#345d76;border-color:var(--teal2);
 }
 
 
@@ -2798,6 +2878,447 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
  .health-chat-controls .health-mic-button,.health-chat-controls .health-stop-button{width:100%;max-width:none;flex:none}
 }
 
+
+/* Sahayak AI voice experience — compact, modern and focused. */\n#main:has(.sa-voice-page){max-width:none!important;padding:clamp(14px,2vw,28px)!important}\n
+.sa-voice-page{width:100%;max-width:1120px;margin:0 auto;padding:clamp(8px,1.5vw,18px) 0 12px}
+.sa-voice-card{overflow:hidden;min-height:clamp(470px,calc(100dvh - 205px),650px);border:1px solid var(--line);border-radius:26px;background:var(--card);box-shadow:0 18px 48px rgba(12,55,59,.10)}
+.sa-voice-header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--line);background:var(--card)}
+.sa-voice-brand{display:flex;align-items:center;gap:12px}
+.sa-voice-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#38d4c1,#087d74);color:white;font-size:20px;box-shadow:0 7px 18px #079b8b30}
+.sa-voice-brand b,.sa-voice-brand small{display:block}
+.sa-voice-brand b{font-size:15px;letter-spacing:-.2px;color:var(--ink)}
+.sa-voice-brand small{font-size:11px;margin-top:3px;color:var(--mute)}
+.sa-voice-new{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:12px;font-weight:700}
+.sa-voice-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.78fr);gap:24px;min-height:390px;padding:24px}
+.sa-voice-conversation{position:relative;display:flex;flex-direction:column;min-width:0;min-height:340px;padding:12px 14px;border-radius:20px;background:var(--bg)}
+.sa-voice-welcome{margin:auto 0;padding:20px 16px}
+.sa-voice-eyebrow{display:inline-block;margin-bottom:14px;color:var(--teal);font-size:10px;font-weight:800;letter-spacing:1.5px}
+.sa-voice-welcome h2{margin:0 0 8px;color:var(--ink);font-size:clamp(27px,3vw,38px);line-height:1.1;letter-spacing:-1.2px}
+.sa-voice-welcome p{margin:0;color:var(--mute);font-size:14px}
+.sa-voice-messages{display:flex;flex:1;flex-direction:column;gap:12px;overflow:auto;min-height:0;max-height:440px;padding:4px}
+.sa-voice-messages:empty{display:none}
+.sa-voice-messages:not(:empty)+.sa-voice-welcome{display:none}
+.sa-voice-messages .health-chat-message{max-width:100%;margin:0!important}
+.sa-voice-messages .health-chat-bubble{max-width:min(94%,620px);border-radius:5px 15px 15px 15px}
+.sa-voice-console{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:24px 18px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(ellipse at 50% 34%,rgba(42,197,178,.12),transparent 52%),var(--card);text-align:center}
+.sa-voice-orb-wrap{width:168px;height:168px;margin:0 0 4px}
+.sa-voice-orb-wrap .health-orb{width:112px;height:112px;box-shadow:0 14px 34px rgba(0,145,128,.22)}
+.sa-voice-orb-wrap .health-orb-core{width:54px;height:54px;border-radius:18px;font-size:27px}
+.sa-voice-wave{height:22px;margin:0 0 16px}
+.sa-voice-status{display:flex;min-height:48px;flex-direction:column;justify-content:center;gap:5px}
+.sa-voice-status b{font-size:15px;color:var(--ink)}
+.sa-voice-status span{font-size:12px;color:var(--mute)}
+.sa-voice-actions{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;margin:20px 0 0}
+.sa-voice-actions .health-mic-button{display:flex;justify-content:center;align-items:center;gap:10px;min-width:150px;max-width:190px;min-height:52px;padding:9px 18px;border-radius:14px;box-shadow:0 8px 20px rgba(7,126,116,.18)}
+.sa-voice-actions .health-mic-button b{font-size:14px}
+.sa-voice-actions .health-mic-icon{width:34px;height:34px;font-size:17px}
+.sa-voice-actions .health-stop-button{height:52px;min-width:76px;padding:0 16px;border-radius:14px;font-size:13px}
+.sa-voice-console.is-listening{border-color:#25b9a8;box-shadow:0 0 0 4px #25b9a812}
+.sa-voice-console.is-thinking{border-color:#d6a343}
+.sa-voice-console.is-speaking{border-color:#368dc7}
+.sa-voice-note{margin:10px 4px 0;text-align:center;color:var(--mute);font-size:11px}
+@media(max-width:780px){
+ .sa-voice-page{padding:6px 0 12px}
+ .sa-voice-card{min-height:0;border-radius:20px}
+ .sa-voice-header{height:66px;padding:0 16px}
+ .sa-voice-body{grid-template-columns:1fr;gap:12px;padding:14px}
+ .sa-voice-conversation{min-height:145px;max-height:34dvh}
+ .sa-voice-welcome{padding:18px 12px}
+ .sa-voice-welcome h2{font-size:28px}
+ .sa-voice-console{padding:12px 14px}
+ .sa-voice-orb-wrap{width:120px;height:120px}
+ .sa-voice-orb-wrap .health-orb{width:82px;height:82px}
+ .sa-voice-orb-wrap .health-orb-core{width:42px;height:42px;font-size:21px}
+ .sa-voice-wave{margin-bottom:8px}
+ .sa-voice-actions{margin-top:12px}
+}
+@media(max-width:420px){
+ .sa-voice-header{height:60px;padding:0 12px}
+ .sa-voice-mark{width:36px;height:36px}
+ .sa-voice-new{padding:8px 10px;font-size:11px}
+ .sa-voice-body{padding:10px}
+ .sa-voice-actions .health-mic-button{flex:1;max-width:none}
+}
+
+
+/* Keep the Voice Assistant panels fixed while the conversation grows. */
+.sa-voice-page{min-height:0}
+.sa-voice-card{height:min(680px,calc(100dvh - 185px));min-height:520px;display:flex;flex-direction:column}
+.sa-voice-body{flex:1;min-height:0;height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden}
+.sa-voice-conversation{height:100%;min-height:0;max-height:none;overflow:hidden;display:flex;flex-direction:column}
+.sa-voice-messages{flex:1 1 auto;min-height:0;height:100%;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:10px 8px 14px;scroll-behavior:smooth}
+.sa-voice-messages::-webkit-scrollbar{width:7px}
+.sa-voice-messages::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+.sa-voice-messages::-webkit-scrollbar-track{background:transparent}
+.sa-voice-welcome{flex:1;min-height:0}
+.sa-voice-console{height:100%;min-height:0;overflow:hidden}
+@media(max-width:780px){
+ .sa-voice-card{height:auto;min-height:0}
+ .sa-voice-body{height:auto;flex:initial;grid-template-rows:auto;overflow:visible}
+ .sa-voice-conversation{height:clamp(220px,34dvh,340px);min-height:220px;max-height:none}
+ .sa-voice-messages{height:100%;max-height:none}
+ .sa-voice-console{height:auto;min-height:310px;overflow:visible}
+}
+
+
+/* Prevent the empty-state welcome hero from occupying space behind messages. */
+.sa-voice-conversation:has(.sa-voice-messages:not(:empty)) .sa-voice-welcome{display:none!important}
+.sa-voice-messages{position:relative;z-index:1;min-width:0}
+.sa-voice-conversation{position:relative;isolation:isolate}
+.sa-voice-messages .health-chat-message{width:100%;min-width:0}
+.sa-voice-messages .health-chat-bubble{overflow-wrap:anywhere;word-break:normal}
+
+.sa-voice-header-actions{display:flex;align-items:center;gap:10px}
+.sa-voice-language-wrap{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mute);font-size:11px;font-weight:700}
+.sa-voice-language-wrap select{max-width:190px;min-width:120px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+@media(max-width:520px){.sa-voice-header{gap:8px;padding:0 10px}.sa-voice-header-actions{gap:6px}.sa-voice-language-wrap{gap:4px;padding:7px 6px}.sa-voice-language-wrap span{display:none}.sa-voice-language-wrap select{min-width:92px;max-width:118px;font-size:11px}.sa-voice-new{white-space:nowrap}}
+
+.dose-recommendations{margin:18px 0}
+.dose-recommendation-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.dose-recommendation{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface,rgba(127,127,127,.04));min-width:0}
+.dose-recommendation b{display:block;margin-bottom:6px}
+.dose-recommendation p{margin:0 0 8px;line-height:1.5;overflow-wrap:anywhere}
+.dose-recommendation small{color:var(--mute)}
+
+
+.emergency-call-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.emergency-ambulance{background:#c74343;color:#fff!important}
+.emergency-facility-search{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.emergency-facility-search input,.emergency-facility-form input,.emergency-facility-form select,.emergency-facility-form textarea{min-width:0;width:100%}
+.emergency-facility{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.emergency-facility span,.emergency-facility small{display:block;color:var(--mute);margin-top:4px}
+.emergency-facility p{margin:6px 0}
+.emergency-facility-actions{display:flex;gap:10px;align-items:center;white-space:nowrap}
+.emergency-facility-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding-top:14px}
+.emergency-facility-form label{display:grid;gap:5px}
+.emergency-facility-wide{grid-column:1/-1}
+.first-aid-guide{padding:10px 0;border-bottom:1px solid var(--line)}
+.first-aid-guide p{white-space:pre-wrap;line-height:1.55}
+@media(max-width:560px){.emergency-facility{flex-direction:column}.emergency-facility-actions{flex-wrap:wrap}}
+
+
+/* Patient Records must occupy the same nav row geometry as every sibling item. */
+#app:not(.mini) .app-sidebar #nav>.nav-group{display:block!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;flex:0 0 auto!important}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle{
+  display:flex!important;position:relative!important;align-items:center!important;justify-content:flex-start!important;
+  width:100%!important;height:43px!important;min-height:43px!important;max-height:43px!important;
+  box-sizing:border-box!important;margin:0!important;padding:10px 14px!important;
+  gap:12px!important;border:1px solid transparent!important;border-radius:12px!important;
+  font:inherit!important;font-size:.9rem!important;font-weight:600!important;line-height:1.3!important;
+  color:inherit!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;
+  background:transparent!important;transform:none!important;box-shadow:none!important;
+}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle .nav-group-leading{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 20px!important;width:20px!important;height:20px!important;margin:0!important;
+}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle>span:nth-child(2){
+  display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+  margin:0!important;padding:0!important;line-height:1.3!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;
+}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle .nav-group-chevron{
+  display:block!important;flex:0 0 12px!important;width:12px!important;min-width:12px!important;
+  margin:0 0 0 auto!important;padding:0!important;text-align:center!important;line-height:1!important;
+}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle:hover{
+  background:var(--card)!important;border-color:var(--line)!important;
+  box-shadow:0 5px 16px rgba(20,55,65,.09)!important;transform:translateY(-1px)!important;
+}
+#app:not(.mini) .app-sidebar #nav>.nav-group>.nav-group-toggle[aria-expanded=true]{
+  background:var(--tint)!important;color:var(--teal)!important;
+}
+
+/* Patient account form: keep the note and field groups inside the card without grid collisions. */
+#main details.patient-create-box>form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+  padding:22px 24px 24px;
+}
+#main details.patient-create-box>form>.note,
+#main details.patient-create-box>form>label,
+#main details.patient-create-box>form>.g2,
+#main details.patient-create-box>form>button{grid-column:1;min-width:0;width:100%;box-sizing:border-box}
+#main details.patient-create-box>form>.note{margin:0;line-height:1.55;overflow-wrap:anywhere}
+#main details.patient-create-box>form>.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#main details.patient-create-box>form>label{margin:0}
+#main details.patient-create-box>form .fl{display:block;position:relative;min-width:0}
+#main details.patient-create-box>form .fl>input,
+#main details.patient-create-box>form .fl>select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding-left:42px}
+#main details.patient-create-box>form .fl>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+#main details.patient-create-box>form .fl>button.eye{position:absolute;right:7px;top:50%;transform:translateY(-50%)}
+#main details.patient-create-box>form>button.pri{justify-self:start;width:auto;max-width:100%;margin:0}
+@media(max-width:640px){
+ #main details.patient-create-box>form{padding:15px;gap:12px}
+ #main details.patient-create-box>form>.g2{grid-template-columns:minmax(0,1fr);gap:12px}
+ #main details.patient-create-box>form>button.pri{width:100%}
+}
+
+/* Compact patient account card while preserving clear field alignment. */
+#main details.patient-create-box>summary{min-height:48px;padding:10px 16px;font-size:.94rem}
+#main details.patient-create-box>form{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px 16px;
+  padding:14px 18px 16px;
+}
+#main details.patient-create-box>form>.note,
+#main details.patient-create-box>form>.g2,
+#main details.patient-create-box>form>label:nth-of-type(4),
+#main details.patient-create-box>form>button{grid-column:1/-1}
+#main details.patient-create-box>form>label{margin:0;font-size:.82rem}
+#main details.patient-create-box>form>.note{font-size:.84rem;line-height:1.4}
+#main details.patient-create-box>form input,
+#main details.patient-create-box>form select{min-height:38px;padding-top:8px;padding-bottom:8px;font-size:.88rem}
+#main details.patient-create-box>form .fl{margin-top:3px}
+#main details.patient-create-box>form .fl>input,
+#main details.patient-create-box>form .fl>select{padding-left:38px}
+#main details.patient-create-box>form>button.pri{grid-column:1/-1;min-height:40px;padding:9px 18px}
+@media(max-width:640px){
+ #main details.patient-create-box>form{grid-template-columns:minmax(0,1fr);padding:12px;gap:9px}
+ #main details.patient-create-box>form>.note,
+ #main details.patient-create-box>form>.g2,
+ #main details.patient-create-box>form>label,
+ #main details.patient-create-box>form>button{grid-column:1}
+ #main details.patient-create-box>form>.g2{grid-template-columns:minmax(0,1fr);gap:9px}
+ #main details.patient-create-box>form>button.pri{width:100%}
+}
+
+/* Fully compact patient account form: two-column fields with consistent spacing. */
+#main details.patient-create-box>form{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 14px;
+  align-items:end;
+  padding:12px 16px 14px;
+}
+#main details.patient-create-box>form>.note{
+  grid-column:1/-1;
+  margin:0 0 2px;
+  font-size:.8rem;
+  line-height:1.35;
+}
+#main details.patient-create-box>form>.g2{display:contents}
+#main details.patient-create-box>form>label,
+#main details.patient-create-box>form>.g2>label{
+  grid-column:auto;
+  min-width:0;
+  margin:0;
+  font-size:.78rem;
+  line-height:1.25;
+}
+#main details.patient-create-box>form .fl{margin-top:3px;min-width:0}
+#main details.patient-create-box>form input,
+#main details.patient-create-box>form select{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:36px;
+  margin-top:0;
+  padding:7px 10px 7px 36px;
+  font-size:.84rem;
+  border-radius:9px;
+}
+#main details.patient-create-box>form .fl>svg{left:10px;width:16px;height:16px}
+#main details.patient-create-box>form .fl>button.eye{right:4px;padding:4px}
+#main details.patient-create-box>form>button.pri{
+  grid-column:1/-1;
+  justify-self:start;
+  min-height:36px;
+  margin:2px 0 0;
+  padding:8px 16px;
+  font-size:.86rem;
+}
+@media(max-width:640px){
+ #main details.patient-create-box>form{grid-template-columns:minmax(0,1fr);gap:8px;padding:11px}
+ #main details.patient-create-box>form>.note,
+ #main details.patient-create-box>form>label,
+ #main details.patient-create-box>form>.g2>label,
+ #main details.patient-create-box>form>button{grid-column:1}
+ #main details.patient-create-box>form>button.pri{width:100%}
+}
+
+/* Hard-hide the floating Sahayak AI launcher for every admin-role variant. */
+body.system-admin-session #sahajjo-widget,
+body.system-admin-session .sahajjo-widget,
+body.system-admin-session #sahajjo-launcher,
+body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+.lab-page{display:grid;gap:14px}.lab-page h2,.lab-page h3{margin:0 0 8px}
+.lab-panel{border:1px solid var(--line);background:var(--card);border-radius:15px;padding:16px;min-width:0}
+.lab-search{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end;gap:10px;margin-bottom:10px}
+.lab-search label{margin:0}.lab-search input,.lab-search select,.lab-panel input{width:100%;min-width:0;box-sizing:border-box}
+.lab-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.35fr);gap:14px;align-items:start}
+.lab-card{padding:12px 0;border-bottom:1px solid var(--line);margin:0;box-shadow:none;border-radius:0;background:transparent}
+.lab-card-top,.lab-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lab-card small{display:block;margin:4px 0}.lab-card p{margin:5px 0;overflow-wrap:anywhere}
+.lab-source{font-size:.72rem;color:var(--mute);border:1px solid var(--line);border-radius:12px;padding:3px 7px}
+.lab-actions a{padding:7px 5px}.lab-map-panel iframe{width:100%;height:450px;border:0;border-radius:12px}
+@media(max-width:820px){.lab-layout{grid-template-columns:1fr}.lab-map-panel iframe{height:350px}}
+
+
+.google-lab-search{display:grid;grid-template-columns:minmax(170px,1.4fr) minmax(150px,1fr) minmax(140px,.75fr) auto auto;align-items:end;gap:10px;margin:0 0 12px}
+.google-lab-search label{margin:0!important;min-width:0}.google-lab-search input,.google-lab-search select{width:100%;min-width:0}
+#main .google-lab-search button{margin:0;min-height:44px;white-space:nowrap}
+#lab-categories button{border-radius:999px;font-size:.8rem;min-height:35px;margin:0}
+.google-map-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:8px}
+.google-map-heading p{margin:0 0 5px}.google-lab-map{min-height:320px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0}
+.google-lab-map iframe{display:block;width:100%;height:520px;border:0;border-radius:0}
+.google-map-fallback{display:grid;gap:12px;justify-items:center;text-align:center;padding:24px;max-width:480px}
+.google-map-fallback p,.google-map-fallback small{color:var(--mute);margin:0;overflow-wrap:anywhere}
+.google-map-launch{display:inline-flex;align-items:center;padding:11px 17px;background:var(--accent);color:white!important;border-radius:10px;font-weight:700;text-decoration:none}
+#lab-local>summary{font-weight:700;cursor:pointer}
+@media(max-width:1000px){.google-lab-search{grid-template-columns:repeat(2,minmax(0,1fr))}.google-lab-search button{justify-self:stretch}.google-lab-map iframe{height:450px}}
+@media(max-width:560px){.google-lab-search{grid-template-columns:1fr}.google-lab-map iframe{height:380px}.google-map-heading{align-items:flex-start}.google-lab-map{min-height:260px}}
+
+.record-center{display:grid;gap:14px}.record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.record-heading h2,.record-heading h3{margin:0}.record-heading p{margin:5px 0}
+.record-count,.record-tag{font-size:.78rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.record-panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}.record-add summary{font-weight:700;cursor:pointer}.record-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.record-form label{min-width:0;margin:0}.record-form input,.record-form textarea,.record-form select{box-sizing:border-box;width:100%;min-width:0}
+.record-wide,.record-form label:has(textarea),.record-upload,.record-ocr-button{grid-column:1/-1}
+.record-upload{border:1px dashed var(--line);border-radius:12px;padding:16px;background:var(--bg);display:grid;gap:7px}.record-upload small{color:var(--mute)}
+.record-ocr-button{font-weight:700;color:var(--ink)}.record-ocr-preview{border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0;background:var(--card)}.record-ocr-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font:inherit;font-size:.86rem;line-height:1.5}
+.record-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-top:14px}.record-card{border:1px solid var(--line);border-radius:12px;margin:0;padding:14px;min-width:0;box-shadow:none;overflow-wrap:anywhere}.record-title,.record-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.record-title{justify-content:space-between}.record-card small{display:block;margin:8px 0;color:var(--mute)}.record-snippet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-wrap}.record-rx-filter{display:block;margin:12px 0}.record-rx-filter input{max-width:420px}
+@media(max-width:600px){.record-form{grid-template-columns:1fr}.record-heading input{width:100%}}
+</style>
+<link rel="stylesheet" href="/app/admin-dashboard.css">
+<link rel="stylesheet" href="/app/portal-notifications.css">
+<style>
+#app #nav button[data-unread]::after{
+ content:attr(data-unread);margin-left:auto;padding:2px 6px;border-radius:20px;
+ background:#c42e42;color:white;font-size:11px;font-weight:700;line-height:16px
+}
+#app.mini #nav button[data-unread]::after{position:absolute;right:0;top:0;padding:1px 5px}
+#app #dots:hover,#app #mobile-menu:hover{background:var(--tint);transform:scale(1.05)}
+#app #dots:focus-visible,#app #sidebar-resize:focus-visible,#app #mobile-menu:focus-visible{outline:2px solid #0d9488;outline-offset:-2px}
+#app.sidebar-resizing{transition:none}
+.ad-approvals .ad-queues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.ad-approvals .ad-queue-row{border:1px solid var(--line);border-radius:10px;padding:10px;min-height:56px}
+.ad-approvals .ad-queue-row:is(:hover,[aria-expanded=true]){background:var(--tint);border-color:#0d9488}
+.ad-approvals #ad-review:not(:empty){margin-top:12px;max-height:50vh;overflow:auto;overflow-wrap:anywhere}
+@media(min-width:701px){
+ #app.mini .app-sidebar{width:100%!important}
+ #app:not(.mini) .app-sidebar #nav button span:not(.action-icon):not(.nav-group-leading):not(.nav-group-chevron){
+   min-width:0!important;flex:0 1 auto!important;white-space:normal!important;overflow-wrap:anywhere
+ }
+}
+#app #mobile-menu,#app #menu-shade{display:none}
+#app>div:has(>.top){min-width:0;container-type:inline-size}
+@container(max-width:760px){
+ #app #main .dose-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app #main .dose-overview-grid{grid-template-columns:minmax(0,1fr)}
+ #app #main .dose-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .top,#app .top .r,.patient-dash-head,.dose-history-actions{flex-wrap:wrap}
+}
+@container(max-width:360px){#app #main .dose-filters{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+ #app:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+ #app:not(.mini) .app-sidebar{position:fixed!important;inset:0 auto 0 0;z-index:10002;
+   width:min(var(--sidebar-width),90vw)!important;transform:translateX(-101%);
+   visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+ #app.drawer-open:not(.mini) .app-sidebar{transform:translateX(0);visibility:visible;transition-delay:0s}
+ #app.drawer-open #menu-shade{display:block;position:fixed;inset:0;z-index:10001;background:rgba(7,30,38,.42)}
+ #app #mobile-menu{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;padding:0}
+ #app .top{display:flex!important;flex-direction:row!important;align-items:center;flex-wrap:wrap}
+ #app .top #who{flex:1;min-width:0;width:auto}
+ #app .top .r{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+ #app .top .r #portal-notifications-bell{width:42px!important;flex:0 0 42px!important;min-width:42px!important}
+ #app .top .r .pwa-tools{width:auto;flex:1}
+ #app .top .r .top-language{max-width:40%}
+ #app .app-sidebar #nav button{transition:background .18s ease,transform .18s ease}
+}
+@media(prefers-reduced-motion:reduce){
+ #app,#app:not(.mini) .app-sidebar,#app #dots,#app #mobile-menu{transition:none!important}
+}
+</style>
+<style>
+/* Shared portal surfaces and state colours, loaded after feature styles. */
+html[data-theme=dark] #app #main[data-view]{
+ --section-soft:#25465b;--section-accent:#78ffec;
+ --success-bg:#163f36;--success-text:#8cffcd;
+ --pending-bg:#654217;--pending-text:#ffe299;
+ --error-bg:#482932;--error-text:#ffb9b9;
+}
+html[data-theme=dark] #app #main[data-view] :is(.ad-queue-row .ad-attention,.appt-badge.requested){
+ background:var(--pending-bg);color:var(--pending-text)
+}
+html[data-theme=dark] #app #main[data-view] :is(.ad-badge.active,.user-status.active,.appt-badge.confirmed,.appt-badge.completed){
+ background:var(--success-bg);color:var(--success-text)
+}
+html[data-theme=dark] #app #main[data-view] :is(.ad-badge.inactive,.user-status.inactive,.appt-badge.cancelled,.appt-badge.declined,.appt-badge.no_show,button.del){
+ background:var(--error-bg);color:var(--error-text);border-color:#854d56
+}
+html[data-theme=dark] #app #main .ad-kpi i,
+html[data-theme=dark] #app #main .notification-symbol{background:#125765;color:#79fff2}
+html[data-theme=dark] #app #main .ad-kpi.blue i{background:#214e86;color:#c4e4ff}
+html[data-theme=dark] #app #main .ad-kpi.violet i{background:#563e80;color:#eedcff}
+html[data-theme=dark] #app #main .ad-kpi.amber i{background:var(--pending-bg);color:var(--pending-text)}
+html[data-theme=dark] #app #main[data-view] summary,
+html[data-theme=dark] #app #main .rx-page .rx-upload-copy small em{color:#a7d6ff!important}
+html[data-theme=dark] #app #main :is(.health-orb-core,.health-mic-icon){background:#19484a;color:#e7fffb}
+html[data-theme=dark] #app #main .notification-kicker{color:var(--accent)}
+html[data-theme=dark] #app #main .notification-new{background:#17554e;color:#b1fff0}
+html[data-theme=dark] #app #main article.notification-unread{border-left:4px solid var(--accent)!important;background:#164958!important}
+html[data-theme=dark] #app #main[data-view] button:is([aria-pressed=true],[data-review][aria-expanded=true],.pri){
+ background:#45ebd2;color:#062832;border-color:#76ffea
+}
+html[data-theme=dark] #app #main[data-view] button.pri:hover{background:#82ffeb}
+html[data-theme=dark] #app #main[data-view] button.del:hover{background:#643440}
+html[data-theme=dark] #app #main :is(input,textarea)::placeholder{color:#bdd3e3;opacity:1}
+html[data-theme=dark] #app :is(button,summary,input,select,textarea,a):focus-visible{outline:2px solid #79e5d7;outline-offset:2px}
+html[data-theme=dark] #app #portal-notification-badge,
+html[data-theme=dark] #app #nav button[data-unread]::after{background:#b62040;color:#fff}
+html[data-theme=dark] #app.drawer-open #menu-shade{background:rgba(2,10,14,.66)!important}
+</style>
+<style>
+html[data-theme=dark] #app #main[data-view] :is(.ad-eyebrow,.patient-dash-kicker,.overview-kicker,.notification-kicker){color:#78ffeb}
+html[data-theme=dark] #app #main[data-view] :is(.ad-kpi,.overview-metric,.dose-stats article) strong{color:#fff}
+html[data-theme=dark] #app #main[data-view] button:is(.pri,[aria-pressed=true],[data-review][aria-expanded=true]) :is(span,b:not(.ad-attention),strong){color:#062832}
+html[data-theme=dark] #app #main[data-view] button[data-review][aria-expanded=true] b:not(.ad-attention){background:#aefff1}
+html[data-theme=dark] #app #main .ad-bar-rail i{background:linear-gradient(#77ffec,#16cbb9)}
+html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small,.ad-footer){opacity:1;color:var(--mute)}
+</style>
+<style>
+#mobile-settings{display:none}
+@media(max-width:700px){
+ #app .top{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;padding:10px 14px!important}
+ #app .top #who,#app .top .user-greeting{min-width:0;max-width:100%}
+ #app .top #who :is(b,small){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #app .top .r{width:44px!important;flex-wrap:nowrap!important}
+ #app .top #mobile-menu,#app .top .r #portal-notifications-bell{height:44px!important;width:44px!important}
+ #app #portal-sidebar{display:flex!important;flex-direction:column!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+ #app #portal-sidebar #nav{flex:1 1 auto;min-height:0!important}
+ #app #portal-sidebar #nav button{min-height:44px!important}
+ #app #mobile-settings{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;flex:none;padding:10px 4px;border-top:1px solid var(--line)}
+ #app #mobile-settings :is(select,button){height:44px;min-width:0;width:100%;margin:0;padding:6px 9px;font-size:14px;border-radius:10px}
+ #app #mobile-settings .top-language{min-width:0;width:100%}
+ #app #mobile-settings .pwa-tools{grid-column:1/-1;width:100%;justify-content:center}
+ #app #mobile-settings #pwa-status{display:none}
+ #app #mobile-settings #pwa-status.offline{display:block}
+ #app #mobile-settings .pwa-tools:not(:has(#pwa-install[style*="inline-block"],.offline)){display:none}
+ #app #main{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+ #app #main .ad-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:6px}
+ #app #main .ad-tools :is(label,select,button){min-width:0;width:100%;margin:0}
+ #app #main .ad-tools :is(select,button){height:44px;padding:6px}
+ #app #main .ad-approvals .ad-queues{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app #main .ad-queues button{display:grid;grid-template-columns:1fr auto;gap:5px;white-space:normal;overflow-wrap:anywhere}
+ #app #main .ad-queues button:last-child{grid-column:1/-1}
+ #app #main .ad-queues button span:last-child{display:none}
+ #app #main :is(.dose-stats,.overview-metrics)>article{margin:0!important}
+ #app #main .sahajjo-workspace .sahajjo-top{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px;height:auto!important;min-width:0}
+ #app #main .sahajjo-workspace .sahajjo-top #sahajjo-language{grid-column:1!important;height:44px!important;min-height:44px!important;max-height:44px!important}
+ #app #main .sahajjo-top select{min-width:0!important;max-width:100%!important;width:100%!important}
+ #app #main :is(.notification-actions,.record-actions,.dose-history-actions,.filters){flex-wrap:wrap;min-width:0}
+ #app #main :is(.notification-actions,.record-actions,.dose-history-actions,.filters) button{min-height:44px}
+ #app #main :is(input,textarea,select){font-size:16px}
+ #sahajjo-widget #sahajjo-launcher,#sahajjo-widget #sahajjo-launcher img{width:56px!important;height:56px!important;min-width:0!important}
+ body:has(#app.drawer-open){overflow:hidden}
+ body:has(#app.drawer-open) #sahajjo-widget{visibility:hidden}
+}
+@media(max-width:700px) and (max-height:540px){
+ #app #portal-sidebar{overflow-y:auto!important}
+ #app #portal-sidebar #nav{flex:none!important;overflow:visible!important}
+}
 </style>
 </head>
 <body>
@@ -2810,6 +3331,7 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
     <ul class="points"><li>Health guidance in your own language</li><li>Upload and keep medical documents</li><li>One timeline for the whole health history</li></ul>
   </div>
   <div class="panel">
+    <button type="button" class="page-back" id="auth-back" hidden aria-label="Go back">← Back</button>
     <h2 id="ph"></h2>
     <p id="ps" class="note"></p>
     <div class="seg" id="seg"></div>
@@ -2820,12 +3342,14 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 </div>
 
 <div id="app" hidden>
-  <aside class="app-sidebar"><div class="sidebar-resize-handle" id="sidebar-resize" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" title="Drag to resize sidebar"></div><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav><div class="sidebar-actions"><a class="emergency-action" href="tel:108" aria-label="Call ambulance 108"><span class="action-icon">☎</span><span>108 Emergency call</span></a><button id="out" class="logout-action" type="button"><span class="action-icon">↪</span><span>Log out</span></button></div></aside>
+  <div id="menu-shade" aria-hidden="true"></div><aside class="app-sidebar" id="portal-sidebar"><div class="sidebar-resize-handle" id="sidebar-resize" tabindex="0" aria-valuemin="220" aria-valuemax="360" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" title="Drag to resize sidebar"></div><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav><section id="mobile-settings" aria-label="App settings"></section><div class="sidebar-actions"><a class="emergency-action" href="tel:108" aria-label="Call ambulance 108"><span class="action-icon">☎</span><span>108 Emergency call</span></a><button id="out" class="logout-action" type="button"><span class="action-icon">↪</span><span>Log out</span></button></div></aside>
   <div>
     <div class="top">
+      <button type="button" id="mobile-menu" aria-label="Open menu" aria-controls="portal-sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div id="who"></div>
-      <div class="r"><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install App</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><label class="top-language" style="margin:0"><select id="lang" aria-label="Choose language"></select></label><button class="theme" type="button"></button></div>
+      <div class="r"><button id="portal-notifications-bell" type="button" title="Notifications" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="portal-notification-badge" hidden></span></button><span class="pwa-tools"><button id="pwa-install" type="button">↓ Install App</button><span id="pwa-status" role="status" aria-live="polite">Connecting…</span></span><label class="top-language" style="margin:0"><select id="lang" aria-label="Choose language"></select></label><button class="theme" type="button"></button></div>
     </div>
+    <div id="app-navigation-back" hidden><button type="button" class="page-back" id="app-back" aria-label="Go back">← Back</button></div>
     <div id="pick" hidden><label style="margin:0">Patient <select></select></label></div>
     <main id="main"></main>
   </div>
@@ -2840,11 +3364,28 @@ html[data-theme="dark"] #app > div > #main button:not(.pri):not(.del):hover {
 <div id="viewer" hidden><div class="vbox"><div class="vhead"><b id="vname"></b><span><button id="vdl" type="button">Download</button> <button type="button" onclick="closeV()">Close</button></span></div><div id="vbody"></div></div></div>
 <div id="toast" role="status"></div>
 
+<script src="/app/nearby-labs.js"></script>
+<script src="/app/record-center.js"></script>
+<script src="/app/portal-notifications.js?v=3"></script>
+<script src="/app/admin-dashboard.js?v=2"></script>
 <script>
 const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tok = sessionStorage.getItem('t'), me = null, pid = null, view = null, pats = [], langs = [], mode = 'login', cf = {};
+let workerRecordId = null;
+let navHistory = [], navCurrent = null;
+function rememberNavigationSelection(){if(navCurrent&&navCurrent.view===view){navCurrent.pid=pid;navCurrent.workerRecordId=workerRecordId;}}
+const MANAGED_PERMISSION_ITEMS = [
+      ['view_own_records','View own health records'],['edit_own_profile','Edit own profile'],['upload_own_documents','Upload own medical documents'],
+      ['view_assigned_patients','View assigned patients'],['edit_assigned_patient_profiles','Edit assigned patient profiles'],['upload_patient_documents','Upload patient documents'],
+      ['manage_prescriptions','Manage prescriptions'],['manage_reminders','Manage medication reminders'],['manage_appointments','Manage appointments'],['create_patient_accounts','Create patient accounts'],
+      ['create_health_worker_accounts','Create Health Worker accounts'],['create_admin_accounts','Create Admin accounts'],['manage_patient_assignments','Allocate and reassign patients'],
+      ['verify_health_workers','Verify Health Workers'],['manage_users','Activate, deactivate and manage users'],['manage_health_content','Manage health content'],
+      ['view_reports','View reports and statistics'],['use_ai_assistance','Use AI and symptom guidance'],
+      ['approve_patient_password_resets','Approve patient password resets'],['approve_staff_password_resets','Approve staff password resets']
+    ];
+
 const REC = ['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 const CATS = ['preventive','maternal','child','elderly','disease','first_aid','nutrition','faq','general'];
 const WT = ['asha','anm','nurse','doctor','pharmacist','other'];
@@ -2891,27 +3432,107 @@ theme(document.documentElement.dataset.theme || savedTheme);
 // remains available for temporary collapsing during the current visit.
 try { localStorage.removeItem('mini'); } catch (e) {}
 $('#app').classList.remove('mini');
-$('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
+const mobileMenu = matchMedia('(max-width:700px)');
+function setDrawer(open) {
+  const app = $('#app');
+  const wasOpen = app.classList.contains('drawer-open');
+  app.classList.toggle('drawer-open', open);
+  $('#mobile-menu').setAttribute('aria-expanded', String(open));
+  $('#portal-sidebar').inert = mobileMenu.matches && !open;
+  $('#mobile-menu').closest('.top').parentElement.inert = open;
+  if (open) $('#dots').focus();
+  else if (wasOpen && mobileMenu.matches) $('#mobile-menu').focus();
+}
+function setMini(mini) {
+  $('#app').classList.toggle('mini', mini);
+  $('#dots').setAttribute('aria-expanded', String(!mini));
+  $('#dots').setAttribute('aria-label', mobileMenu.matches ? 'Close menu' : mini ? 'Expand menu' : 'Collapse menu');
+}
+function resetMenu() { setMini(false); setDrawer(false); }
+const headerTools = document.querySelector('#app .top .r');
+const mobileSettings = $('#mobile-settings');
+const preferences = ['.top-language','.theme','.pwa-tools'].map(selector=>headerTools.querySelector(selector));
+function arrangeTools(){
+  if (mobileMenu.matches) mobileSettings.append(...preferences);
+  else headerTools.append(preferences[2],preferences[0],preferences[1]);
+}
+arrangeTools();
+mobileMenu.addEventListener('change', arrangeTools);
+mobileMenu.addEventListener('change', resetMenu);
+$('#mobile-menu').onclick = () => setDrawer(true);
+$('#menu-shade').onclick = () => setDrawer(false);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#app').classList.contains('drawer-open')) setDrawer(false);
+});
+$('#dots').onclick = () => mobileMenu.matches ? setDrawer(false) : setMini(!$('#app').classList.contains('mini'));
 
 /* Reliable sidebar drag-resize behavior */
 (() => {
   const app=$('#app'), handle=$('#sidebar-resize');
   if(!app||!handle)return;
-  let saved=285,dragging=false,startX=0,startWidth=285;
-  try{const n=Number(localStorage.getItem('sidebarWidthV2'));if(n>=190)saved=Math.min(380,Math.max(350,n));}catch(e){}
-  app.style.setProperty('--sidebar-width',saved+'px');
-  try{localStorage.setItem('sidebarWidthV2',String(saved));}catch(e){}
+  let saved=240,dragging=false,startX=0,startWidth=240;
+  // Measure every menu label, including items inside the initially hidden Records submenu.
+  const widthKey=()=> 'sidebarWidth:'+me.role;
+  function applyWidth(width) {
+    saved=Math.min(360,Math.max(220,Math.round(width)));
+    app.style.setProperty('--sidebar-width',saved+'px');
+    handle.setAttribute('aria-valuenow',String(saved));
+  }
+  function saveWidth() {
+    try { localStorage.setItem(widthKey(), String(saved)); } catch (_) {}
+  }
+  handle.addEventListener('keydown', e=>{
+    const next={ArrowLeft:saved-10,ArrowRight:saved+10,Home:220,End:360}[e.key];
+    if (next===undefined) return;
+    e.preventDefault();
+    setMini(false);
+    applyWidth(next);
+    saveWidth();
+  });
+  const fitSidebarToLabels=()=>{
+    if(!me || dragging || app.classList.contains('mini'))return;
+    if(!mobileMenu.matches){
+      try {
+        const preferred=Number(localStorage.getItem(widthKey()));
+        if(preferred>=220 && preferred<=360){applyWidth(preferred);return;}
+      } catch (_) {}
+    }
+    const nav=app.querySelector('.app-sidebar #nav');
+    if(!nav)return;
+    const hiddenSubmenus=[...nav.querySelectorAll('.nav-submenu[hidden]')];
+    hiddenSubmenus.forEach(submenu=>{submenu.hidden=false;submenu.style.visibility='hidden';submenu.style.position='absolute';submenu.style.display='grid';});
+    let required=0;
+    const mainButtons=nav.querySelectorAll(':scope > button, :scope > .nav-group > .nav-group-toggle');
+    const submenuButtons=nav.querySelectorAll('.nav-submenu > button');
+    [...mainButtons,...submenuButtons].forEach(button=>{
+      const label=button.classList.contains('nav-group-toggle')?button.children[1]:button.querySelector('span:not(.action-icon)');
+      if(!label)return;
+      const prior={whiteSpace:label.style.whiteSpace,flex:label.style.flex,minWidth:label.style.minWidth,maxWidth:label.style.maxWidth,overflow:label.style.overflow};
+      label.style.setProperty('white-space','nowrap','important');label.style.setProperty('flex','0 0 auto','important');label.style.setProperty('min-width','max-content','important');label.style.maxWidth='none';label.style.overflow='visible';
+      const icon=button.querySelector('svg,img');
+      const iconWidth=icon?Math.max(icon.getBoundingClientRect().width,20):0;
+      const arrow=button.classList.contains('nav-group-toggle')?22:0;
+      const indent=button.closest('.nav-submenu')?42:0;
+      const buttonPadding=button.closest('.nav-submenu')?28:28;
+      required=Math.max(required,Math.max(label.getBoundingClientRect().width,label.scrollWidth)+iconWidth+arrow+buttonPadding+indent+42);
+      Object.assign(label.style,prior);
+    });
+    hiddenSubmenus.forEach(submenu=>{submenu.hidden=true;submenu.style.visibility='';submenu.style.position='';submenu.style.display='';});
+    applyWidth(Math.ceil(required));
+  };
+  window.fitSwasthyaSidebarToLabels=fitSidebarToLabels;
+  window.addEventListener('resize',fitSidebarToLabels);
+  mobileMenu.addEventListener('change',()=>requestAnimationFrame(fitSidebarToLabels));
   const move=e=>{
     if(!dragging)return;
-    const next=Math.max(190,Math.min(380,startWidth+e.clientX-startX));
-    app.classList.remove('mini');
-    app.style.setProperty('--sidebar-width',next+'px');
-    saved=next;
+    const next=Math.max(220,Math.min(360,startWidth+e.clientX-startX));
+    setMini(false);
+    applyWidth(next);
   };
   const stop=()=>{
     if(!dragging)return;
     dragging=false;handle.classList.remove('dragging');app.classList.remove('sidebar-resizing');
-    try{localStorage.setItem('sidebarWidth',String(saved));localStorage.setItem('mini','');}catch(e){}
+    saveWidth();
     window.removeEventListener('pointermove',move);
     window.removeEventListener('pointerup',stop);
     window.removeEventListener('pointercancel',stop);
@@ -2926,9 +3547,7 @@ $('#dots').onclick = () => { $('#app').classList.toggle('mini'); };
     window.addEventListener('pointercancel',stop);
   });
   $('#dots').addEventListener('click',()=>{
-    requestAnimationFrame(()=>{
-      if(!app.classList.contains('mini'))app.style.setProperty('--sidebar-width',saved+'px');
-    });
+    if(!mobileMenu.matches) requestAnimationFrame(fitSidebarToLabels);
   });
 })();
 /* ---------- auth ---------- */
@@ -2946,6 +3565,7 @@ const IC = {
   building: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M9 8h2M13 8h2M9 12h2M13 12h2"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M18 14.5c2.5.3 4 1.8 4 4.5"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M9.9 9.9l4.2 4.2"/>',
   filecheck: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>',
@@ -2956,84 +3576,119 @@ const IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>'
 };
-const NAVI = { workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
+const NAVI = { notifications: 'bell', labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const NAT = { hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
 const lname = l => { const n = l.native || NAT[l.code]; return esc(n ? `${l.name} (${n})` : l.name); };
-let isNew = false;
+let isNew = false, registrationRole = null;
 const field = (name, label, icon, o = {}) => `<label>${label}${o.req ? ' <i class="req">*</i>' : ''}<span class="fl">${ico(icon)}${o.sel ? `<select name="${name}">${o.sel}</select>` : `<input name="${name}" type="${o.type || 'text'}" placeholder="${o.ph || ''}" ${o.req ? 'required' : ''} ${o.attr || ''}>`}</span></label>`;
 const pw = (auto, min) => `<label>Password <i class="req">*</i><span class="fl">${ico('lock')}<input name="password" type="password" placeholder="${min ? 'Minimum 8 characters' : 'Your password'}" required ${min ? 'minlength="8"' : ''} autocomplete="${auto}" style="padding-right:46px"><button type="button" class="eye" aria-label="Show or hide password" onclick="eye(this)">${ico('eye')}</button></span></label>`;
 function workersAvailable(select) { return !!select && select.options.length > 1; }
 function eye(b) { const i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; }
-function sw(n) { isNew = n; authForm(); }
+function sw(n) { isNew = n; registrationRole = null; authForm(); }
+function selectRegistrationRole(role) {
+  if(!['patient','healthcare_worker'].includes(role))return;
+  isNew=true;registrationRole=role;authForm();
+}
+function updateAuthBack(){ $('#auth-back').hidden=!isNew && $('#reset-panel').hidden; }
+$('#auth-back').onclick=()=>{
+  if(!$('#reset-panel').hidden){$('#reset-panel').hidden=true;$('#reset-message').textContent='';updateAuthBack();return;}
+  if(isNew&&registrationRole){registrationRole=null;authForm();return;}
+  if(isNew)authForm('login');
+};
 async function authForm(m) {
-  if (m === 'login') isNew = false;
+  if (m === 'login') {isNew = false;registrationRole=null;}
   const langOpts = langs.map(l => `<option value="${l.code}">${lname(l)}</option>`).join('');
-  $('#seg').hidden = true;
-  $('#ph').textContent = isNew ? 'Create patient account' : 'Sign in';
-  $('#ps').textContent = isNew ? 'Enter your details to get started.' : 'Enter your phone number or email and password.';
+  const role=registrationRole;
+  const worker=role==='healthcare_worker';
+  const seg=$('#seg');
+  seg.hidden=!isNew;
+  seg.innerHTML=isNew?`<button type="button" class="${role==='patient'?'on':''}" aria-pressed="${role==='patient'}" onclick="selectRegistrationRole('patient')">${ico('user')} Patient</button><button type="button" class="${worker?'on':''}" aria-pressed="${worker}" onclick="selectRegistrationRole('healthcare_worker')">${ico('users')} Healthcare Worker</button>`:'';
+  $('#ph').textContent = !isNew?'Sign in':!role?'Create an account':worker?'Create Healthcare Worker account':'Create Patient account';
+  $('#ps').textContent = !isNew?'Enter your phone number or email and password.':!role?'Choose the type of account you want to create.':worker?'Your request will be sent to the administrator for approval.':'Your request will be sent to your selected Health Worker and the administrator for approval.';
   $('#reset-panel').hidden = true;
   $('#reset-message').textContent = '';
+  updateAuthBack();
+  $('#sw').innerHTML = isNew
+    ? 'Already have an account? <a onclick="sw(false)">Sign in</a>'
+    : '<a onclick="requestPasswordReset()">Forgot password?</a><div class="account-create-prompt"><span>New to Swasthya Sahayak?</span><button type="button" class="account-create-button" onclick="sw(true)">Create an account</button></div>';
+  if(isNew&&!role){$('#af').innerHTML='<p class="registration-choice-note">Patient accounts are allocated to a verified Health Worker. Healthcare Worker accounts are reviewed by an administrator.</p>';return;}
   let h;
   if (!isNew) {
     h = field('username', 'Phone number or email', 'user', { req: 1, ph: 'Your phone number or email', attr: 'autocomplete="username"' }) + pw('current-password', false);
   } else {
-    h = field('full_name', 'Full name', 'user', { req: 1, ph: 'e.g. Aarav Sharma' })
-      + '<div class="g2">' + field('phone', 'Phone number', 'phone', { req: 1, ph: '10-digit mobile', attr: 'inputmode="tel"' }) + field('preferred_language', 'Preferred language', 'globe', { req: 1, sel: langOpts }) + '</div>'
-      + field('email', 'Email (optional)', 'mail', { type: 'email', ph: 'name@example.com' })
-      + '<label>Choose your Health Worker <i class="req">*</i><span class="fl">'+ico('user')+'<select name="worker_id" id="registration-worker" required><option value="">Loading Health Workers…</option></select></span></label>'
-      + '<div class="sec"><h4>Patient details <span>Helps personalise your care</span></h4><div class="g2">'
-      + field('age', 'Age (years)', 'cal', { req: 1, type: 'number', ph: 'e.g. 42', attr: 'min="0" max="120"' })
-      + field('place', 'Village / District', 'pin', { req: 1, ph: 'e.g. Rampur, Nadia' }) + '</div></div>'
-      + pw('new-password', true);
+    h = field('full_name', 'Full name', 'user', { req: 1, ph: 'e.g. Aarav Sharma',attr:'maxlength="150"' })
+      + '<div class="g2">' + field('phone', 'Phone number', 'phone', { req: 1, ph: '10-digit mobile', attr: 'inputmode="tel" autocomplete="tel"' }) + field('preferred_language', 'Preferred language', 'globe', { req: 1, sel: langOpts }) + '</div>'
+      + field('email', 'Email (optional)', 'mail', { type: 'email', ph: 'name@example.com',attr:'autocomplete="email"' });
+    if(worker){
+      h+='<div class="sec"><h4>Professional details <span>For administrator review</span></h4>'
+        +'<div class="g2">'+field('worker_type','Worker type','user',{req:1,sel:WT.map(x=>'<option value="'+x+'">'+x.toUpperCase()+'</option>').join('')})+field('registration_number','Registration number (if applicable)','filecheck',{attr:'maxlength="100"'})+'</div>'
+        +field('facility_name','Health centre / facility','building',{req:1,attr:'maxlength="200"'})
+        +'<div class="g2">'+field('village','Village / town','pin',{attr:'maxlength="100"'})+field('district','District','pin',{attr:'maxlength="100"'})+'</div>'
+        +field('state','State','pin',{attr:'maxlength="100"'})+'</div>';
+    }else{
+      h+='<label>Choose your Health Worker <i class="req">*</i><span class="fl">'+ico('user')+'<select name="worker_id" id="registration-worker" required><option value="">Loading Health Workers…</option></select></span></label>'
+        +'<div class="sec"><h4>Patient details <span>Helps personalise your care</span></h4>'
+        +'<div class="g2">'+field('date_of_birth','Date of birth (optional)','cal',{type:'date',attr:'max="'+apptLocalValue(Date.now()).slice(0,10)+'"'})+field('place','Village / District','pin',{req:1,ph:'e.g. Rampur, Nadia'})+'</div></div>';
+    }
+    h+=pw('new-password', true);
   }
-  h += `<button class="pri">${isNew ? 'Create patient account' : 'Sign in'}</button>`;
+  h += `<button class="pri">${isNew?'Submit registration request':'Sign in'}</button>`;
   $('#af').innerHTML = h;
-  if (isNew) {
+  if (isNew && role==='patient') {
     const submit = $('#af').querySelector('button.pri');
-    if (submit) submit.disabled = true;
+    submit.disabled = true;
     const select = $('#registration-worker');
     try {
       const workers = await api('/auth/registration-workers');
+      if(!select.isConnected)return;
       select.innerHTML = workers.length
         ? '<option value="">Select your Health Worker</option>' + workers.map(w => `<option value="${w.id}">${esc(w.name)}${w.facility ? ' · '+esc(w.facility) : ''}${w.district ? ' · '+esc(w.district) : ''}</option>`).join('')
         : '<option value="">No verified Health Workers available</option>';
-    } catch (x) { select.innerHTML = '<option value="">Could not load Health Workers</option>'; }
-    if (submit) submit.disabled = !workersAvailable(select);
+    } catch (x) { if(select.isConnected)select.innerHTML = '<option value="">Could not load Health Workers</option>'; }
+    if(select.isConnected)submit.disabled = !workersAvailable(select);
   }
-  $('#sw').innerHTML = isNew
-    ? 'Already have an account? <a onclick="sw(false)">Sign in</a>'
-    : '<a onclick="requestPasswordReset()">Forgot password?</a><div class="account-create-prompt"><span>New to Swasthya Sahayak?</span><button type="button" class="account-create-button" onclick="sw(true)">Create an account</button></div>';
 }
 $('#af').onsubmit = async e => {
-  e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+  e.preventDefault();
+  const form=e.currentTarget,submit=form.querySelector('button.pri');
+  if(!submit||submit.disabled)return;
+  submit.disabled=true;
+  const d = Object.fromEntries(new FormData(form));const role=registrationRole;
   try {
     if (!isNew) {
       const loginResult = await api('/auth/login', { method: 'POST', body: new URLSearchParams(d) });
       tok = loginResult.access_token;
     } else {
-      const b = { full_name: d.full_name, phone: d.phone, password: d.password, preferred_language: d.preferred_language, worker_id: Number(d.worker_id) };
+      if(!role)throw new Error('Choose an account type.');
+      const b = { full_name: d.full_name, phone: d.phone, password: d.password, preferred_language: d.preferred_language };
       if (d.email) b.email = d.email;
-      const parts = (d.place || '').split(/[,\\/]/).map(x => x.trim()).filter(Boolean);
-      b.profile = { date_of_birth: (new Date().getFullYear() - Math.round(+d.age)) + '-01-01' };
-      if (parts[0]) b.profile.village = parts[0];
-      if (parts[1]) b.profile.district = parts[1];
-      const result = await api('/auth/patient-registration-requests', { method: 'POST', json: b });
-      toast(result.detail || 'Registration request sent to your Health Worker.');
-      isNew = false;
+      if(role==='healthcare_worker'){
+        b.profile={worker_type:d.worker_type,facility_name:d.facility_name.trim(),registration_number:d.registration_number.trim()||null,village:d.village.trim()||null,district:d.district.trim()||null,state:d.state.trim()||null};
+      }else{
+        b.worker_id=Number(d.worker_id);
+        const parts = (d.place || '').split(/[,\\/]/).map(x => x.trim()).filter(Boolean);
+        b.profile={};if(d.date_of_birth)b.profile.date_of_birth=d.date_of_birth;
+        if(parts[0])b.profile.village=parts[0];if(parts[1])b.profile.district=parts[1];
+      }
+      const result = await api('/auth/'+(role==='healthcare_worker'?'worker':'patient')+'-registration-requests', {method:'POST',json:b});
       authForm('login');
+      $('#ps').textContent=result.detail||'Registration request submitted. You can sign in after approval.';
+      toast('Registration request submitted');
       return;
     }
     sessionStorage.setItem('t', tok); await boot();
   } catch (x) { toast(x.message, 1); }
+  finally{if(submit.isConnected)submit.disabled=false;}
 };
 
 function requestPasswordReset() {
   const panel = $('#reset-panel');
   panel.hidden = !panel.hidden;
   if (!panel.hidden) $('#reset-identity').focus();
+  updateAuthBack();
 }
-$('#reset-cancel').onclick = () => { $('#reset-panel').hidden = true; $('#reset-message').textContent = ''; };
+$('#reset-cancel').onclick = () => { $('#reset-panel').hidden = true; $('#reset-message').textContent = ''; updateAuthBack(); };
 $('#reset-form').onsubmit = async e => {
   e.preventDefault();
   const button = e.submitter;
@@ -3049,9 +3704,24 @@ $('#reset-form').onsubmit = async e => {
   } finally { button.disabled = false; }
 }
 
+function adminResetPanel(resets,expanded=false){
+  return `<details class="add" ${expanded?'open':''}><summary>Pending password reset requests (${resets.length})</summary><div class="reset-list">${resets.length ? resets.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.role.replace('_',' '))} · ${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending Health Worker or Admin reset requests.</p>'}</div></details>`;
+}
+function adminRegistrationPanel(requests,only=null){
+  const cards=(items,role)=>items.map(row=>`<article><b>${esc(row.full_name)}</b><small>${esc(row.phone)} · ${esc(row.email||'No email')} · ${esc(row.preferred_language?.toUpperCase()||'')}</small><p class="note">${role==='patient'?'Allocated worker: '+esc(row.worker_name||'Unavailable'):[row.worker_type,row.facility_name,row.registration_number?'Registration: '+row.registration_number:'',row.village,row.district,row.state].filter(Boolean).map(esc).join(' · ')}</p><small>Submitted: ${esc(new Date(row.created_at).toLocaleString())}</small><button class="pri" type="button" onclick="reviewAdminRegistration('${role}',${row.id},true,this)">Approve account</button><button class="del" type="button" onclick="reviewAdminRegistration('${role}',${row.id},false,this)">Reject</button></article>`).join('')||'<p class="empty">No pending requests.</p>';
+  if(only) return '<div class="reset-list">'+cards(only==='patient'?requests.patients:requests.workers,only)+'</div>';
+  return `<details class="add" ${requests.patients.length+requests.workers.length?'open':''}><summary>New registration requests (${requests.patients.length+requests.workers.length})</summary><div class="reset-list">${requests.error?'<p class="err">'+esc(requests.error)+'</p>':''}<h3>Patient requests (${requests.patients.length})</h3>${cards(requests.patients,'patient')}<h3>Healthcare Worker requests (${requests.workers.length})</h3>${cards(requests.workers,'worker')}<p class="note">Patient requests can be reviewed here or by the allocated Health Worker. Approved healthcare workers can sign in; professional verification remains a separate admin action.</p></div></details>`;
+}
+async function reviewAdminRegistration(role,id,approve,button){
+  if(!['patient','worker'].includes(role)||button.disabled||!confirm((approve?'Approve':'Reject')+' this registration request?'))return;
+  button.disabled=true;
+  try{const result=await api('/admin/'+role+'-registration-requests/'+id+'/'+(approve?'approve':'reject'),{method:'POST'});toast(result.detail);await loadPats();if(view==='users'||view==='stats')await render();}
+  catch(error){toast(error.message,1);button.disabled=false;}
+}
+
 async function approvePatientRegistration(id) {
   if (!confirm('Approve this patient account request?')) return;
-  try { const result=await api('/workers/me/patient-registration-requests/'+id+'/approve',{method:'POST'}); toast(result.detail || 'Patient account approved'); render(); }
+  try { const result=await api('/workers/me/patient-registration-requests/'+id+'/approve',{method:'POST'}); toast(result.detail || 'Patient account approved'); await loadPats(); render(); }
   catch(x){toast(x.message,1);}
 }
 async function rejectPatientRegistration(id) {
@@ -3061,29 +3731,35 @@ async function rejectPatientRegistration(id) {
 }
 
 async function approveReset(id) {
-  try { const result=await api('/password-reset-requests/'+id+'/approve',{method:'POST'}); alert('Temporary password (shown once):\\n\\n'+result.temporary_password+'\\n\\nShare it securely with the account owner.'); toast('Password reset approved'); render(); }
+  try { const result=await api('/password-reset-requests/'+id+'/approve',{method:'POST'}); alert('Temporary password (shown once):\n\n'+result.temporary_password+'\n\nShare it securely with the account owner.'); toast('Password reset approved'); render(); }
   catch(x){toast(x.message,1);}
 }
 
-function out() { tok = null; me = null; sessionStorage.removeItem('t'); $('#app').hidden = true; $('#auth').hidden = false; authForm('login'); }
+function out() { window.PortalNotifications?.stop(); tok = null; me = null; sessionStorage.removeItem('t'); $('#app').hidden = true; $('#auth').hidden = false; authForm('login'); }
 $('#out').onclick = out;
 
 /* ---------- shell ---------- */
 async function boot() {
   try { me = await api('/auth/me'); } catch (e) { return out(); }
   $('#auth').hidden = true; $('#app').hidden = false;
-  const initials = String(me.full_name || 'U').trim().split(/\\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
+  resetMenu();
+  const initials = String(me.full_name || 'U').trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
   $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${me.role.replace('_', ' ')}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
   const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
   if (me.role !== 'patient') records.push(['medicationProgress','Medication & progress']);
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
+  const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:[['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']]};
   const voice = ['voice','Voice assistant'];
-  const N = me.role === 'patient' ? [['dashboard','Dashboard'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['patients','My patients'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : [['stats','Overview'], ['users','Users'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+  const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['notifications','Notifications'], ['appointments','Appointments'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['notifications','Notifications'], ['patients','My patients'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : [['stats','Admin Dashboard'], ['notifications','Notifications'], ['users','Users Authentication'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
-  widget.hidden=false;
+  // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
+  const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
+  document.body.classList.toggle('system-admin-session',isSystemAdmin);
+  widget.hidden=isSystemAdmin;
+  if(isSystemAdmin){widget.style.setProperty('display','none','important');widget.setAttribute('aria-hidden','true');panel.hidden=true;}
   let sahajjoInitialized=false;
   const hideSahayak=()=>{document.body.classList.remove('sahajjo-popup-open');panel.classList.remove('is-open');panel.classList.add('is-closing');setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);};
   const openSahayak=async()=>{document.body.classList.add('sahajjo-popup-open');panel.hidden=false;panel.classList.remove('is-closing');requestAnimationFrame(()=>panel.classList.add('is-open'));launcher.setAttribute('aria-label','Sahayak AI is open');if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}};
@@ -3092,11 +3768,25 @@ async function boot() {
   document.getElementById('sahajjo-panel-close').onclick=hideSahayak;
   $('#nav').innerHTML = N.map(n => Array.isArray(n)
     ? `<button data-v="${n[0]}" title="${n[1]}">${n[0] === 'sahajjo' ? '<img class="nav-sahayak-logo" src="/app/assets/sahayak-bot.png" alt="">' : ico(NAVI[n[0]])}<span>${n[1]}</span></button>`
-    : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-records"><span class="nav-group-leading">${ico('folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-records" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
+    : `<section class="nav-group"><button type="button" class="nav-group-toggle" aria-expanded="false" aria-controls="nav-${n.group}" title="${n.label}"><span class="nav-group-leading">${ico(n.group==='worker-records'?'users':'folder')}</span><span>${n.label}</span><span class="nav-group-chevron">▾</span></button><div class="nav-submenu" id="nav-${n.group}" hidden>${n.items.map(item=>`<button data-v="${item[0]}" title="${item[1]}">${ico(NAVI[item[0]])}<span>${item[1]}</span></button>`).join('')}</div></section>`).join('');
+  requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
   document.querySelectorAll('#nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
-  const recordToggle=$('#nav .nav-group-toggle'), recordSubmenu=$('#nav .nav-submenu');
-  recordToggle.onclick=()=>{const expanded=recordToggle.getAttribute('aria-expanded')==='true';recordToggle.setAttribute('aria-expanded',String(!expanded));recordSubmenu.hidden=expanded;};
+  document.querySelectorAll('#nav .nav-group-toggle').forEach(toggle=>{
+    const submenu=document.getElementById(toggle.getAttribute('aria-controls'));
+    toggle.onclick=()=>{
+      const wasMini=$('#app').classList.contains('mini');
+      if(wasMini) setMini(false);
+      const expanded=!wasMini && toggle.getAttribute('aria-expanded')==='true';
+      toggle.setAttribute('aria-expanded',String(!expanded));
+      submenu.hidden=expanded;
+      requestAnimationFrame(()=>window.fitSwasthyaSidebarToLabels?.());
+    };
+  });
+  workerRecordId = null;
+  navHistory = []; navCurrent = null;
+  workerPermissionsEditRequested = false;
   pid = me.role === 'patient' ? me.id : null;
+  window.PortalNotifications.start({api,go,enabled:['patient','healthcare_worker','admin'].includes(me.role)});
   await loadPats(); go(N.find(n=>Array.isArray(n))?.[0] || N[0][0]);
 }
 async function loadPats() {
@@ -3105,8 +3795,7 @@ async function loadPats() {
 }
 const syncPageLanguages = language => {
   me.preferred_language = language;
-  voiceLanguage = language;
-  ['sahajjo-language','rx-language-select','voice-language','sl'].forEach(id => {
+  ['sahajjo-language','rx-language-select','sl'].forEach(id => {
     const control = document.getElementById(id);
     if (!control || ![...control.options].some(option => option.value === language)) return;
     if (control.value !== language) {
@@ -3126,8 +3815,24 @@ $('#lang').onchange = async e => {
   }
 };
 
-$('#pick select').onchange = e => { pid = +e.target.value || null; render(); };
-function go(v) {
+$('#pick select').onchange = e => { pid = +e.target.value || null; rememberNavigationSelection(); render(); };
+function goBack() {
+  if(!navHistory.length)return;
+  const previous=navHistory.pop();
+  pid=previous.pid;workerRecordId=previous.workerRecordId;workerPermissionsEditRequested=false;
+  go(previous.view,true);
+}
+$('#app-back').onclick=goBack;
+function go(v, goingBack=false) {
+  if(mobileMenu.matches) setDrawer(false);
+  const next={view:v,pid,workerRecordId};
+  if(!goingBack&&navCurrent&&(navCurrent.view!==next.view||navCurrent.pid!==next.pid||navCurrent.workerRecordId!==next.workerRecordId)){
+    navHistory.push({...navCurrent});
+    if(navHistory.length>100)navHistory.shift();
+  }
+  navCurrent=next;
+  $('#app-navigation-back').hidden=!navHistory.length;
+  if (view === 'voice' && v !== 'voice' && window.__stopSahayakVoice) { window.__stopSahayakVoice(); window.__stopSahayakVoice = null; }
   view = v;
   document.body.classList.toggle('voice-assistant-active', v === 'voice');
   const sahajjoWidget = document.getElementById('sahajjo-widget');
@@ -3138,11 +3843,22 @@ function go(v) {
     if (sahajjoPanel) { sahajjoPanel.hidden = true; sahajjoPanel.classList.remove('is-open','is-closing'); }
   }
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
+  const activeMenu = document.querySelector('#nav button.on');
+  const activeSubmenu = activeMenu?.closest('.nav-submenu');
+  if(activeSubmenu){activeSubmenu.hidden=false;activeSubmenu.previousElementSibling.setAttribute('aria-expanded','true');}
   const staff = me.role !== 'patient' && REC.includes(v);
   $('#pick').hidden = !staff;
   if (staff) $('#pick select').innerHTML = '<option value="">Choose a patient</option>' + pats.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(p.full_name)} (ID ${p.id})</option>`).join('');
   render();
 }
+// Stop the microphone and any spoken response whenever the app loses visibility or focus.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && window.__stopSahayakVoice) window.__stopSahayakVoice();
+});
+window.addEventListener('blur', () => {
+  if (window.__stopSahayakVoice) window.__stopSahayakVoice();
+});
+
 async function render() {
   const m = $('#main');
   m.classList.remove('view-enter');
@@ -3155,7 +3871,7 @@ async function render() {
 }
 
 const VOICE_LOCALES={en:'en-IN',hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'ta-IN',gu:'gu-IN',ur:'ur-IN',kn:'kn-IN',or:'or-IN',ml:'ml-IN',pa:'pa-IN',as:'as-IN',brx:'hi-IN',doi:'hi-IN',ks:'ks-IN',kok:'kok-IN',mai:'hi-IN',mni:'mni-IN',ne:'ne-NP',sa:'sa-IN',sat:'sat-IN',sd:'sd-IN'};
-let voiceLanguage=me?.preferred_language||'en';
+let voiceLanguage=localStorage.getItem('sahayak_voice_language')||me?.preferred_language||'en';
 function voiceLocale(){return VOICE_LOCALES[voiceLanguage]||'en-IN';}
 let activeSpeech=null;
 let activeAudio=null;
@@ -3197,6 +3913,21 @@ async function speakVoiceAnswer(question,reminders){
   speakReminder(answer);
 }
 let reminderPoller=null;
+function pushKeyBytes(value){
+  const pad='='.repeat((4-value.length%4)%4);
+  const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  return Uint8Array.from([...raw].map(char=>char.charCodeAt(0)));
+}
+async function enableBackgroundReminderPush(){
+  if(!('serviceWorker'in navigator)||!('PushManager'in window))return false;
+  const config=await api('/reminders/push/public-key');
+  if(!config.enabled||!config.public_key)return false;
+  const registration=await navigator.serviceWorker.register('/app/service-worker.js',{scope:'/app/'});
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(config.public_key)});
+  await api('/reminders/push/subscriptions',{method:'POST',json:subscription.toJSON()});
+  return true;
+}
 async function checkDueReminders(){
  try{const due=await api('/reminders/due?patient_id='+pid);for(const item of due){const label=item.medicine_name+(item.dosage?' · '+item.dosage:'');if(item.status==='due'){toast('Medication reminder: '+label);if('Notification'in window&&Notification.permission==='granted')new Notification('Medication reminder',{body:label+' — follow your prescribed schedule.'});}else if(item.status==='missed'){toast('Dose marked missed: '+label,1);if('Notification'in window&&Notification.permission==='granted')new Notification('Missed dose recorded',{body:label+'. Please check your medication log.'});if(item.caregiver_alert_enabled)toast(item.caregiver_alert_sent?'Caregiver SMS sent.':'Caregiver SMS not sent — check Twilio setup.',!item.caregiver_alert_sent);}}}catch(e){/* polling is best-effort; never block the dashboard */}
 }
@@ -3402,7 +4133,7 @@ async function staffOverview(isAdmin=false) {
   const conditionCounts = new Map();
   patients.forEach(patient => {
     const raw=String(profileOf(patient).chronic_conditions || '');
-    const unique=[...new Set(raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/\\s+/g,' ')))];
+    const unique=[...new Set(raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/\s+/g,' ')))];
     unique.forEach(condition=>conditionCounts.set(condition,(conditionCounts.get(condition)||0)+1));
   });
   const conditions=[...conditionCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -3432,8 +4163,193 @@ async function staffOverview(isAdmin=false) {
   $('#overview-refresh').onclick=()=>render();
   $('#overview-patients').onclick=()=>go(isAdmin?'users':'patients');
 }
+// The selected worker is shared between the four admin-only record screens.
+let workerPermissionsEditRequested = false;
+function openWorkerRecord(id, screen, edit=false) {
+  workerRecordId=Number(id);
+  workerPermissionsEditRequested=edit;
+  go(screen);
+}
+function workerRecordBadges(worker, verified=worker.is_verified) {
+  return `<span class="worker-record-status ${worker.is_active?'':'inactive'}">${worker.is_active?'Active':'Inactive'}</span> <span class="worker-record-status ${verified?'':'pending'}">${verified?'✓ Verified':'Not verified'}</span>`;
+}
+function workerRecordFields(fields) {
+  return `<dl class="worker-record-fields">${fields.map(([label,value])=>`<div class="worker-record-field"><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>`;
+}
+async function getWorkerDirectory() {
+  const workers=[];
+  for(let skip=0;;skip+=200){
+    const page=await api('/admin/users?role=healthcare_worker&limit=200&skip='+skip);
+    workers.push(...page);
+    if(page.length<200) return workers;
+  }
+}
+async function renderWorkerRecords(screen) {
+  if(me.role!=='admin') throw new Error('Administrator access required.');
+  const m=$('#main');
+  const workers=await getWorkerDirectory();
+  if(view!==screen) return;
+  const headings={workerDirectory:'Worker directory',workerProfiles:'Worker profiles',workerAssignments:'Assigned patients',workerPermissions:'Permissions'};
+  const heading=headings[screen];
+  const shell=`<section class="worker-records"><div><h2>Healthcare Worker Records</h2><p class="note">${heading}</p></div>`;
+  if(!workers.length){m.innerHTML=shell+'<p class="empty">No healthcare workers have been created yet.</p></section>';return;}
+  if(screen==='workerDirectory'){
+    m.innerHTML=shell+`<div class="worker-record-panel worker-record-header"><span><b>${workers.length}</b> healthcare worker${workers.length===1?'':'s'}</span><label class="worker-record-filter">Search workers<input id="worker-record-search" type="search" placeholder="Search by name, phone or email"></label></div><div class="worker-record-directory" id="worker-record-directory"></div></section>`;
+    const draw=()=>{
+      const term=$('#worker-record-search').value.trim().toLowerCase();
+      const visible=workers.filter(w=>[w.full_name,w.phone,w.email,w.id].some(value=>String(value??'').toLowerCase().includes(term)));
+      $('#worker-record-directory').innerHTML=visible.map(w=>`<article class="worker-record-card"><div class="worker-record-header"><b>${esc(w.full_name)}</b><small>ID ${w.id}</small></div><small>${esc(w.phone)} · ${esc(w.email||'No email')}</small><div>${workerRecordBadges(w)}</div><div class="worker-record-actions"><button class="pri" onclick="openWorkerRecord(${w.id},'workerProfiles')">View profile</button><button onclick="openWorkerRecord(${w.id},'workerAssignments')">Assigned patients</button><button onclick="openWorkerRecord(${w.id},'workerPermissions',true)">Edit permissions</button></div></article>`).join('')||'<p class="empty">No matching workers.</p>';
+    };
+    $('#worker-record-search').oninput=draw;draw();return;
+  }
+  if(!workers.some(w=>w.id===workerRecordId)) { workerRecordId=workers[0].id; rememberNavigationSelection(); }
+  const selectedId=workerRecordId;
+  const detail=await api('/admin/workers/'+selectedId+'/records');
+  if(view!==screen || workerRecordId!==selectedId) return;
+  const worker=detail.worker, profile=worker.worker_profile||{};
+  m.innerHTML=shell+`<section class="worker-record-panel worker-record-header"><label class="worker-record-filter">Select healthcare worker<select id="worker-record-select">${workers.map(w=>`<option value="${w.id}" ${w.id===selectedId?'selected':''}>${esc(w.full_name)} (ID ${w.id})</option>`).join('')}</select></label><div class="worker-record-actions"><button onclick="go('workerDirectory')">All workers</button><button onclick="go('workerProfiles')">Profile</button><button onclick="go('workerAssignments')">Assigned patients</button><button onclick="openWorkerRecord(${selectedId},'workerPermissions')">Permissions</button></div></section><div id="worker-record-detail"></div></section>`;
+  $('#worker-record-select').onchange=e=>openWorkerRecord(Number(e.target.value),screen);
+  const target=$('#worker-record-detail');
+  if(screen==='workerProfiles'){
+    const language=profile.languages_spoken?.join(', ').toUpperCase();
+    target.innerHTML=`<section class="worker-record-panel"><div class="worker-record-header"><div><h3>${esc(worker.full_name)}</h3><p class="note">Worker ID ${worker.id}</p></div><div>${workerRecordBadges(worker,profile.is_verified===true)}</div></div>${workerRecordFields([['Phone',worker.phone],['Email',worker.email],['Worker type',profile.worker_type],['Registration number',profile.registration_number],['Health centre',profile.facility_name],['Village',profile.village],['District',profile.district],['State',profile.state],['Languages spoken',language],['Preferred language',worker.preferred_language?.toUpperCase()],['Created',worker.created_at?new Date(worker.created_at).toLocaleDateString():null],['Assigned patients',String(detail.patients.length)]])}<div class="worker-record-actions" style="margin-top:12px"><button onclick="go('workerAssignments')">View assigned patients</button><button class="pri" onclick="openWorkerRecord(${worker.id},'workerPermissions',true)">Edit permissions</button></div></section>`;
+    return;
+  }
+  if(screen==='workerAssignments'){
+    target.innerHTML=`<section class="worker-record-panel"><div class="worker-record-header"><h3>${esc(worker.full_name)} · Assigned patients</h3><span class="worker-record-status">${detail.patients.length} assigned</span></div><div class="worker-record-patients">${detail.patients.map(patient=>`<div class="worker-record-patient"><div><b>${esc(patient.full_name)}</b><small>ID ${patient.id} · ${esc(patient.phone)} · ${esc(patient.email||'No email')}</small></div><div class="worker-record-actions"><span class="worker-record-status ${patient.is_active?'':'inactive'}">${patient.is_active?'Active':'Inactive'}</span><button onclick="openP(${patient.id})">View records</button></div></div>`).join('')||'<p class="empty">No patients are assigned to this worker.</p>'}</div></section>`;
+    return;
+  }
+  const requestedEdit=workerPermissionsEditRequested;
+  workerPermissionsEditRequested=false;
+  if(!detail.can_edit_permissions || !Array.isArray(detail.permissions)){
+    target.innerHTML='<p class="empty">Your administrator account does not have permission to manage user permissions.</p>';return;
+  }
+  let savedPermissions=new Set(detail.permissions), editing=requestedEdit;
+  const drawPermissions=()=>{
+    target.innerHTML=`<section class="permission-panel worker-record-permissions"><div class="permission-heading"><div><b>${esc(worker.full_name)} · Permissions</b><small>${editing?'Select the permissions to grant. Changes are saved only when you click Save permissions.':'Current permissions for this healthcare worker.'}</small></div><span class="permission-count" id="worker-record-permission-count">${savedPermissions.size} selected</span></div><form id="worker-record-permission-form"><fieldset ${editing?'':'disabled'}><div class="permission-list">${MANAGED_PERMISSION_ITEMS.map(([key,label])=>`<label class="permission-check"><input type="checkbox" name="permissions" value="${key}" ${savedPermissions.has(key)?'checked':''}><span>${esc(label)}</span></label>`).join('')}</div></fieldset><div class="worker-record-actions">${editing?'<button type="submit" class="pri">Save permissions</button><button type="button" id="worker-permission-cancel">Cancel</button>':'<button type="button" class="pri" id="worker-permission-edit">Edit permissions</button>'}</div></form></section>`;
+    const form=target.querySelector('form');
+    if(!editing){$('#worker-permission-edit').onclick=()=>{editing=true;drawPermissions();};return;}
+    const count=$('#worker-record-permission-count');
+    form.onchange=()=>{count.textContent=form.querySelectorAll('input:checked').length+' selected';};
+    $('#worker-permission-cancel').onclick=()=>{editing=false;drawPermissions();};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const permissions=[...form.querySelectorAll('input:checked')].map(input=>input.value);
+      if(form.querySelector('button[type=submit]').disabled)return;
+      form.querySelectorAll('fieldset,button').forEach(control=>control.disabled=true);
+      try{
+        const result=await api('/admin/users/'+selectedId+'/permissions',{method:'PUT',json:{permissions}});
+        if(!Array.isArray(result?.permissions))throw new Error('Permission changes could not be confirmed.');
+        savedPermissions=new Set(result.permissions);
+        if(m.contains(form)){editing=false;drawPermissions();}
+        toast('Permissions updated');
+      }catch(error){if(m.contains(form))form.querySelectorAll('fieldset,button').forEach(control=>control.disabled=false);toast(error.message,1);}
+    };
+  };
+  drawPermissions();
+}
+
+const APPOINTMENT_LABELS={requested:'Pending approval',confirmed:'Confirmed',declined:'Declined',cancelled:'Cancelled',completed:'Completed',no_show:'Missed / no-show'};
+const apptLocalValue=value=>{const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+const apptFuture=a=>new Date(a.scheduled_at).getTime()>Date.now();
+const apptOpen=a=>a.status==='requested'||a.status==='confirmed';
+const apptDate=value=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+function apptTime(value){
+  const d=new Date(value);
+  if(!Number.isFinite(d.getTime())||d.getTime()<=Date.now())throw new Error('Choose a future date and time.');
+  return d.toISOString();
+}
+function apptBadge(a){return '<span class="appt-badge '+a.status+'">'+esc(APPOINTMENT_LABELS[a.status]||a.status)+'</span>';}
+function apptStaffOptions(a){
+  if(a.status==='requested')return apptFuture(a)?['confirmed','declined','cancelled']:['declined','cancelled'];
+  if(a.status==='confirmed')return apptFuture(a)?['cancelled']:['completed','no_show'];
+  return [];
+}
+function apptCalendar(a){
+  const safe=value=>String(value||'').replace(/\\/g,'\\\\').replace(/\r?\n|\r/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+  const stamp=value=>new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+  const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Swasthya Sahayak//Appointments//EN','BEGIN:VEVENT','UID:appointment-'+a.id+'@swasthya-sahayak','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(a.scheduled_at),'SUMMARY:'+safe('Doctor appointment with '+a.doctor_name),'LOCATION:'+safe(a.facility_name),'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Doctor appointment tomorrow','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const url=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='appointment-'+a.id+'.ics';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function fetchAppointments(){
+  const items=[];let canManage=false;
+  for(let skip=0;;skip+=200){const page=await api('/appointments?limit=200&skip='+skip);items.push(...page.items);canManage=page.can_manage;if(page.items.length<200)return {items,canManage};}
+}
+async function renderAppointments(){
+  const patient=me.role==='patient', main=$('#main');
+  const [{items,canManage},facilities]=await Promise.all([fetchAppointments(),patient?api('/facilities').catch(()=>[]):Promise.resolve([])]);
+  if(view!=='appointments')return;
+  const upcoming=items.filter(a=>apptOpen(a)&&apptFuture(a));
+  const confirmed=upcoming.find(a=>a.status==='confirmed');
+  const next=confirmed||upcoming.find(a=>a.status==='requested');
+  const minTime=()=>apptLocalValue(Date.now()+60000);
+  const booking=patient?`<details class="appt-panel appt-book" id="appt-book"><summary>Book a doctor appointment</summary><form id="appt-book-form"><p class="note">Your request will be sent to your care team. The appointment is confirmed only when they arrange it with the doctor or clinic.</p><div class="appt-form-grid"><label>Doctor name <i class="req">*</i><input name="doctor_name" required maxlength="150" placeholder="Doctor's name"></label><label>Hospital or clinic <i class="req">*</i><input name="facility_name" list="appt-facilities" required maxlength="200" placeholder="Hospital / clinic name"><datalist id="appt-facilities">${facilities.map(f=>'<option value="'+esc(f.name)+'">'+esc(f.district||'')+'</option>').join('')}</datalist></label><label>Department / specialty<input name="specialty" maxlength="100" placeholder="e.g. General medicine"></label><label>Preferred date and time <i class="req">*</i><input name="scheduled_at" type="datetime-local" required min="${minTime()}"></label><label class="appt-form-wide">Reason for visit (optional)<textarea name="visit_reason" maxlength="300" rows="2" placeholder="e.g. Follow-up or routine check-up"></textarea></label></div><p class="note">Times use your device's local time zone. This is not an emergency booking service.</p><button class="pri" type="submit">Send appointment request</button></form></details>`:'';
+  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Book a visit to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
+  main.innerHTML=`<section class="appt-page"><header><h2>${patient?'Appointments':'Appointment requests'}</h2><p class="note">${patient?'Manage your upcoming doctor visits and appointment history.':'Review appointments for patients within your authorized care list.'}</p></header>${summary}<div class="appt-metrics"><div><b>${upcoming.length}</b><span>Upcoming</span></div><div><b>${items.filter(a=>a.status==='requested').length}</b><span>Pending approval</span></div><div><b>${items.filter(a=>a.status==='completed').length}</b><span>Completed</span></div></div>${booking}<section class="appt-panel"><div class="appt-filter"><div class="appt-tabs" aria-label="Appointment filters"><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="pending">Pending</button><button type="button" data-filter="history">History</button><button type="button" data-filter="all">All</button></div><input id="appt-search" type="search" placeholder="Search doctor, clinic${patient?'':' or patient'}" aria-label="Search appointments"></div><div id="appt-list" class="appt-list"></div></section></section>`;
+  let filter=patient?'upcoming':'pending';
+  const list=$('#appt-list');
+  const draw=()=>{
+    const term=$('#appt-search').value.trim().toLowerCase();
+    main.querySelectorAll('.appt-tabs button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.filter===filter));b.classList.toggle('on',b.dataset.filter===filter);});
+    const rows=items.filter(a=>(filter==='all'||(filter==='upcoming'&&apptOpen(a)&&apptFuture(a))||(filter==='pending'&&a.status==='requested')||(filter==='history'&&(!apptOpen(a)||!apptFuture(a))))&&[a.doctor_name,a.facility_name,a.specialty,patient?'':a.patient_name].some(v=>String(v??'').toLowerCase().includes(term)));
+    if(filter==='history')rows.reverse();
+    list.innerHTML=rows.map(a=>{
+      const editable=patient&&apptOpen(a)&&(a.status==='requested'||apptFuture(a));
+      const staffOptions=!patient&&canManage?apptStaffOptions(a):[];
+      return `<article class="appt-card"><div class="appt-card-head"><div><small>Appointment #${a.id}${patient?'':' · '+esc(a.patient_name)+' (ID '+a.patient_id+')'}</small><h3>${esc(a.doctor_name)}</h3><p>${esc(a.facility_name)}${a.specialty?' · '+esc(a.specialty):''}</p></div>${apptBadge(a)}</div><div class="appt-date">${ico('clock')} <b>${esc(apptDate(a.scheduled_at))}</b></div>${a.visit_reason?'<p class="note">Reason: '+esc(a.visit_reason)+'</p>':''}${a.previous_scheduled_at?'<p class="note">Rescheduled from '+esc(apptDate(a.previous_scheduled_at))+'</p>':''}${a.staff_note?'<p class="appt-staff-note">Care-team note: '+esc(a.staff_note)+'</p>':''}${a.status==='requested'&&!apptFuture(a)?'<p class="note">The requested date has passed. Reschedule or cancel this request.</p>':''}<div class="appt-actions">${editable?'<button type="button" data-action="reschedule" data-id="'+a.id+'">Reschedule</button><button type="button" class="del" data-action="cancel" data-id="'+a.id+'">Cancel appointment</button>':''}${patient&&a.status==='confirmed'&&apptFuture(a)?'<button type="button" data-action="calendar" data-id="'+a.id+'">Add to calendar</button>':''}</div>${editable?`<form hidden class="appt-change-form" data-kind="reschedule" data-id="${a.id}"><label>New date and time<input type="datetime-local" name="scheduled_at" required min="${minTime()}" value="${esc(apptLocalValue(a.scheduled_at))}"></label><p class="note">The new time must be confirmed again by your care team.</p><button class="pri" type="submit">Request reschedule</button></form>`:''}${staffOptions.length?`<form class="appt-change-form" data-kind="staff" data-id="${a.id}"><label>Update status<select name="status" required><option value="">Choose action</option>${staffOptions.map(status=>'<option value="'+status+'">'+esc(status==='confirmed'?'Confirm booking':status==='declined'?'Decline request':status==='cancelled'?'Cancel appointment':status==='completed'?'Mark completed':'Mark no-show')+'</option>').join('')}</select></label><label>Message for patient (optional)<input name="staff_note" maxlength="500" placeholder="Confirmation or update details"></label><button class="pri" type="submit">Update appointment</button></form>`:''}</article>`;
+    }).join('')||'<p class="empty">No appointments match this view.</p>';
+  };
+  draw();
+  main.querySelectorAll('.appt-tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;draw();});
+  $('#appt-search').oninput=draw;
+  const complete=async(message)=>{toast(message);if(view==='appointments')await render();};
+  if(patient){
+    $('#appt-new').onclick=()=>{const section=$('#appt-book');section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});section.querySelector('input').focus();};
+    $('#appt-book-form').onsubmit=async e=>{
+      e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');if(button.disabled)return;button.disabled=true;
+      try{const d=Object.fromEntries(new FormData(form));await api('/appointments',{method:'POST',json:{doctor_name:d.doctor_name.trim(),facility_name:d.facility_name.trim(),specialty:d.specialty.trim()||null,visit_reason:d.visit_reason.trim()||null,scheduled_at:apptTime(d.scheduled_at)}});await complete('Appointment request sent');}
+      catch(error){toast(error.message,1);button.disabled=false;}
+    };
+  }
+  list.onclick=async e=>{
+    const button=e.target.closest('button[data-action]');if(!button||button.disabled)return;
+    const id=Number(button.dataset.id),a=items.find(x=>x.id===id);if(!a)return;
+    if(button.dataset.action==='calendar'){apptCalendar(a);return;}
+    if(button.dataset.action==='reschedule'){const form=button.closest('.appt-card').querySelector('form[data-kind=reschedule]');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('input').focus();return;}
+    if(button.dataset.action==='cancel'&&confirm('Cancel this appointment?')){button.disabled=true;try{await api('/appointments/'+id+'/cancel',{method:'PATCH'});await complete('Appointment cancelled');}catch(error){toast(error.message,1);button.disabled=false;}}
+  };
+  list.onsubmit=async e=>{
+    const form=e.target.closest('form[data-kind]');if(!form)return;e.preventDefault();
+    const button=form.querySelector('button[type=submit]');if(button.disabled)return;
+    const id=Number(form.dataset.id),d=Object.fromEntries(new FormData(form)),isStaff=form.dataset.kind==='staff';
+    if(isStaff&&d.status==='confirmed'&&!confirm('Confirm only if you have arranged this visit with the doctor or clinic. Continue?'))return;
+    button.disabled=true;
+    try{if(isStaff){await api('/appointments/'+id+'/status',{method:'PATCH',json:{status:d.status,staff_note:d.staff_note.trim()||null}});await complete('Appointment updated');}else{await api('/appointments/'+id+'/reschedule',{method:'PATCH',json:{scheduled_at:apptTime(d.scheduled_at)}});await complete('Reschedule request sent');}}
+    catch(error){toast(error.message,1);button.disabled=false;}
+  };
+}
+
 /* ---------- screens ---------- */
+function openRecordCenter(kind){
+  const patientId=pid;
+  return RecordCenter.render(kind,{main:$('#main'),api,esc,toast,patientId,staff:me.role!=='patient',fld,viewDoc,explain,showHtml,refresh:render,isCurrent:()=>view===kind&&pid===patientId,attach});
+}
 const V = {
+  notifications: () => window.PortalNotifications.render($('#main'), {api,esc,toast,active:()=>!!me&&view==='notifications',open:async item=>{
+    const routes=['prescriptions','discharge','reports','documents','history','reminders','appointments','patients','profile'];
+    if(me.role==='admin') routes.push('users');
+    if(!routes.includes(item.route)) return;
+    if(me.role==='healthcare_worker'&&item.patient_id&&REC.includes(item.route)){
+      await loadPats();
+      if(!me||view!=='notifications') return;
+      pid=item.patient_id;
+    }
+    go(item.route);
+  }}),
+
+  async labs() { await LabFinder.render($('#main'), api, esc); },
+  async appointments() { await renderAppointments(); },
   async sahajjo(target='#main',compact=false) {
     let conversations=[],activeId=null,sending=false,currentLanguage=me.preferred_language||'en',recognition=null;
     const options=langs.map(l=>'<option value="'+esc(l.code)+'" '+(l.code===currentLanguage?'selected':'')+'>'+lname(l)+'</option>').join('');
@@ -3459,17 +4375,19 @@ const V = {
   },
 
   async prescriptions() {
-    const rows = await api('/prescriptions?patient_id=' + pid);
+    const entryPatient=pid;const rows = await api('/prescriptions?patient_id=' + entryPatient);
+    if(view!=='prescriptions'||pid!==entryPatient)return;
     let selected = null, language = me.preferred_language || 'en', objectUrl = null, currentExplanation = null;
     const deletePrescription=async id=>{if(!confirm('Delete this prescription? This action cannot be undone.'))return;try{await api('/prescriptions/'+id,{method:'DELETE'});if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}selected=null;const index=rows.findIndex(x=>x.id===id);if(index>=0)rows.splice(index,1);toast('Prescription deleted');main();}catch(error){toast(error.message,1);}};
     const quick = ['en','hi','te','ta'];
     const langLabel = code => ({en:'English',hi:'हिन्दी',te:'తెలుగు',ta:'தமிழ்'}[code] || (langs.find(x=>x.code===code)?.name || code));
     const makeLangs = () => '<div class="rx-langbar"><label class="rx-language-label" for="rx-language-select">Language</label><select id="rx-language-select" aria-label="Choose prescription language">'+langs.map(x=>'<option value="'+x.code+'" '+(x.code===language?'selected':'')+'>'+esc(lname(x))+'</option>').join('')+'</select></div>';
     const main = () => {
-      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar rx-heading-row"><h2>Prescriptions</h2></div>'
-        + '<details class="add"><summary>Add / upload prescription</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label class="rx-upload-drop" for="rx-prescription-file"><input id="rx-prescription-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><span class="rx-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M17 48h31a11 11 0 0 0 1-22A18 18 0 0 0 15 22a13 13 0 0 0 2 26Z" fill="currentColor"/><path d="M32 43V23m0 0-9 9m9-9 9 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rx-upload-copy"><strong>Upload prescription</strong><small>Drag a file here or <em>browse files</em></small><small class="rx-upload-types">PDF, JPG, PNG or WebP · Optional</small><small class="rx-upload-filename" id="rx-upload-filename">No file selected</small></span></label><label>Purpose of upload '+(me.role !== 'patient' ? '<i class="req">*</i>' : '(optional)')+'<input name="description" placeholder="Why is this prescription being added?" '+(me.role !== 'patient' ? 'required' : '')+'></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button class="pri">Save prescription</button></form></details>'
+      $('#main').innerHTML = '<div class="rx-page"><div class="rx-toolbar rx-heading-row record-heading"><div><h2>Prescriptions</h2><p class="note">Scan prescriptions, review text and understand instructions in your language.</p></div><span class="record-count">'+rows.length+' saved</span></div>'
+        + '<details class="add"><summary>Add / upload prescription</summary><form id="rf">'+R.prescriptions.f.map(x=>fld(x)).join('')+'<label class="rx-upload-drop" for="rx-prescription-file"><input id="rx-prescription-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><span class="rx-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M17 48h31a11 11 0 0 0 1-22A18 18 0 0 0 15 22a13 13 0 0 0 2 26Z" fill="currentColor"/><path d="M32 43V23m0 0-9 9m9-9 9 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rx-upload-copy"><strong>Upload prescription</strong><small>Drag a file here or <em>browse files</em></small><small class="rx-upload-types">PDF, JPG, PNG or WebP · Optional</small><small class="rx-upload-filename" id="rx-upload-filename">No file selected</small></span></label><label>Purpose of upload '+(me.role !== 'patient' ? '<i class="req">*</i>' : '(optional)')+'<input name="description" placeholder="Why is this prescription being added?" '+(me.role !== 'patient' ? 'required' : '')+'></label><button type="button" id="rx-ocr">Read details from this file (OCR)</button><p class="note">Check all medicine names and instructions against the original prescription before saving.</p><div id="rx-ocr-result"></div><button type="submit" class="pri">Save prescription</button></form></details>'
         + (selected?'<div class="rx-selected-menu rx-after-add"><label for="rx-switcher">All prescriptions</label><select id="rx-switcher" aria-label="Switch prescription">'+rows.map(x=>'<option value="'+x.id+'" '+(x.id===selected.id?'selected':'')+'>'+esc((x.diagnosis||'Prescription')+' · '+(x.prescribed_date||'Date not recorded')+' · '+(x.doctor_name||'Doctor not recorded'))+'</option>').join('')+'</select><button type="button" id="rx-back">← List view</button><button type="button" class="del" id="rx-delete-selected">Delete prescription</button></div>': '')
-        + (selected ? '<div class="rx-toolbar rx-language-row">'+makeLangs()+'</div><div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Loading original prescription…</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" class="listen-control" type="button" title="Read the complete prescription explanation aloud"><svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg><span>Listen</span></button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div>' : (rows.length ? '<div class="rx-selection-grid">'+rows.map(x=>'<article class="rx-selection-card"><button type="button" class="rx-selection-open" data-rxselect="'+x.id+'"><strong>'+esc(x.diagnosis||'Prescription')+'</strong><span>'+esc(x.prescribed_date||'Date not recorded')+'</span><small>'+esc(x.doctor_name?'Dr. '+x.doctor_name:'Doctor not recorded')+' · '+(x.items||[]).length+' medicines</small><em>View prescription →</em></button><button type="button" class="del" data-rxdelete="'+x.id+'">Delete</button></article>').join('')+'</div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>'))+'</div>';
+        + (selected ? '<div class="rx-toolbar rx-language-row">'+makeLangs()+'</div><div class="rx-columns"><section class="rx-panel"><h3>Original file</h3><div id="rx-source" class="rx-source-frame"><div class="rx-source-placeholder">Loading original prescription…</div></div><div class="rx-ocr"><details><summary>Extracted text / prescription details</summary><div id="rx-source-text"></div></details></div></section><section class="rx-panel"><div class="rx-read-btn"><button id="rx-speak" class="listen-control" type="button" title="Read the complete prescription explanation aloud"><svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg><span>Listen</span></button></div><h3 id="rx-result-heading">'+langLabel(language)+'</h3><div id="rx-translated"><div class="rx-empty">Preparing the simple-language instructions…</div></div><p class="rx-footnote">This is a simplified explanation of the saved prescription, not a new medical instruction. Follow the original prescription and confirm unclear details with your doctor or pharmacist.</p></section></div>' : (rows.length ? '<label class="record-rx-filter">Search prescriptions<input id="rx-search" type="search" placeholder="Doctor, diagnosis or date"></label><div class="rx-selection-grid">'+rows.map(x=>'<article class="rx-selection-card"><button type="button" class="rx-selection-open" data-rxselect="'+x.id+'"><strong>'+esc(x.diagnosis||'Prescription')+'</strong><span>'+esc(x.prescribed_date||'Date not recorded')+'</span><small>'+esc(x.doctor_name?'Dr. '+x.doctor_name:'Doctor not recorded')+' · '+(x.items||[]).length+' medicines</small><em>View prescription →</em></button><button type="button" class="del" data-rxdelete="'+x.id+'">Delete</button></article>').join('')+'</div>' : '<div class="rx-empty">No prescriptions saved yet. Use “Add prescription / Upload file” to add one.</div>'))+'</div>';
+      $('#rx-search')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.rx-selection-card').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));});
       $('#rx-back')?.addEventListener('click',()=>{selected=null;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}main();});
       $('#rx-delete-selected')?.addEventListener('click',()=>deletePrescription(selected.id));
       document.querySelectorAll('[data-rxdelete]').forEach(button=>button.addEventListener('click',()=>deletePrescription(+button.dataset.rxdelete)));
@@ -3477,17 +4395,29 @@ const V = {
       document.querySelectorAll('[data-rxselect]').forEach(b=>b.addEventListener('click',()=>{selected=rows.find(x=>x.id===+b.dataset.rxselect)||null;main();loadSelected();}));
       $('#rx-language-select')?.addEventListener('change',e=>{language=e.target.value;loadExplanation();});
       $('#rx-speak')?.addEventListener('click',()=>{if(activeSpeech||activeAudio||('speechSynthesis'in window&&window.speechSynthesis.speaking)){stopVoiceOutput();return;}const text=$('#rx-translated')?.innerText||'';if(text)speakReminder(text);});
-      const form=$('#rf');let pendingDoc=null;
+      const form=$('#rf'),patientId=pid;
       const uploadInput=$('#rx-prescription-file');
-      uploadInput?.addEventListener('change',()=>{const name=uploadInput.files?.[0]?.name||'No file selected';const nameEl=$('#rx-upload-filename');if(nameEl)nameEl.textContent=name;});
-      $('#rx-ocr')?.addEventListener('click',async()=>{const file=form.querySelector('[name=file]').files[0];if(!file)return toast('Choose a prescription file first',1);try{toast('Reading prescription…');const fd=new FormData();fd.append('file',file);fd.append('patient_id',pid);fd.append('document_type','prescription');fd.append('description',form.elements.description?.value||'');pendingDoc=(await api('/documents',{method:'POST',body:fd})).id;const got=await api('/ai/documents/'+pendingDoc+'/read',{method:'POST'});for(const key of ['doctor_name','diagnosis','prescribed_date','items'])if(got.form[key]&&form.elements[key])form.elements[key].value=got.form[key];$('#rx-ocr-result').innerHTML='<details open><summary>Text extracted from file</summary><pre>'+esc(got.text||'(No readable text found)')+'</pre></details>';toast('OCR complete. Please verify all details.');}catch(e){toast(e.message,1);}});
-      form?.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),file=fd.get('file'),body={patient_id:pid},purpose=fd.get('description')||'';fd.delete('file');fd.delete('description');for(const [k,v] of fd)if(v!=='')body[k]=v;try{if(pendingDoc)body.document_id=pendingDoc;else if(file?.size){const up=new FormData();up.append('file',file);up.append('patient_id',pid);up.append('document_type','prescription');up.append('description',purpose);body.document_id=(await api('/documents',{method:'POST',body:up})).id;}body.items=(body.items||'').split('\n').filter(x=>x.trim()).map(line=>{const [medicine_name,dosage,frequency,duration_days,timing]=line.split('|').map(v=>v.trim());return {medicine_name,dosage:dosage||null,frequency:frequency||null,duration_days:duration_days?+duration_days:null,timing:timing||null};});await api('/prescriptions',{method:'POST',json:body});toast('Prescription saved');render();}catch(err){toast(err.message,1);}});
+      uploadInput?.addEventListener('change',()=>{const name=uploadInput.files?.[0]?.name||'No file selected';const nameEl=$('#rx-upload-filename');if(nameEl)nameEl.textContent=name;RecordCenter.resetOCR(form,$('#rx-ocr-result'));});
+      $('#rx-ocr')?.addEventListener('click',()=>RecordCenter.preview({form,button:$('#rx-ocr'),result:$('#rx-ocr-result'),kind:'prescriptions',patientId,api,esc,toast}));
+      form?.addEventListener('submit',async e=>{
+        e.preventDefault();const button=form.querySelector('button.pri');if(button.disabled)return;
+        const fd=new FormData(form),file=fd.get('file'),body={patient_id:patientId},purpose=fd.get('description')||'';
+        fd.delete('file');fd.delete('description');for(const [k,v] of fd)if(v!=='')body[k]=v;
+        let docId=null;button.disabled=true;$('#rx-ocr').disabled=true;
+        try{
+          body.items=(body.items||'').split('\n').filter(x=>x.trim()).map(line=>{const [medicine_name,dosage,frequency,duration_days,timing]=line.split('|').map(v=>v.trim());return {medicine_name,dosage:dosage||null,frequency:frequency||null,duration_days:duration_days?+duration_days:null,timing:timing||null};});
+          if(file?.size){const up=new FormData();up.append('file',file);up.append('patient_id',patientId);up.append('document_type','prescription');up.append('description',purpose);docId=(await api('/documents',{method:'POST',body:up})).id;body.document_id=docId;}
+          await api('/prescriptions',{method:'POST',json:body});toast('Prescription saved');if(view==='prescriptions'&&pid===patientId)render();
+        }catch(err){if(docId)await api('/documents/'+docId,{method:'DELETE'}).catch(()=>{});toast(err.message,1);}
+        finally{button.disabled=false;form.querySelector('#rx-ocr').disabled=false;}
+      });
     };
     const loadSelected=async()=>{
       if(!selected)return;
       if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
       const source=$('#rx-source');source.innerHTML='<div class="rx-source-placeholder">Loading original file…</div>';
       $('#rx-source-text').innerHTML='<p class="note">Doctor: '+esc(selected.doctor_name||'Not recorded')+' · Date: '+esc(selected.prescribed_date||'Not recorded')+' · Diagnosis: '+esc(selected.diagnosis||'Not recorded')+'</p><ul>'+selected.items.map(i=>'<li>'+esc(i.medicine_name)+' '+esc(i.dosage||'')+' · '+esc(i.frequency||'')+' '+(i.duration_days?'· '+i.duration_days+' days':'')+' '+esc(i.timing||'')+'</li>').join('')+'</ul>';
+      if(selected.document_id){const btn=document.createElement('button');btn.type='button';btn.textContent='Read original text (OCR)';const docId=selected.document_id;btn.onclick=()=>RecordCenter.readSaved(docId,api,esc,showHtml,toast,()=>btn.isConnected&&view==='prescriptions');$('#rx-source-text').append(btn);}
       if(selected.document_id){try{const response=await fetch(API+'/documents/'+selected.document_id+'/download',{headers:{Authorization:'Bearer '+tok}});if(!response.ok)throw new Error('File not available');objectUrl=URL.createObjectURL(await response.blob());const meta=await api('/documents/'+selected.document_id);source.innerHTML=meta.content_type.startsWith('image/')?'<img src="'+objectUrl+'" alt="Original prescription">':'<iframe src="'+objectUrl+'" title="Original prescription"></iframe>';}catch(e){source.innerHTML='<div class="rx-source-placeholder">The original file could not be displayed. You can still read the saved prescription details on the right.</div>';}}else{source.innerHTML='<div class="rx-source-placeholder"><strong>No original file attached</strong>This prescription was entered manually. Its saved medicine details are shown below.</div>';}
       await loadExplanation();
     };
@@ -3499,7 +4429,7 @@ const V = {
         const data=await api('/ai/prescriptions/'+selected.id+'/explain?language='+encodeURIComponent(language),{method:'POST'});
         currentExplanation=data;
         const sectionLabels=data.section_labels||{};
-        const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').replace(/^\\s*\\d+\\s*\\\\?[.)]\\s*/, '').trim()).filter(Boolean):[];
+        const lines=values=>Array.isArray(values)?values.map(v=>String(v||'').replace(/^\s*\\d+\s*\\\\?[.)]\s*/, '').trim()).filter(Boolean):[];
         const section=(key,values)=>{
           const entries=lines(values);if(!entries.length)return '';
           const heading=sectionLabels[key]||({medicine_lines:'Original medicine directions',tests:'Tests and investigations',test_results:'Test results',vitals:'Vital signs',allergies:'Allergies',advice:"Doctor's advice",precautions:'Precautions and warnings',follow_up_details:'Follow-up instructions',referrals:'Referrals',other_details:'Other prescription details',details:'Other prescription details'}[key]||key);
@@ -3529,31 +4459,35 @@ const V = {
 
   async voice() {
     const conversation=[];
-    $('#main').innerHTML = `<section class="health-voice-page health-chat-page">
-      <section class="health-voice-card health-chat-card">
-        <header class="health-chat-top">
-          <div class="health-chat-brand"><span class="health-chat-brand-icon">✚</span><span><b>Sahayak AI</b><small id="health-chat-status" aria-live="polite">Voice assistant</small></span></div>
-          <button id="health-chat-clear" class="health-chat-new" type="button">＋ New chat</button>
+    $('#main').innerHTML = `<section class="health-voice-page sa-voice-page">
+      <section class="sa-voice-card">
+        <header class="sa-voice-header">
+          <div class="sa-voice-brand"><span class="sa-voice-mark">✚</span><span><b>Sahayak AI</b><small id="health-chat-status" aria-live="polite">Voice assistant</small></span></div>
+          <div class="sa-voice-header-actions"><label class="sa-voice-language-wrap" for="voice-language"><span>Language</span><select id="voice-language" aria-label="Voice assistant language"></select></label></div>
         </header>
-        <div class="health-chat-layout">
-          <div class="health-chat-messages" id="health-chat-messages" aria-live="polite">
-            <div class="health-chat-welcome"><h3>Talk to Sahayak</h3><p>Ask a health question. I’ll listen and reply.</p></div>
-          </div>
-          <div class="health-chat-controls">
-            <div class="health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div>
-            <div class="health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="health-chat-state"><b id="health-voice-title">Ready to listen</b><span id="health-voice-status">Press the microphone to begin.</span></div>
-            <div class="health-voice-actions"><button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start talking</b><small>Continuous conversation</small></span></button><button class="health-stop-button" id="stop-health-voice" type="button">Stop</button></div>
-          </div>
+        <div class="sa-voice-body">
+          <section class="sa-voice-conversation">
+            <div class="sa-voice-welcome health-chat-welcome" id="sa-voice-welcome"><span class="sa-voice-eyebrow">YOUR HEALTH COMPANION</span><h2>How can I help?</h2><p>Speak naturally. I’m here to listen.</p></div>
+            <div class="sa-voice-messages health-chat-messages" id="health-chat-messages" aria-live="polite"></div>
+          </section>
+          <section class="sa-voice-console health-chat-controls">
+            <div class="sa-voice-orb-wrap health-orb-wrap health-chat-orb"><div class="health-orb-ring ring-one"></div><div class="health-orb-ring ring-two"></div><div class="health-orb"><span class="health-orb-core">✚</span></div></div>
+            <div class="sa-voice-wave health-wave" id="health-chat-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="sa-voice-status"><b id="health-voice-title">Ready to listen</b><span id="health-voice-status">Tap Start to begin</span></div>
+            <div class="sa-voice-actions health-voice-actions">
+              <button class="health-mic-button" id="ask-health-voice" type="button"><span class="health-mic-icon">🎙</span><span><b>Start</b><small>Continuous voice chat</small></span></button>
+              <button class="health-stop-button" id="stop-health-voice" type="button">Stop</button>
+            </div>
+          </section>
         </div>
       </section>
-      <p class="health-voice-disclaimer">For health information only · Not a substitute for professional care.</p>
+      <p class="sa-voice-note">For health information only · Not a substitute for professional care.</p>
     </section>`;
     const messages=$('#health-chat-messages'),status=$('#health-voice-status'),title=$('#health-voice-title'),stage=$('.health-chat-controls'),mic=$('#ask-health-voice');
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     let conversationActive=false,busy=false,recognition=null,silenceTimer=null,restartTimer=null,finalText='',session=0;
     const addMessage=(role,text,refs=[])=>{
-      const welcome=messages.querySelector('.health-chat-welcome');if(welcome)welcome.remove();
+      const welcome=document.getElementById('sa-voice-welcome');if(welcome)welcome.remove();
       const item=document.createElement('article');item.className='health-chat-message '+(role==='user'?'from-user':'from-assistant');
       const label=role==='user'?'You':'Sahayak AI';
       item.innerHTML='<div class="health-chat-avatar">'+(role==='user'?'You':'✚')+'</div><div class="health-chat-bubble"><b>'+label+'</b><p>'+esc(text).replace(/\n/g,'<br>')+'</p>'+(refs.length&&role==='assistant'?'<small class="health-chat-refs">Related guides: '+refs.map(x=>esc(x.title)).join(', ')+'</small>':'')+'</div>';
@@ -3656,6 +4590,23 @@ const V = {
       title.textContent='Let me think about that.';status.textContent='Finding clear, reliable health guidance…';setMode('is-thinking');
       const turn=session;
       try{
+        const guideIntent=/\b(?:health education|health guide|symptom guide|first aid|preventive health|maternal health|child health|elderly care|read (?:the )?guide|open (?:the )?guide|show (?:me )?(?:the )?guide)\b/i.test(q);
+        if(guideIntent){
+          let topic=q.replace(/\b(?:please|can you|could you|read|open|show|me|the|health|education|symptom|guide|guidance|first|aid|preventive|maternal|child|elderly|care|about|on|for|to)\b/gi,' ').replace(/\s+/g,' ').trim();
+          if(!topic){if(/first aid/i.test(q))topic='danger signs';else if(/maternal/i.test(q))topic='pregnancy';else if(/child/i.test(q))topic='child';else if(/elderly/i.test(q))topic='older people';else if(/preventive/i.test(q))topic='prevention';}
+          const params=new URLSearchParams({topics:'all',language:voiceLanguage});if(topic)params.set('q',topic);
+          const guideData=await api('/ai/symptoms?'+params.toString());
+          if(turn!==session||!conversationActive)return;
+          const guides=(guideData.items||[]).slice(0,topic?1:3);
+          let guideAnswer=guides.length?guides.map(item=>item.title+'. '+item.body).join('\n\n'):'I could not find a published guide for that topic. Try asking for a guide about fever, cough, pregnancy, child health or prevention.';
+          if(guideData.language!==voiceLanguage&&voiceLanguage!=='en'){
+            try{const translated=await api('/ai/translate',{method:'POST',json:{text:guideAnswer,target_language:voiceLanguage}});if(translated.translation)guideAnswer=translated.translation;}catch(_){}
+          }
+          conversation.push({role:'assistant',content:guideAnswer});
+          addMessage('assistant',guideAnswer,guides.map(item=>({title:item.title,category:item.category})));
+          await speakAnswer(guideAnswer,turn);
+          return;
+        }
         const recent=conversation.slice(-8);
         const context=recent.slice(0,-1).map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.content).join('\n');
         const prompt=context?'Continue this conversation using the recent context below. Answer the latest user message, and understand follow-up questions in context.\n\n'+context+'\n\nUser: '+q:q;
@@ -3673,6 +4624,7 @@ const V = {
       conversationActive=false;session++;busy=false;clearRecognition();stopVoiceOutput();
       setMode('');title.textContent='Conversation stopped';status.textContent='Tap Start conversation to begin again.';
     };
+    window.__stopSahayakVoice=stopConversation;
     mic.onclick=()=>{
       if(conversationActive){stopConversation();return;}
       if(!SR){toast('Speech recognition is not supported in this browser',1);return;}
@@ -3681,11 +4633,16 @@ const V = {
       setMode('is-listening');startListening();
     };
     $('#stop-health-voice').onclick=stopConversation;
-    $('#health-chat-clear').onclick=()=>{
-      stopConversation();conversation.length=0;
-      messages.innerHTML='<div class="health-chat-welcome"><div class="health-chat-welcome-orb">✚</div><h3>How can I help you today?</h3><p>Ask a general health question. After each answer, I’ll listen for your next question.</p></div>';
-      title.textContent='Ready when you are';status.textContent='New conversation started. Tap Start conversation once.';
+    const voiceLanguageSelect=$('#voice-language');
+    voiceLanguageSelect.innerHTML=langs.map(l=>'<option value="'+esc(l.code)+'">'+esc(lname(l))+'</option>').join('');
+    voiceLanguageSelect.value=voiceLanguage;
+    voiceLanguageSelect.onchange=e=>{
+      voiceLanguage=e.target.value;
+      localStorage.setItem('sahayak_voice_language',voiceLanguage);
+      if(conversationActive&&!busy){clearRecognition();startListening();}
+      toast('Voice assistant language updated');
     };
+
     setMode('');
   },
   async reminders() {
@@ -3734,7 +4691,7 @@ const V = {
       </form></details>
       <button id="enable-notifications" class="med-notify" type="button">♧ Enable notifications</button></div>
       <div class="med-reminder-list">${cards}</div>
-      <p class="med-footnote">Keep this page open for browser alerts. Missed doses are detected after a 60-minute grace period.</p>
+      <p class="med-footnote">Background alerts require push setup on the server. If unavailable, keep this page open for browser alerts. Unconfirmed doses are marked missed after 60 minutes.</p>
     </section>`;
     const reminderForm = $('#reminder-form');
     const resetReminderForm = () => {
@@ -3789,8 +4746,14 @@ const V = {
     if(reminderPoller)clearInterval(reminderPoller);
     $('#enable-notifications')?.addEventListener('click',async()=>{
       if(!('Notification'in window)){toast('Browser notifications are not supported',1);return;}
-      try{const permission=await Notification.requestPermission();toast(permission==='granted'?'Browser notifications enabled':'Notification permission was not granted',permission!=='granted');if(permission==='granted')$('#enable-notifications').textContent='✓ Notifications enabled';}
-      catch(e){toast('Could not enable notifications',1);}
+      try{
+        const permission=await Notification.requestPermission();
+        if(permission!=='granted'){toast('Notification permission was not granted',1);return;}
+        let background=false;
+        try{background=await enableBackgroundReminderPush();}catch(error){console.warn('Background push setup unavailable:',error);}
+        $('#enable-notifications').textContent=background?'✓ Background alerts enabled':'✓ Browser alerts enabled';
+        toast(background?'Background medication alerts enabled':'Browser alerts enabled while the app is open. Background push needs server VAPID configuration.',!background);
+      }catch(e){toast('Could not enable notifications',1);}
     });
     if('Notification'in window&&Notification.permission==='granted')$('#enable-notifications').textContent='✓ Notifications enabled';
     checkDueReminders();
@@ -3798,22 +4761,47 @@ const V = {
   },
   async emergency() {
     const e=await api('/reminders/emergency?patient_id='+pid);
+    const lang=me?.preferred_language||'en';
+    const [firstAid, initialFacilities]=await Promise.all([
+      api('/content?category=first_aid&language='+encodeURIComponent(lang)).catch(()=>[]),
+      api('/facilities?district='+encodeURIComponent(e.district||'')+'&state='+encodeURIComponent(e.state||'')).catch(()=>[])
+    ]);
     const rows=[['Patient',e.full_name],['Patient ID',e.patient_id],['Phone',e.phone],['Blood group',e.blood_group],['Allergies',e.allergies],['Long-term conditions',e.chronic_conditions],['Address',[e.address,e.village,e.district,e.state].filter(Boolean).join(', ')],['Emergency contact',e.emergency_contact_name],['Emergency phone',e.emergency_contact_phone],['Caregiver',e.caregiver_name],['Caregiver phone',e.caregiver_phone]];
-    $('#main').innerHTML=`<h2>Emergency information</h2><p class="note">Quick reference to details already saved in this patient's profile. This is not an emergency dispatch service. If someone is in immediate danger, contact local emergency services or go to the nearest emergency department.</p><section class="emergency-panel"><div class="emergency-title">Patient emergency card</div><div class="emergency-grid">${rows.map(([k,v])=>`<div class="emergency-item"><small>${k}</small><b>${v?esc(String(v)):'Not provided'}</b></div>`).join('')}</div>${e.emergency_contact_phone?`<a class="pri emergency-call" href="tel:${esc(e.emergency_contact_phone)}">Call emergency contact</a>`:''}${e.caregiver_phone?`<a class="emergency-call" href="tel:${esc(e.caregiver_phone)}">Call caregiver</a>`:''}</section>`;
+    const facilityCards=list=>list.length?list.map(f=>'<article class="emergency-facility"><div><b>'+esc(f.name)+'</b><span>'+esc((f.facility_type||'facility').replace(/_/g,' '))+(f.distance_km!=null?' · '+f.distance_km+' km away':'')+'</span><p>'+esc([f.address,f.village,f.district,f.state,f.pin_code].filter(Boolean).join(', '))+'</p><small>'+esc(f.services||'Services not listed')+(f.opening_hours?' · '+esc(f.opening_hours):'')+'</small></div><div class="emergency-facility-actions">'+(f.phone?'<a href="tel:'+esc(f.phone)+'">Call</a>':'')+(f.emergency_phone?'<a href="tel:'+esc(f.emergency_phone)+'">Emergency</a>':'')+'</div></article>').join(''):'<p class="empty">No verified facilities match this area yet. Ask an administrator or healthcare worker to add a verified facility.</p>';
+    $('#main').innerHTML='<h2>Emergency information</h2><p class="note">Quick access to saved patient details and staff-listed local services. This page does not dispatch emergency services. For immediate danger, contact local emergency services now.</p><section class="emergency-panel"><div class="emergency-title">Patient emergency card</div><div class="emergency-grid">'+rows.map(([k,v])=>'<div class="emergency-item"><small>'+k+'</small><b>'+(v?esc(String(v)):'Not provided')+'</b></div>').join('')+'</div><div class="emergency-call-actions">'+(e.emergency_contact_phone?'<a class="emergency-call" href="tel:'+esc(e.emergency_contact_phone)+'">Call emergency contact</a>':'')+(e.caregiver_phone?'<a class="emergency-call" href="tel:'+esc(e.caregiver_phone)+'">Call caregiver</a>':'')+'<a class="emergency-call emergency-ambulance" href="tel:108">Call ambulance · 108</a></div></section>'+
+      '<section class="emergency-panel emergency-facilities-panel"><div class="emergency-title">Nearby healthcare facilities</div><p class="note">Directory entries are added by authorized staff. Distance search uses the device location only after you choose it.</p><form id="facility-search" class="emergency-facility-search"><input name="q" placeholder="Facility or service"><input name="district" placeholder="District" value="'+esc(e.district||'')+'"><input name="state" placeholder="State" value="'+esc(e.state||'')+'"><button type="submit">Search</button><button type="button" id="facility-nearby">Use my location</button></form><div id="facility-results">'+facilityCards(initialFacilities)+'</div></section>'+
+      (me.role!=='patient'?'<section class="emergency-panel"><details><summary class="emergency-title">Add a verified facility</summary><form id="facility-add" class="emergency-facility-form"><label>Facility name*<input name="name" required maxlength="200"></label><label>Type<select name="facility_type"><option value="hospital">Hospital</option><option value="phc">Primary Health Centre</option><option value="chc">Community Health Centre</option><option value="clinic">Clinic</option><option value="health_center">Health centre</option><option value="diagnostic_center">Diagnostic centre</option><option value="pharmacy">Pharmacy</option><option value="ambulance">Ambulance service</option></select></label><label>Phone<input name="phone" type="tel"></label><label>Emergency phone<input name="emergency_phone" type="tel"></label><label>Village / locality<input name="village"></label><label>District<input name="district" value="'+esc(e.district||'')+'"></label><label>State<input name="state" value="'+esc(e.state||'')+'"></label><label>PIN code<input name="pin_code" inputmode="numeric" maxlength="6"></label><label class="emergency-facility-wide">Address<input name="address"></label><label class="emergency-facility-wide">Services<textarea name="services" rows="2"></textarea></label><label>Opening hours<input name="opening_hours" placeholder="e.g. 24 hours"></label><label>Latitude<input name="latitude" type="number" step="any" min="-90" max="90"></label><label>Longitude<input name="longitude" type="number" step="any" min="-180" max="180"></label><button class="pri emergency-facility-wide" type="submit">Save facility</button></form></details></section>':'')+
+      '<section class="emergency-panel"><div class="emergency-title">First-aid guidance</div><p class="note">Published health education only. For severe injury or sudden illness, call emergency services and seek professional care.</p>'+(firstAid.length?firstAid.map(item=>'<details class="first-aid-guide"><summary>'+esc(item.title)+'</summary><p>'+esc(item.body)+'</p></details>').join(''):'<p class="empty">No published first-aid guides are available in this language yet. Ask an administrator or healthcare worker to publish clinician-reviewed guidance.</p>')+'</section>';
+    const searchFacilities=async params=>{
+      try{const list=await api('/facilities?'+params.toString());$('#facility-results').innerHTML=facilityCards(list);}
+      catch(error){toast(error.message,1);}
+    };
+    $('#facility-search').onsubmit=async event=>{
+      event.preventDefault();const data=new FormData(event.currentTarget);const params=new URLSearchParams();
+      for(const key of ['q','district','state'])if(String(data.get(key)||'').trim())params.set(key,String(data.get(key)).trim());
+      await searchFacilities(params);
+    };
+    $('#facility-nearby').onclick=()=>{
+      if(!navigator.geolocation){toast('Location search is not supported by this browser.',1);return;}
+      toast('Requesting your location…');
+      navigator.geolocation.getCurrentPosition(async position=>{
+        const params=new URLSearchParams({latitude:String(position.coords.latitude),longitude:String(position.coords.longitude),radius_km:'50'});
+        await searchFacilities(params);
+      },()=>toast('Location was not shared. Search by district and state instead.',1),{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+    };
+    $('#facility-add')?.addEventListener('submit',async event=>{
+      event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
+      for(const key of ['latitude','longitude'])data[key]=data[key]?Number(data[key]):null;
+      for(const key of ['phone','emergency_phone','pin_code','address','village','district','state','services','opening_hours'])if(!data[key])data[key]=null;
+      try{await api('/facilities',{method:'POST',json:data});toast('Facility added to the directory');event.currentTarget.reset();const params=new URLSearchParams();if(e.district)params.set('district',e.district);if(e.state)params.set('state',e.state);await searchFacilities(params);}
+      catch(error){toast(error.message,1);}
+    });
   },
   async timeline() {
     const t = await api('/history/timeline?patient_id=' + pid);
     $('#main').innerHTML = '<h2>Timeline</h2>' + (t.length ? '<ol class="tl">' + t.map(i => `<li><time>${i.date || ''}</time><b>${esc(i.title)}</b>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}</li>`).join('') + '</ol>' : '<p class="empty">No records yet. Add a prescription, report or document to start the timeline.</p>');
   },
-  async documents() {
-    const d = window.D = await api('/documents?patient_id=' + pid);
-    $('#main').innerHTML = `<h2>Documents</h2><details class="add" open><summary>Upload a document</summary><form id="df"><label>File (PDF, JPG, PNG or WEBP, up to 10 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label><label>Type<select name="document_type">${opt(['prescription','discharge_summary','medical_report','other'])}</select></label><label>Purpose of upload ${me.role !== 'patient' ? '<i class="req">*</i>' : '(optional)'}<textarea name="description" rows="2" placeholder="Why is this document being added to the patient's records?" ${me.role !== 'patient' ? 'required' : ''}></textarea></label><button class="pri">Upload</button></form></details>`
-      + (d.length ? d.map(x => `<article><b>${esc(x.original_filename)}</b><small>${x.document_type.replace('_', ' ')}, ${Math.max(1, Math.round(x.size_bytes / 1024))} KB · ${new Date(x.created_at).toLocaleString()}</small><p><b>Added by:</b> ${esc(x.uploaded_by_name || 'Account holder')}${x.uploaded_by_role ? ' · '+esc(x.uploaded_by_role.replace('_',' ')) : ''}</p><p><b>Purpose:</b> ${esc(x.description || 'Not recorded')}</p><button onclick="viewDoc(${x.id})">View</button> <button onclick="dl(${x.id})">Download</button><button class="del" onclick="del('documents',${x.id})">Delete</button></article>`).join('') : '<p class="empty">No documents yet. Upload a prescription or report above.</p>');
-    $('#df').onsubmit = async e => {
-      e.preventDefault(); const f = new FormData(e.target); f.append('patient_id', pid);
-      try { await api('/documents', { method: 'POST', body: f }); toast('Uploaded'); render(); } catch (x) { toast(x.message, 1); }
-    };
-  },
+  async documents() { await openRecordCenter('documents'); },
   async content() {
     const rows = await api('/content?' + new URLSearchParams(Object.fromEntries(Object.entries(cf).filter(e => e[1]))));
     const staff = me.role !== 'patient';
@@ -3835,6 +4823,8 @@ const V = {
   },
   async dashboard(patientId=me.id, patientName=me.full_name, staffView=false) {
     const reminders=await api('/reminders?patient_id='+patientId);
+    const recommendationData=await api('/ai/recommendations?patient_id='+patientId).catch(()=>({recommendations:[]}));
+    const recommendations=Array.isArray(recommendationData.recommendations)?recommendationData.recommendations.filter(item=>!['medication_setup','medication_support'].includes(item.type)):[];
     // Dashboard activity is reserved for care-team uploads. Patient self-uploads
     // remain available in My Records > Documents, but are not shown as staff activity.
     const allRecordDocs=await api('/documents?patient_id='+patientId).catch(()=>[]);
@@ -3862,11 +4852,12 @@ const V = {
       $('#dose-history-count').textContent=filtered.length+' records';
     };
     const pct=weeklyTotal?Math.round(weeklyTaken/weeklyTotal*100):0;
+    const recommendationPanel=recommendations.length?'<section class="dose-panel dose-recommendations"><div class="dose-panel-heading"><div><h3>Health follow-up suggestions</h3><p>General education based on saved health details and recent dose records.</p></div></div><div class="dose-recommendation-list">'+recommendations.map(item=>'<article class="dose-recommendation"><b>'+esc(item.title||'Health suggestion')+'</b><p>'+esc(item.description||'')+'</p><small>'+esc(item.reason||'General health education')+'</small></article>').join('')+'</div><p class="dose-dashboard-note">'+esc(recommendationData.disclaimer||'For health education only. Ask a healthcare professional about medical decisions.')+'</p></section>':'';
     const recordActivity=recordDocs.length?'<section class="dose-panel record-activity-panel"><div class="dose-panel-heading"><div><h3>Recent record activity</h3><p>New documents shared by your admin or healthcare team.</p></div><span>'+recordDocs.length+' team uploads</span></div><div class="record-activity-list">'+recordDocs.slice(0,8).map(doc=>'<article class="record-activity-row"><div class="record-activity-icon">▤</div><div class="record-activity-copy"><b>'+esc(doc.original_filename)+'</b><small>Added by '+esc(doc.uploaded_by_name||'Account holder')+(doc.uploaded_by_role?' · '+esc(doc.uploaded_by_role.replace('_',' ')):'')+' · '+esc(dateLabel(doc.created_at))+'</small><p><strong>Purpose:</strong> '+esc(doc.description||'Purpose not recorded')+'</p><span class="record-activity-type">'+esc(doc.document_type.replace(/_/g,' '))+'</span></div><button type="button" onclick="viewDoc('+doc.id+')">View</button></article>').join('')+'</div><div class="record-activity-footer"><button type="button" id="record-activity-all">View all documents</button></div></section>':'';
     $('#main').innerHTML='<section class="patient-dash">'+
       '<header class="patient-dash-head"><div><span class="patient-dash-kicker">'+(staffView?'PATIENT RECORDS':'MY HEALTH')+'</span><h2>'+(staffView?'Medication dashboard · '+esc(patientName):'Hello, '+esc((patientName||'').split(' ')[0]))+'</h2><p>'+(staffView?'Read-only medication schedule, adherence and dose history for this patient.':'Your medication schedule and dose history in one place.')+'</p></div><div class="dose-history-actions">'+backButton+'<button type="button" class="dose-refresh" id="dose-refresh">↻ Refresh</button></div></header>'+
       '<div class="dose-stats"><article><span>Active reminders</span><strong>'+active.length+'</strong><small>Scheduled medicines</small></article><article><span>Doses recorded</span><strong>'+logs.length+'</strong><small>All saved history</small></article><article><span>Taken</span><strong>'+taken+'</strong><small>Confirmed doses</small></article><article><span>Missed</span><strong>'+missed+'</strong><small>Missed dose records</small></article></div>'+
-      recordActivity+
+      recordActivity+recommendationPanel+
       '<div class="dose-overview-grid"><section class="dose-panel dose-adherence"><div class="dose-panel-heading"><div><h3>Weekly adherence</h3><p>Based on dose records from the last 7 days.</p></div><b>'+pct+'%</b></div><div class="dose-progress"><span style="width:'+pct+'%"></span></div><div class="dose-legend"><span><i class="dose-dot taken"></i>'+weeklyTaken+' taken</span><span><i class="dose-dot skipped"></i>'+count(weekly,'skipped')+' skipped</span><span><i class="dose-dot missed"></i>'+count(weekly,'missed')+' missed</span></div></section>'+
       '<section class="dose-panel"><div class="dose-panel-heading"><div><h3>'+(staffView?'Patient medicines':'My medicines')+'</h3><p>Saved reminder schedules.</p></div>'+manageButton+'</div>'+medicines+'</section></div>'+
       '<section class="dose-panel dose-history-panel"><div class="dose-panel-heading"><div><h3>Medication history</h3><p>Every dose marked as taken, skipped or missed is saved here.</p></div><div class="dose-history-actions"><span id="dose-history-count">'+logs.length+' records</span><button type="button" class="pri" id="dose-export">↓ Export CSV</button></div></div>'+
@@ -3958,7 +4949,7 @@ const V = {
     await loadPats();
     const resetRequests = await api('/workers/me/password-reset-requests').catch(()=>[]);
     const registrationRequests = await api('/workers/me/patient-registration-requests').catch(()=>[]);
-    $('#main').innerHTML = `<h2>My patients</h2><details class="add"><summary>New patient account requests (${registrationRequests.length})</summary><div class="reset-list">${registrationRequests.length ? registrationRequests.map(x=>`<article><b>${esc(x.full_name)}</b><small>${esc(x.phone)} · ${esc(x.email||'No email')} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approvePatientRegistration(${x.id})">Approve account</button><button class="del" onclick="rejectPatientRegistration(${x.id})">Reject</button></article>`).join('') : '<p class="empty">No pending patient account requests.</p>'}</div></details><details class="add"><summary>Patient password reset requests (${resetRequests.length})</summary><div class="reset-list">${resetRequests.length ? resetRequests.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending requests.</p>'}</div></details><details class="add" open><summary>Create a patient account</summary><form id="new-patient"><p class="note">The new patient will be automatically assigned to your care list. Share their phone number and temporary password securely.</p>${field('full_name','Full name','user',{req:1})}<div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>${field('email','Email (optional)','mail',{type:'email'})}<div class="g2">${field('village','Village','pin')}${field('district','District','pin')}</div>${pw('new-password',true)}<button class="pri">Create patient account</button></form></details><div style="height:16px"></div>`
+    $('#main').innerHTML = `<h2>My patients</h2><details class="add"><summary>New patient account requests (${registrationRequests.length})</summary><div class="reset-list">${registrationRequests.length ? registrationRequests.map(x=>`<article><b>${esc(x.full_name)}</b><small>${esc(x.phone)} · ${esc(x.email||'No email')} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approvePatientRegistration(${x.id})">Approve account</button><button class="del" onclick="rejectPatientRegistration(${x.id})">Reject</button></article>`).join('') : '<p class="empty">No pending patient account requests.</p>'}</div></details><details class="add"><summary>Patient password reset requests (${resetRequests.length})</summary><div class="reset-list">${resetRequests.length ? resetRequests.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending requests.</p>'}</div></details><details class="add patient-create-box" open><summary>Create a patient account</summary><form id="new-patient"><p class="note">The new patient will be automatically assigned to your care list. Share their phone number and temporary password securely.</p>${field('full_name','Full name','user',{req:1})}<div class="g2">${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}${field('preferred_language','Preferred language','globe',{req:1,sel:langs.map(l=>`<option value="${l.code}">${lname(l)}</option>`).join('')})}</div>${field('email','Email (optional)','mail',{type:'email'})}<div class="g2">${field('village','Village','pin')}${field('district','District','pin')}</div>${pw('new-password',true)}<button class="pri">Create patient account</button></form></details><div style="height:16px"></div>`
       + (pats.length ? pats.map(p => `<article><b>${esc(p.full_name)}</b><small>ID ${p.id}, phone ${esc(p.phone)}, language ${esc(p.preferred_language)}</small><button onclick="openP(${p.id})">Open records</button><button class="del" onclick="rmP(${p.id})">Remove</button></article>`).join('') : '<p class="empty">No patients yet. Create the first patient account above.</p>');
     $('#new-patient').onsubmit = async e => {
       e.preventDefault(); const d=Object.fromEntries(new FormData(e.target));
@@ -3967,7 +4958,7 @@ const V = {
       try { const patient=await api('/workers/me/patients',{method:'POST',json:body}); toast('Patient account created and assigned (ID '+patient.id+')'); await loadPats(); render(); } catch(x) { toast(x.message,1); }
     };
   },
-  async stats() { await staffOverview(true); },
+  async stats() { await AdminDashboard.render({main:$('#main'),api,esc,go,openPatient:openP,openWorker:openWorkerRecord,isCurrent:()=>view==='stats'&&me?.role==='admin',toast,langs,ico}); },
   async workerOverview() { await staffOverview(false); },
   async patient() {
     const [u, rx, ds, rp, dc, hs] = await Promise.all([api('/patients/' + pid), api('/prescriptions?patient_id=' + pid), api('/discharge-summaries?patient_id=' + pid), api('/medical-reports?patient_id=' + pid), api('/documents?patient_id=' + pid), api('/history/entries?patient_id=' + pid)]);
@@ -4043,21 +5034,17 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
     }
     run();
   },
+  async workerDirectory() { await renderWorkerRecords('workerDirectory'); },
+  async workerProfiles() { await renderWorkerRecords('workerProfiles'); },
+  async workerAssignments() { await renderWorkerRecords('workerAssignments'); },
+  async workerPermissions() { await renderWorkerRecords('workerPermissions'); },
   async users() {
-    const [us, resets] = await Promise.all([api('/admin/users?limit=200'), api('/admin/password-reset-requests')]);
+    const [us, resets, registrations] = await Promise.all([api('/admin/users?limit=200'), api('/admin/password-reset-requests'),api('/admin/registration-requests').catch(e=>({patients:[],workers:[],error:e.message}))]);
     const workers = us.filter(u => u.role === 'healthcare_worker' && u.is_active);
-    const permissionItems = [
-      ['view_own_records','View own health records'],['edit_own_profile','Edit own profile'],['upload_own_documents','Upload own medical documents'],
-      ['view_assigned_patients','View assigned patients'],['edit_assigned_patient_profiles','Edit assigned patient profiles'],['upload_patient_documents','Upload patient documents'],
-      ['manage_prescriptions','Manage prescriptions'],['manage_reminders','Manage medication reminders'],['create_patient_accounts','Create patient accounts'],
-      ['create_health_worker_accounts','Create Health Worker accounts'],['create_admin_accounts','Create Admin accounts'],['manage_patient_assignments','Allocate and reassign patients'],
-      ['verify_health_workers','Verify Health Workers'],['manage_users','Activate, deactivate and manage users'],['manage_health_content','Manage health content'],
-      ['view_reports','View reports and statistics'],['use_ai_assistance','Use AI and symptom guidance'],
-      ['approve_patient_password_resets','Approve patient password resets'],['approve_staff_password_resets','Approve staff password resets']
-    ];
-    const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','create_patient_accounts','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
-    $('#main').innerHTML = `<h2>Users</h2>
-      <details class="add user-create-box"><summary>Add user</summary><form id="account-form">
+    const permissionItems = MANAGED_PERMISSION_ITEMS;
+    const defaults = {patient:['view_own_records','edit_own_profile','upload_own_documents','use_ai_assistance'],healthcare_worker:['view_own_records','edit_own_profile','view_assigned_patients','edit_assigned_patient_profiles','upload_patient_documents','manage_prescriptions','manage_reminders','manage_appointments','create_patient_accounts','approve_patient_password_resets','view_reports','manage_users','manage_health_content','manage_patient_assignments','use_ai_assistance'],admin:permissionItems.map(x=>x[0])};
+    $('#main').innerHTML = `<h2>Users Authentication</h2>
+      <details class="add user-create-box"><summary>Add user</summary><form id="account-form" novalidate>
         <div class="account-fields">
           ${field('full_name','Full name','user',{req:1})}
           ${field('phone','Phone number','phone',{req:1,attr:'inputmode="tel"'})}
@@ -4069,21 +5056,58 @@ ${me.role === 'admin' ? `<details class="add"><summary>Admin: guides in each lan
           <div id="worker-extra" hidden><div class="g2">${field('worker_type','Worker type','user',{sel:opt(WT)})}${field('facility_name','Health centre','building')}</div></div>
         </div>
         <section class="permission-panel"><div class="permission-heading"><div><b>Permissions</b><small>Select the actions this account is allowed to perform.</small></div><span class="permission-count" id="permission-count">0 selected</span></div><div id="permission-list" class="permission-list"></div></section>
-        <button class="pri account-submit">Create account</button>
+        <button type="submit" class="pri account-submit" id="account-submit">Create account</button>
+        <p id="account-form-status" role="status" aria-live="polite" style="margin:8px 0 0;min-height:1.3em;font-size:.88rem"></p>
       </form></details>
-      <details class="add"><summary>Pending password reset requests (${resets.length})</summary><div class="reset-list">${resets.length ? resets.map(x=>`<article><b>${esc(x.name)}</b><small>${esc(x.role.replace('_',' '))} · ${esc(x.phone)} · ${esc(x.created_at.slice(0,16).replace('T',' '))}</small><button class="pri" onclick="approveReset(${x.id})">Approve and generate temporary password</button></article>`).join('') : '<p class="empty">No pending Health Worker or Admin reset requests.</p>'}</div></details>
-      <div class="users-table-wrap"><table class="users"><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Language</th><th>Password hash preview</th><th>Patient allocation</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead><tbody>${us.map(u=>{return `<tr><td>${u.id}</td><td>${esc(u.full_name)}</td><td>${esc(u.phone)}</td><td>${esc(u.email||'—')}</td><td>${esc(u.role.replace('_',' '))}</td><td>${esc(u.preferred_language||'en').toUpperCase()}</td><td><code title="Truncated hash preview only">${esc(u.password_hash_preview||'Not available')}</code></td><td>${u.role==='patient'?'<div class="allocation-cell"><select id="worker-'+u.id+'"><option value="">Choose worker</option>'+workers.map(w=>'<option value="'+w.id+'">'+esc(w.full_name)+'</option>').join('')+'</select><button onclick="assignWorker('+u.id+',document.getElementById(\'worker-'+u.id+'\').value)">Save</button></div>':'—'}</td><td>${u.created_at?new Date(u.created_at).toLocaleDateString():'—'}</td><td><span class="user-status ${u.is_active?'active':'inactive'}">${u.is_active?'Active':'Inactive'}</span></td><td class="user-actions">${u.id!==me.id?'<button onclick="act('+u.id+','+(!u.is_active)+')">'+(u.is_active?'Deactivate':'Activate')+'</button><button class="del" onclick="delU('+u.id+')">Delete</button>':'<span>You</span>'} ${u.role==='healthcare_worker'?'<button onclick="ver('+u.id+')">Verify</button>':''} ${u.role==='patient'?'<button onclick="openP('+u.id+')">Records</button>':''}</td></tr>`}).join('')}</tbody></table></div>`;
+      ${adminRegistrationPanel(registrations)}
+      ${adminResetPanel(resets)}
+      <div class="users-table-wrap"><table class="users"><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Language</th><th>Password hash preview</th><th>Patient allocation</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead><tbody>${us.map(u=>{return `<tr><td>${u.id}</td><td>${esc(u.full_name)}</td><td>${esc(u.phone)}</td><td>${esc(u.email||'—')}</td><td>${esc(u.role.replace('_',' '))}</td><td>${esc(u.preferred_language||'en').toUpperCase()}</td><td><code title="Truncated hash preview only">${esc(u.password_hash_preview||'Not available')}</code></td><td>${u.role==='patient'?'<div class="allocation-cell"><select id="worker-'+u.id+'"><option value="">Choose worker</option>'+workers.map(w=>'<option value="'+w.id+'">'+esc(w.full_name)+'</option>').join('')+'</select><button onclick="assignWorker('+u.id+',document.getElementById(\'worker-'+u.id+'\').value)">Save</button></div>':'—'}</td><td>${u.created_at?new Date(u.created_at).toLocaleDateString():'—'}</td><td><span class="user-status ${u.is_active?'active':'inactive'}">${u.is_active?'Active':'Inactive'}</span></td><td class="user-actions">${u.id!==me.id?'<button onclick="act('+u.id+','+(!u.is_active)+')">'+(u.is_active?'Deactivate':'Activate')+'</button><button class="del" onclick="delU('+u.id+')">Delete</button>':'<span>You</span>'} ${workerVerificationControl(u)} ${u.role==='patient'?'<button onclick="openP('+u.id+')">Records</button>':''}</td></tr>`}).join('')}</tbody></table></div>`;
     const roleEl=$('#account-role'), list=$('#permission-list');
-    const drawPermissions=()=>{const role=roleEl.value;$('#allocation-field').hidden=role!=='patient';$('#worker-extra').hidden=role!=='healthcare_worker';list.innerHTML=permissionItems.map(([key,label])=>`<label class="permission-check"><input type="checkbox" name="permissions" value="${key}" ${defaults[role].includes(key)?'checked':''}><span>${label}</span></label>`).join('');const updateCount=()=>$('#permission-count').textContent=list.querySelectorAll('input:checked').length+' selected';list.querySelectorAll('input').forEach(x=>x.addEventListener('change',updateCount));updateCount();};
+    const drawPermissions=()=>{
+      const role=roleEl.value;
+      const allocationField=$('#allocation-field');
+      const workerSelect=allocationField.querySelector('select[name="worker_id"]');
+      allocationField.hidden=role!=='patient';
+      if(workerSelect){
+        const patientRole=role==='patient';
+        workerSelect.required=patientRole;
+        workerSelect.disabled=!patientRole;
+        if(patientRole)workerSelect.setAttribute('required','');
+        else workerSelect.removeAttribute('required');
+      }
+      $('#worker-extra').hidden=role!=='healthcare_worker';
+      list.innerHTML=permissionItems.map(([key,label])=>`<label class="permission-check"><input type="checkbox" name="permissions" value="${key}" ${defaults[role].includes(key)?'checked':''}><span>${label}</span></label>`).join('');
+      const updateCount=()=>$('#permission-count').textContent=list.querySelectorAll('input:checked').length+' selected';
+      list.querySelectorAll('input').forEach(x=>x.addEventListener('change',updateCount));
+      updateCount();
+    };
     roleEl.onchange=drawPermissions;drawPermissions();
-    $('#account-form').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const permissions=[...e.target.querySelectorAll('input[name="permissions"]:checked')].map(x=>x.value);const body={full_name:d.full_name,phone:d.phone,email:d.email||null,password:d.password,preferred_language:d.preferred_language,role:d.role,worker_id:d.role==='patient'?Number(d.worker_id):null,worker_type:d.worker_type||'other',facility_name:d.facility_name||null,permissions};try{const created=await api('/admin/accounts',{method:'POST',json:body});toast('Account created successfully (ID '+created.id+')');await render();}catch(x){toast(x.message,1);}};
+    const accountForm=$('#account-form'),accountSubmit=$('#account-submit'),accountStatus=$('#account-form-status');
+     accountForm.addEventListener('invalid',e=>{accountStatus.textContent='Please complete the required field: '+(e.target.labels?.[0]?.textContent||e.target.name||'check the highlighted field');accountStatus.style.color='var(--danger,#c33)';},true);
+     accountForm.onsubmit=async e=>{
+       e.preventDefault();if(accountSubmit.disabled)return;
+       const d=Object.fromEntries(new FormData(accountForm));
+       const requiredMissing=[];
+       if(!d.full_name?.trim())requiredMissing.push('Full name');
+       if(!d.phone?.trim())requiredMissing.push('Phone number');
+       if(!d.password||d.password.length<8)requiredMissing.push('Temporary password (at least 8 characters)');
+       if(!d.preferred_language)requiredMissing.push('Language');
+       if(d.role==='patient'&&!d.worker_id)requiredMissing.push('Allocated Health Worker');
+       if(requiredMissing.length){accountStatus.textContent='Please complete: '+requiredMissing.join(', ')+'.';accountStatus.style.color='var(--danger,#c33)';accountSubmit.disabled=false;accountSubmit.textContent='Create account';return;}
+       const permissions=[...accountForm.querySelectorAll('input[name="permissions"]:checked')].map(x=>x.value);
+       const body={full_name:d.full_name?.trim(),phone:d.phone?.trim(),email:d.email?.trim()||null,password:d.password,preferred_language:d.preferred_language,role:d.role,worker_id:d.role==='patient'?Number(d.worker_id):null,worker_type:d.worker_type||'other',facility_name:d.facility_name?.trim()||null,permissions};
+       accountSubmit.disabled=true;accountSubmit.textContent='Creating…';accountStatus.textContent='Submitting account details…';accountStatus.style.color='var(--mute)';
+       try{const created=await api('/admin/accounts',{method:'POST',json:body});toast('Account created successfully (ID '+created.id+')');await render();}
+       catch(x){accountStatus.textContent='Account creation failed: '+(x.message||'Unknown error');accountStatus.style.color='var(--danger,#c33)';toast(x.message||'Account creation failed',1);}
+       finally{accountSubmit.disabled=false;accountSubmit.textContent='Create account';}
+     };
   },
-  discharge: rec('discharge'),
-  reports: rec('reports'),
+  discharge: () => openRecordCenter('discharge'),
+  reports: () => openRecordCenter('reports'),
   history: rec('history')
 };
 async function assignWorker(patientId, workerId) { try { await api('/admin/users/'+patientId+'/assign-worker?worker_id='+workerId,{method:'POST'}); toast('Patient allocation updated'); } catch(x){toast(x.message,1);} }
-function openPatientMedicationDashboard(id,name) { V.dashboard(id,name,true).catch(e=>{ $('#main').innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+function openPatientMedicationDashboard(id,name) { pid=Number(id); go('medicationProgress'); }
 function openP(id) { pid = id; go('patient'); }
 async function rmP(id) { try { await api('/workers/me/patients/' + id, { method: 'DELETE' }); if (pid === id) pid = null; render(); } catch (x) { toast(x.message, 1); } }
 async function act(id, on) { try { await api(`/admin/users/${id}/active?is_active=${on}`, { method: 'PATCH' }); toast('Updated'); await loadPats(); render(); } catch (x) { toast(x.message, 1); } }
@@ -4091,7 +5115,22 @@ async function delU(id) {
   if (!confirm('Delete this user? The account and all of their records and documents will be permanently removed. This cannot be undone.')) return;
   try { await api('/admin/users/' + id, { method: 'DELETE' }); toast('User deleted'); if (pid === id) pid = null; await loadPats(); render(); } catch (x) { toast(x.message, 1); }
 }
-async function ver(id) { try { await api(`/admin/workers/${id}/verify?verified=true`, { method: 'PATCH' }); toast('Worker verified'); } catch (x) { toast(x.message, 1); } }
+function workerVerificationControl(u) {
+  if (u.role !== 'healthcare_worker') return '';
+  if (u.is_verified === true) return '<span class="user-status active" title="Approved by an administrator">✓ Verified</span>';
+  return '<button type="button" class="worker-verify" onclick="ver('+u.id+',this)">Verify</button>';
+}
+async function ver(id, button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const worker = await api(`/admin/workers/${id}/verify?verified=true`, { method: 'PATCH' });
+    if (worker?.is_verified !== true) throw new Error('Verification could not be confirmed.');
+    button.outerHTML = workerVerificationControl({role:'healthcare_worker',is_verified:true});
+    toast('Worker verified');
+  } catch (x) { toast(x.message, 1); }
+  finally { button.disabled = false; }
+}
 async function delC(id) { if (!confirm('Delete this content?')) return; try { await api('/content/' + id, { method: 'DELETE' }); toast('Deleted'); render(); } catch (x) { toast(x.message, 1); } }
 
 /* ---------- start ---------- */
@@ -4124,6 +5163,7 @@ if (tok) boot();
 (() => {
   const status = document.getElementById('pwa-status');
   const installButton = document.getElementById('pwa-install');
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const updateConnection = () => {
     const online = navigator.onLine;
     status.textContent = online ? 'Online' : 'Offline · app shell saved';
@@ -4144,6 +5184,7 @@ if (tok) boot();
   let installPrompt = null;
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
+    if (standalone()) return;
     installPrompt = event;
     installButton.style.display = 'inline-block';
   });
@@ -4165,3 +5206,4 @@ if (tok) boot();
 <script src="/app/i18n.js" defer></script>
 </body>
 </html>
+

@@ -1,0 +1,14 @@
+#portal-notifications-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:12px;flex-shrink:0}
+#portal-notifications-bell[hidden],#portal-notification-badge[hidden],.notification-pages button[hidden]{display:none!important}
+#portal-notification-badge{position:absolute;top:-5px;right:-5px;background:#d6404d;color:white;border:2px solid var(--card,#fff);border-radius:20px;padding:1px 5px;font-size:10px;font-weight:700;line-height:16px;min-width:17px}
+.notification-center{max-width:1050px;margin:0 auto;display:grid;gap:16px}
+.notification-heading,.notification-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.notification-heading h1{margin:5px 0}.notification-heading p{margin:5px 0;opacity:.78}
+.notification-kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:#0b938a}
+.notification-filters{display:flex;gap:6px;flex-wrap:wrap}.notification-filters button[aria-pressed=true]{background:#087f78;color:white;border-color:#087f78}
+.notification-list{display:grid;gap:10px}.notification-item{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--border,#b5cfce);border-radius:16px;padding:16px;background:var(--card,transparent)}
+.notification-unread{border-left:4px solid #0b938a}.notification-symbol{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:#0b938a20;color:#0b938a;font-size:22px;font-weight:700}
+.notification-copy{flex:1;min-width:0;overflow-wrap:anywhere}.notification-meta,.notification-copy small{font-size:12px;opacity:.72}.notification-copy h3{font-size:16px;margin:5px 0}.notification-copy p{margin:5px 0 8px;font-size:14px}
+.notification-new{display:inline-block;background:#0b938a;color:white;font-size:10px;padding:3px 7px;border-radius:12px;vertical-align:middle}
+.notification-actions{display:grid;gap:6px;flex:none}.notification-actions button{font-size:12px;padding:7px 11px}.notification-pages{display:flex;justify-content:flex-end;gap:10px}.notification-empty{text-align:center;padding:35px 20px}
+@media(max-width:650px){.notification-item{flex-wrap:wrap;padding:12px;gap:10px}.notification-actions{display:flex;flex-basis:100%;justify-content:flex-end}.notification-copy{min-width:calc(100% - 60px)}.notification-heading h1{font-size:24px}#portal-notifications-bell{width:36px;height:36px}}

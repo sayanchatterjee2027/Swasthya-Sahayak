@@ -2,32 +2,41 @@ from typing import List, Optional
 import json
 import secrets
 import string
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
 
+from ..notifications import notify_admins, notify_user
 from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
+    Appointment,
+    ChatConversation,
     Document,
+    HealthcareFacility,
+    MedicationReminder,
     DischargeSummary,
     HealthContent,
     MedicalReport,
     PatientProfile,
     PatientWorkerLink,
+    PortalNotification,
     Prescription,
     User,
     WorkerProfile,
     UserPermission,
     PasswordResetRequest,
     PatientRegistrationRequest,
+    WorkerRegistrationRequest,
 )
 from ..schemas import (
     AdminCreate,
     AdminUserOut,
+    AdminWorkerRecordsOut,
     LanguageUpdate,
     PasswordChange,
     PatientRegister,
@@ -203,6 +212,7 @@ def worker_create_patient(
     db.add(patient)
     db.flush()
     db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
+    notify_user(db, patient.id, "Account created", "Your healthcare worker has created your patient account.", "profile")
     db.commit()
     db.refresh(patient)
     return patient
@@ -246,6 +256,7 @@ def assign_patient_to_me(
     if exists:
         raise HTTPException(status.HTTP_409_CONFLICT, "Patient already assigned to you")
     db.add(PatientWorkerLink(patient_id=patient_id, worker_id=user.id))
+    notify_user(db, patient_id, "Care team updated", "A healthcare worker has been assigned to your account.", "profile")
     db.commit()
     return {"detail": "Patient assigned"}
 
@@ -264,14 +275,15 @@ def unassign_patient(
     if link is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Assignment not found")
     db.delete(link)
+    notify_user(db, patient_id, "Care team updated", "A healthcare worker assignment has been removed.", "profile")
     db.commit()
 
 
 
-MANAGED_PERMISSIONS = {"view_own_records","edit_own_profile","upload_own_documents","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","create_patient_accounts","create_health_worker_accounts","create_admin_accounts","manage_patient_assignments","verify_health_workers","manage_users","manage_health_content","view_reports","use_ai_assistance","approve_patient_password_resets","approve_staff_password_resets"}
+MANAGED_PERMISSIONS = {"view_own_records","edit_own_profile","upload_own_documents","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","manage_appointments","create_patient_accounts","create_health_worker_accounts","create_admin_accounts","manage_patient_assignments","verify_health_workers","manage_users","manage_health_content","view_reports","use_ai_assistance","approve_patient_password_resets","approve_staff_password_resets"}
 DEFAULT_PERMISSIONS = {
     Role.patient.value: ["view_own_records","edit_own_profile","upload_own_documents","use_ai_assistance"],
-    Role.healthcare_worker.value: ["view_own_records","edit_own_profile","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","create_patient_accounts","use_ai_assistance"],
+    Role.healthcare_worker.value: ["view_own_records","edit_own_profile","view_assigned_patients","edit_assigned_patient_profiles","upload_patient_documents","manage_prescriptions","manage_reminders","manage_appointments","create_patient_accounts","use_ai_assistance"],
     Role.admin.value: sorted(MANAGED_PERMISSIONS),
 }
 
@@ -306,6 +318,9 @@ def admin_create_managed_account(payload: ManagedAccountCreate, db: Session = De
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown permission selected")
     for key in MANAGED_PERMISSIONS:
         db.add(UserPermission(user_id=user.id, permission_key=key, enabled=key in selected))
+    notify_user(db, user.id, "Account created", "Your portal account is ready.", "profile")
+    if worker:
+        notify_user(db, worker.id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
     db.refresh(user)
     return user
@@ -326,6 +341,7 @@ def admin_update_permissions(user_id: int, payload: PermissionUpdate, db: Sessio
             existing[key].enabled = key in selected
         else:
             db.add(UserPermission(user_id=user_id, permission_key=key, enabled=key in selected))
+    notify_user(db, target.id, "Account permissions updated", "An administrator changed your portal permissions.", "profile")
     db.commit()
     return {"user_id": user_id, "permissions": sorted(selected)}
 
@@ -344,45 +360,151 @@ def create_password_reset_request(payload: PasswordResetRequestCreate, db: Sessi
     pending = db.query(PasswordResetRequest).filter(PasswordResetRequest.user_id == target.id, PasswordResetRequest.status == "pending").first()
     if not pending:
         db.add(PasswordResetRequest(user_id=target.id, assigned_reviewer_id=reviewer_id))
+        if reviewer_id is not None:
+            notify_user(db, reviewer_id, "Password reset request", "A patient has requested an account password reset.", "patients")
+        else:
+            notify_admins(db, "Password reset request", "A staff account needs a password reset. Review it in Users Authentication.")
         db.commit()
     return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
 
 
+def _registration_summary(row, **extra):
+    return {"id": row.id, "full_name": row.full_name, "phone": row.phone,
+            "email": row.email, "preferred_language": row.preferred_language,
+            "created_at": row.created_at.isoformat(), **extra}
+
+
+def _require_registration_permission(db: Session, reviewer: User, role: Role):
+    permission = "create_patient_accounts" if role == Role.patient else "create_health_worker_accounts"
+    if not user_has_permission(db, reviewer, permission):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed to review these registration requests")
+
+
+def _pending_registration(db: Session, model, request_id: int):
+    row = db.query(model).filter(model.id == request_id, model.status == "pending").with_for_update().first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    return row
+
+
+def _registration_identity_available(db: Session, request):
+    identity = User.phone == request.phone
+    if request.email:
+        identity = or_(identity, User.email == request.email)
+    if db.query(User).filter(identity).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number or email is already registered")
+
+
+def _finish_registration(db: Session, request, user: User, worker_id=None):
+    try:
+        db.add(user)
+        db.flush()
+        if worker_id is not None:
+            db.add(PatientWorkerLink(patient_id=user.id, worker_id=worker_id))
+        defaults = set(DEFAULT_PERMISSIONS[user.role])
+        for key in MANAGED_PERMISSIONS:
+            db.add(UserPermission(user_id=user.id, permission_key=key, enabled=key in defaults))
+        request.status = "approved"
+        request.hashed_password = ""
+        notify_user(db, user.id, "Registration approved", "Your portal account has been approved.", "profile")
+        if worker_id is not None:
+            notify_user(db, worker_id, "Patient registration approved", "A patient account has been approved and assigned to you.", "patients")
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This account could not be created because the phone or email is already registered")
+    db.refresh(user)
+    return {"detail": "Account approved and created.", "user": UserOut.model_validate(user)}
+
+
+def _review_patient_registration(db: Session, request_id: int, reviewer: User, approve: bool):
+    _require_registration_permission(db, reviewer, Role.patient)
+    request = _pending_registration(db, PatientRegistrationRequest, request_id)
+    if reviewer.role == Role.healthcare_worker.value and request.worker_id != reviewer.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    if not approve:
+        request.status = "rejected"
+        request.hashed_password = ""
+        notify_user(db, request.worker_id, "Registration request rejected", "A patient registration request was rejected.", "patients")
+        db.commit()
+        return {"detail": "Patient registration request rejected."}
+    allocated = db.get(User, request.worker_id)
+    if (allocated is None or allocated.role != Role.healthcare_worker.value or not allocated.is_active
+            or not allocated.worker_profile or not allocated.worker_profile.is_verified):
+        raise HTTPException(status.HTTP_409_CONFLICT, "The selected healthcare worker is no longer available")
+    _registration_identity_available(db, request)
+    profile_data = PatientProfileIn.model_validate(json.loads(request.profile_json or "{}")).model_dump(exclude_unset=True)
+    patient = User(full_name=request.full_name, phone=request.phone, email=request.email,
+                   hashed_password=request.hashed_password, role=Role.patient.value, preferred_language=request.preferred_language)
+    patient.patient_profile = PatientProfile(**profile_data)
+    return _finish_registration(db, request, patient, request.worker_id)
+
+
 @router.get("/workers/me/patient-registration-requests", tags=["Patient registration"])
 def worker_patient_registration_requests(db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
+    _require_registration_permission(db, worker, Role.patient)
     rows = db.query(PatientRegistrationRequest).filter(PatientRegistrationRequest.worker_id == worker.id, PatientRegistrationRequest.status == "pending").order_by(PatientRegistrationRequest.created_at).all()
-    return [{"id": x.id, "full_name": x.full_name, "phone": x.phone, "email": x.email, "created_at": x.created_at.isoformat()} for x in rows]
+    return [_registration_summary(row) for row in rows]
 
 
 @router.post("/workers/me/patient-registration-requests/{request_id}/approve", tags=["Patient registration"])
 def worker_approve_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
-    request = db.get(PatientRegistrationRequest, request_id)
-    if request is None or request.worker_id != worker.id or request.status != "pending":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
-    if db.query(User).filter(User.phone == request.phone).first():
-        request.status = "rejected"
-        db.commit()
-        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number is already registered")
-    profile_data = json.loads(request.profile_json or "{}")
-    patient = User(full_name=request.full_name, phone=request.phone, email=request.email, hashed_password=request.hashed_password, role=Role.patient.value, preferred_language=request.preferred_language)
-    patient.patient_profile = PatientProfile(**profile_data)
-    db.add(patient)
-    db.flush()
-    db.add(PatientWorkerLink(patient_id=patient.id, worker_id=worker.id))
-    request.status = "approved"
-    db.commit()
-    db.refresh(patient)
-    return {"detail": "Patient account approved and created.", "user": UserOut.model_validate(patient)}
+    return _review_patient_registration(db, request_id, worker, True)
 
 
 @router.post("/workers/me/patient-registration-requests/{request_id}/reject", tags=["Patient registration"])
 def worker_reject_patient_registration(request_id: int, db: Session = Depends(get_db), worker: User = Depends(require_roles(Role.healthcare_worker))):
-    request = db.get(PatientRegistrationRequest, request_id)
-    if request is None or request.worker_id != worker.id or request.status != "pending":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pending registration request not found")
+    return _review_patient_registration(db, request_id, worker, False)
+
+
+@router.get("/admin/registration-requests", tags=["Admin"])
+def admin_registration_requests(db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    patients, workers = [], []
+    if user_has_permission(db, admin, "create_patient_accounts"):
+        rows = (db.query(PatientRegistrationRequest, User).join(User, User.id == PatientRegistrationRequest.worker_id)
+                .filter(PatientRegistrationRequest.status == "pending").order_by(PatientRegistrationRequest.created_at).all())
+        patients = [_registration_summary(row, worker_id=worker.id, worker_name=worker.full_name) for row, worker in rows]
+    if user_has_permission(db, admin, "create_health_worker_accounts"):
+        rows = db.query(WorkerRegistrationRequest).filter(WorkerRegistrationRequest.status == "pending").order_by(WorkerRegistrationRequest.created_at).all()
+        for row in rows:
+            profile = WorkerProfileIn.model_validate(json.loads(row.profile_json or "{}"))
+            workers.append(_registration_summary(row, worker_type=profile.worker_type,
+                facility_name=profile.facility_name, registration_number=profile.registration_number,
+                village=profile.village, district=profile.district, state=profile.state))
+    return {"patients": patients, "workers": workers}
+
+
+@router.post("/admin/patient-registration-requests/{request_id}/approve", tags=["Admin"])
+def admin_approve_patient_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    return _review_patient_registration(db, request_id, admin, True)
+
+
+@router.post("/admin/patient-registration-requests/{request_id}/reject", tags=["Admin"])
+def admin_reject_patient_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    return _review_patient_registration(db, request_id, admin, False)
+
+
+@router.post("/admin/worker-registration-requests/{request_id}/approve", tags=["Admin"])
+def admin_approve_worker_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    _require_registration_permission(db, admin, Role.healthcare_worker)
+    request = _pending_registration(db, WorkerRegistrationRequest, request_id)
+    _registration_identity_available(db, request)
+    profile = WorkerProfileIn.model_validate(json.loads(request.profile_json or "{}")).model_dump()
+    languages = profile.pop("languages_spoken", None)
+    worker = User(full_name=request.full_name, phone=request.phone, email=request.email,
+                  hashed_password=request.hashed_password, role=Role.healthcare_worker.value, preferred_language=request.preferred_language)
+    worker.worker_profile = WorkerProfile(**profile, languages_spoken=",".join(languages) if languages else None, is_verified=False)
+    return _finish_registration(db, request, worker)
+
+
+@router.post("/admin/worker-registration-requests/{request_id}/reject", tags=["Admin"])
+def admin_reject_worker_registration(request_id: int, db: Session = Depends(get_db), admin: User = Depends(require_roles(Role.admin))):
+    _require_registration_permission(db, admin, Role.healthcare_worker)
+    request = _pending_registration(db, WorkerRegistrationRequest, request_id)
     request.status = "rejected"
+    request.hashed_password = ""
     db.commit()
-    return {"detail": "Patient registration request rejected."}
+    return {"detail": "Healthcare worker registration request rejected."}
 
 
 @router.get("/workers/me/password-reset-requests", tags=["Password reset"])
@@ -416,6 +538,7 @@ def approve_password_reset(request_id: int, db: Session = Depends(get_db), revie
     target.hashed_password = hash_password(temporary_password)
     row.status = "approved"
     row.reviewed_at = datetime.now(timezone.utc)
+    notify_user(db, target.id, "Password reset approved", "Your password reset request was approved.", "profile")
     db.commit()
     return {"detail": "Approved. Share the temporary password securely with the account owner.", "temporary_password": temporary_password}
 
@@ -428,8 +551,14 @@ def admin_reassign_patient(user_id: int, worker_id: int, db: Session = Depends(g
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
     if worker is None or worker.role != Role.healthcare_worker.value or not worker.is_active:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Active health worker not found")
+    previous = db.query(PatientWorkerLink).filter_by(patient_id=user_id).all()
+    for link in previous:
+        if link.worker_id != worker_id:
+            notify_user(db, link.worker_id, "Care list updated", "A patient assignment has been removed.", "patients")
     db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id == user_id).delete(synchronize_session=False)
     db.add(PatientWorkerLink(patient_id=user_id, worker_id=worker_id))
+    notify_user(db, user_id, "Care team updated", "Your healthcare worker allocation has changed.", "profile")
+    notify_user(db, worker_id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
     return {"detail": "Patient allocation updated"}
 
@@ -443,7 +572,7 @@ def admin_list_users(
     db: Session = Depends(get_db),
     _: User = Depends(require_roles(Role.admin)),
 ):
-    query = db.query(User)
+    query = db.query(User).options(selectinload(User.worker_profile))
     if role:
         query = query.filter(User.role == role.value)
     if q:
@@ -454,6 +583,32 @@ def admin_list_users(
     links = db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id.in_(patient_ids)).all() if patient_ids else []
     worker_by_patient = {link.patient_id: link.worker_id for link in links}
     return [AdminUserOut.from_user(u).model_copy(update={"worker_id": worker_by_patient.get(u.id)}) for u in rows]
+
+
+@router.get("/admin/workers/{worker_id}/records", response_model=AdminWorkerRecordsOut, tags=["Admin"])
+def admin_worker_records(
+    worker_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(Role.admin)),
+):
+    worker = db.get(User, worker_id)
+    if worker is None or worker.role != Role.healthcare_worker.value:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Healthcare worker not found")
+    patients = (db.query(User)
+                .join(PatientWorkerLink, PatientWorkerLink.patient_id == User.id)
+                .filter(PatientWorkerLink.worker_id == worker_id, User.role == Role.patient.value)
+                .order_by(User.full_name, User.id).all())
+    can_edit = user_has_permission(db, admin, "manage_users")
+    permissions = None
+    if can_edit:
+        rows = db.query(UserPermission).filter(UserPermission.user_id == worker_id).all()
+        # Legacy accounts without permission rows retain the existing allow-by-default behavior.
+        permissions = sorted({row.permission_key for row in rows
+                              if row.enabled and row.permission_key in MANAGED_PERMISSIONS}
+                             if rows else MANAGED_PERMISSIONS)
+    return AdminWorkerRecordsOut(worker=UserDetailOut.model_validate(worker),
+                                 patients=[UserOut.model_validate(patient) for patient in patients],
+                                 permissions=permissions, can_edit_permissions=can_edit)
 
 
 @router.patch("/admin/users/{user_id}/active", response_model=UserOut, tags=["Admin"])
@@ -469,6 +624,7 @@ def admin_set_active(
     if target.id == admin.id and not is_active:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot deactivate yourself")
     target.is_active = is_active
+    notify_user(db, target.id, "Account status updated", "Your portal account status has changed.", "profile")
     db.commit()
     db.refresh(target)
     return target
@@ -487,6 +643,7 @@ def admin_verify_worker(
     if target is None or target.role != Role.healthcare_worker.value or target.worker_profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Healthcare worker not found")
     target.worker_profile.is_verified = verified
+    notify_user(db, user_id, "Verification status updated", "Your healthcare worker verification status has changed.", "profile")
     db.commit()
     db.refresh(target.worker_profile)
     return target.worker_profile
@@ -513,6 +670,8 @@ def admin_assign_patient(
     if exists:
         raise HTTPException(status.HTTP_409_CONFLICT, "Already assigned")
     db.add(PatientWorkerLink(patient_id=patient_id, worker_id=worker_id))
+    notify_user(db, patient_id, "Care team updated", "A healthcare worker has been assigned to your account.", "profile")
+    notify_user(db, worker_id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
     return {"detail": "Patient assigned to worker"}
 
@@ -575,6 +734,9 @@ def admin_delete_user(
         (PatientWorkerLink.patient_id == user_id) | (PatientWorkerLink.worker_id == user_id)
     ).delete(synchronize_session=False)
 
+    db.query(PortalNotification).filter(
+        (PortalNotification.recipient_id == user_id) | (PortalNotification.patient_id == user_id)
+    ).delete(synchronize_session=False)
     db.delete(target)
     db.commit()
 
@@ -600,4 +762,102 @@ def admin_stats(db: Session = Depends(get_db), _: User = Depends(require_roles(R
             .group_by(User.preferred_language)
             .all()
         ),
+    }
+
+@router.get("/admin/dashboard", tags=["Admin"])
+def admin_dashboard(
+    days: int = Query(30, ge=1, le=365),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(Role.admin)),
+):
+    """Aggregate dashboard data, without loading every patient's clinical records."""
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(days=days)
+    patient_role, worker_role = Role.patient.value, Role.healthcare_worker.value
+
+    def count(model, *criteria):
+        return db.query(func.count(model.id)).filter(*criteria).scalar() or 0
+
+    def group(model, column, *criteria):
+        return dict(db.query(column, func.count(model.id)).filter(*criteria).group_by(column).all())
+
+    patients = count(User, User.role == patient_role)
+    workers = count(User, User.role == worker_role)
+    active_patients = count(User, User.role == patient_role, User.is_active.is_(True))
+    active_workers = count(User, User.role == worker_role, User.is_active.is_(True))
+    allocated = (db.query(func.count(func.distinct(PatientWorkerLink.patient_id)))
+                 .join(User, User.id == PatientWorkerLink.patient_id)
+                 .filter(User.role == patient_role).scalar() or 0)
+    worker_types = {str(kind or "other"): amount for kind, amount in
+                    db.query(WorkerProfile.worker_type, func.count(User.id))
+                    .select_from(User).outerjoin(WorkerProfile, WorkerProfile.user_id == User.id)
+                    .filter(User.role == worker_role).group_by(WorkerProfile.worker_type).all()}
+    # Profiles without a worker type and explicitly "other" are grouped together.
+    worker_types["other"] = workers - sum(v for k, v in worker_types.items() if k != "other")
+    verified = (db.query(func.count(User.id)).join(WorkerProfile, WorkerProfile.user_id == User.id)
+                .filter(User.role == worker_role, WorkerProfile.is_verified.is_(True)).scalar() or 0)
+    record_models = {
+        "prescriptions": Prescription, "medical_reports": MedicalReport,
+        "discharge_summaries": DischargeSummary, "documents": Document,
+        "reminders": MedicationReminder, "health_content": HealthContent,
+        "ai_conversations": ChatConversation,
+    }
+    totals = {key: count(model) for key, model in record_models.items()}
+    activity = {key: count(model, model.created_at >= since, model.created_at <= now)
+                for key, model in record_models.items()}
+    activity.update(
+        patients=count(User, User.role == patient_role, User.created_at >= since, User.created_at <= now),
+        workers=count(User, User.role == worker_role, User.created_at >= since, User.created_at <= now),
+        appointments=count(Appointment, Appointment.created_at >= since, Appointment.created_at <= now),
+    )
+    appointments = group(Appointment, Appointment.status)
+    # Match the review endpoints. Patient resets belong to the assigned worker.
+    staff_ids = db.query(User.id).filter(User.role.in_([worker_role, Role.admin.value]))
+    pending = {
+        "patient_signups": count(PatientRegistrationRequest, PatientRegistrationRequest.status == "pending")
+        if user_has_permission(db, admin, "create_patient_accounts") else 0,
+        "worker_signups": count(WorkerRegistrationRequest, WorkerRegistrationRequest.status == "pending")
+        if user_has_permission(db, admin, "create_health_worker_accounts") else 0,
+        "worker_verification": workers - verified if user_has_permission(db, admin, "verify_health_workers") else 0,
+        "password_resets": count(PasswordResetRequest, PasswordResetRequest.status == "pending",
+                                 PasswordResetRequest.user_id.in_(staff_ids)),
+        "appointment_requests": appointments.get("requested", 0) if user_has_permission(db, admin, "manage_appointments") else 0,
+    }
+    # These are profile completeness indicators, not clinical assessments.
+    profiles = db.query(PatientProfile).join(User, User.id == PatientProfile.user_id).filter(User.role == patient_role)
+    with_conditions = profiles.filter(func.length(func.trim(PatientProfile.chronic_conditions)) > 0).count()
+    with_allergies = profiles.filter(func.length(func.trim(PatientProfile.allergies)) > 0).count()
+    with_emergency = profiles.filter(func.length(func.trim(PatientProfile.emergency_contact_phone)) > 0).count()
+    condition_counts = {}
+    for raw, amount in profiles.with_entities(PatientProfile.chronic_conditions, func.count(PatientProfile.id)).group_by(PatientProfile.chronic_conditions).all():
+        if not raw:
+            continue
+        unique = {" ".join(part.split()).casefold() for part in raw.replace(";", ",").replace("\n", ",").split(",") if part.strip()}
+        for condition in unique:
+            condition_counts[condition] = condition_counts.get(condition, 0) + amount
+
+    def recent(role):
+        rows = (db.query(User.id, User.full_name, User.is_active, User.preferred_language,
+                         User.created_at, WorkerProfile.worker_type, WorkerProfile.is_verified)
+                .outerjoin(WorkerProfile, WorkerProfile.user_id == User.id)
+                .filter(User.role == role).order_by(User.created_at.desc(), User.id.desc()).limit(5).all())
+        return [{"id": row.id, "name": row.full_name, "active": row.is_active,
+                 "language": row.preferred_language, "created_at": row.created_at,
+                 "worker_type": row.worker_type, "verified": row.is_verified} for row in rows]
+
+    return {
+        "generated_at": now, "days": days, "since": since,
+        "patients": {"total": patients, "active": active_patients, "allocated": allocated,
+                     "unallocated": patients - allocated, "with_conditions": with_conditions,
+                     "with_allergies": with_allergies, "with_emergency_contact": with_emergency},
+        "workers": {"total": workers, "active": active_workers, "verified": verified, "by_type": worker_types},
+        "appointments": {"total": sum(appointments.values()), "by_status": appointments,
+                         "upcoming_confirmed": count(Appointment, Appointment.status == "confirmed", Appointment.scheduled_at >= now)},
+        "facilities": {"active": count(HealthcareFacility, HealthcareFacility.is_active.is_(True)),
+                       "diagnostic_centres": count(HealthcareFacility, HealthcareFacility.is_active.is_(True),
+                                                   HealthcareFacility.facility_type == "diagnostic_center")},
+        "records": totals, "pending": pending, "activity": activity,
+        "languages": group(User, User.preferred_language, User.role == patient_role),
+        "conditions": dict(sorted(condition_counts.items(), key=lambda x: (-x[1], x[0]))[:6]),
+        "recent_patients": recent(patient_role), "recent_workers": recent(worker_role),
     }

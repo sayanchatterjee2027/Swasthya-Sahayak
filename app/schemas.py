@@ -1,7 +1,7 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from datetime import date as DateType
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from pydantic import (
     AfterValidator,
@@ -21,6 +21,7 @@ from .constants import (
     DocumentType,
     Gender,
     HistoryType,
+    Role,
     WorkerType,
 )
 
@@ -143,6 +144,20 @@ class WorkerRegister(UserBase):
     profile: Optional[WorkerProfileIn] = None
 
 
+class WorkerSignupProfile(WorkerProfileIn):
+    facility_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    registration_number: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    village: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    district: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    state: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    languages_spoken: Optional[List[LanguageCode]] = Field(default=None, max_length=20)
+
+
+class WorkerRegistrationRequestCreate(UserBase):
+    password: Password
+    profile: WorkerSignupProfile
+
+
 class UserOut(ORMModel):
     id: int
     full_name: str
@@ -157,6 +172,67 @@ class UserOut(ORMModel):
 class UserDetailOut(UserOut):
     patient_profile: Optional[PatientProfileOut] = None
     worker_profile: Optional[WorkerProfileOut] = None
+
+
+class AdminWorkerRecordsOut(BaseModel):
+    worker: UserDetailOut
+    patients: List[UserOut]
+    permissions: Optional[List[str]] = None
+    can_edit_permissions: bool
+
+
+class AppointmentTime(BaseModel):
+    scheduled_at: datetime
+
+    @field_validator("scheduled_at")
+    @classmethod
+    def aware_future_time(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Choose a date and time with a timezone")
+        value = value.astimezone(timezone.utc)
+        if value <= datetime.now(timezone.utc):
+            raise ValueError("Choose a future appointment date and time")
+        return value
+
+
+class AppointmentCreate(AppointmentTime):
+    doctor_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+    facility_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    specialty: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = None
+    visit_reason: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]] = None
+
+
+class AppointmentStaffUpdate(BaseModel):
+    status: Literal["confirmed", "declined", "cancelled", "completed", "no_show"]
+    staff_note: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]] = None
+
+
+class AppointmentOut(ORMModel):
+    id: int
+    patient_id: int
+    patient_name: str
+    doctor_name: str
+    facility_name: str
+    specialty: Optional[str] = None
+    visit_reason: Optional[str] = None
+    scheduled_at: datetime
+    status: Literal["requested", "confirmed", "declined", "cancelled", "completed", "no_show"]
+    previous_scheduled_at: Optional[datetime] = None
+    staff_note: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    @field_validator("scheduled_at", "previous_scheduled_at", "created_at", "updated_at")
+    @classmethod
+    def utc_time(cls, value):
+        if value is None:
+            return None
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+class AppointmentListOut(BaseModel):
+    items: List[AppointmentOut]
+    can_manage: bool
 
 
 class UserUpdate(BaseModel):
@@ -428,11 +504,17 @@ class AdminUserOut(UserOut):
 
     password_hash_preview: str = ""
     worker_id: Optional[int] = None
+    is_verified: Optional[bool] = None
 
     @classmethod
     def from_user(cls, user):
         data = UserOut.model_validate(user).model_dump()
-        return cls(**data, password_hash_preview=(user.hashed_password or "")[:15] + "...")
+        verification = (
+            bool(user.worker_profile and user.worker_profile.is_verified)
+            if user.role == Role.healthcare_worker.value else None
+        )
+        return cls(**data, password_hash_preview=(user.hashed_password or "")[:15] + "...",
+                   is_verified=verification)
 
 
 class AdminCreate(UserBase):
@@ -510,6 +592,83 @@ class MedicationReminderOut(ORMModel):
         if isinstance(value, str):
             return [int(day) for day in value.split(",") if day != ""]
         return value
+
+
+class HealthcareFacilityCreate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
+    facility_type: Annotated[str, StringConstraints(pattern=r"^(hospital|phc|chc|clinic|health_center|diagnostic_center|pharmacy|ambulance)$")] = "hospital"
+    phone: Optional[Phone] = None
+    emergency_phone: Optional[Phone] = None
+    address: Optional[str] = None
+    village: Optional[str] = None
+    district: Optional[str] = None
+    state: Optional[str] = None
+    pin_code: Optional[Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]] = None
+    services: Optional[str] = None
+    opening_hours: Optional[str] = None
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    is_active: bool = True
+
+    @model_validator(mode="after")
+    def coordinates_together(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be supplied together")
+        return self
+
+
+class HealthcareFacilityUpdate(BaseModel):
+    name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]] = None
+    facility_type: Optional[Annotated[str, StringConstraints(pattern=r"^(hospital|phc|chc|clinic|health_center|diagnostic_center|pharmacy|ambulance)$")]] = None
+    phone: Optional[Phone] = None
+    emergency_phone: Optional[Phone] = None
+    address: Optional[str] = None
+    village: Optional[str] = None
+    district: Optional[str] = None
+    state: Optional[str] = None
+    pin_code: Optional[Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]] = None
+    services: Optional[str] = None
+    opening_hours: Optional[str] = None
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    is_active: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def coordinates_together(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be supplied together")
+        return self
+
+
+class HealthcareFacilityOut(ORMModel):
+    id: int
+    name: str
+    facility_type: str
+    phone: Optional[str] = None
+    emergency_phone: Optional[str] = None
+    address: Optional[str] = None
+    village: Optional[str] = None
+    district: Optional[str] = None
+    state: Optional[str] = None
+    pin_code: Optional[str] = None
+    services: Optional[str] = None
+    opening_hours: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    is_active: bool
+    created_by_id: Optional[int] = None
+    created_at: datetime
+    distance_km: Optional[float] = None
+
+
+class PushSubscriptionIn(BaseModel):
+    endpoint: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=2048)]
+    p256dh: Annotated[str, StringConstraints(min_length=16, max_length=255)]
+    auth: Annotated[str, StringConstraints(min_length=8, max_length=255)]
+
+
+class PushSubscriptionDelete(BaseModel):
+    endpoint: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=2048)]
 
 
 class MedicationDoseLogCreate(BaseModel):

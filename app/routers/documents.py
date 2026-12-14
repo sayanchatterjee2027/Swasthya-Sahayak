@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from ..notifications import notify_patient_team
 from ..config import settings
 from ..constants import ALLOWED_UPLOADS, DocumentType, Role
 from ..database import get_db
@@ -111,6 +112,7 @@ async def upload_document(
     )
     try:
         db.add(doc)
+        notify_patient_team(db, doc.patient_id, user, doc.document_type.replace("_", " ").capitalize() + " file uploaded", "documents")
         db.commit()
         db.refresh(doc)
     except Exception:
@@ -164,5 +166,6 @@ def delete_document(document_id: int, db: Session = Depends(get_db), user: User 
 
     for model in (Prescription, DischargeSummary, MedicalReport):
         db.execute(update(model).where(model.document_id == doc.id).values(document_id=None))
+    notify_patient_team(db, doc.patient_id, user, "Medical document removed", "documents")
     db.delete(doc)
     db.commit()

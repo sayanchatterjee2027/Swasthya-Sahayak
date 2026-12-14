@@ -3,6 +3,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from ..notifications import notify_patient_team
 from ..database import get_db
 from ..deps import (
     get_accessible_patient,
@@ -24,6 +25,7 @@ def create_report(payload: ReportCreate, db: Session = Depends(get_db), user: Us
     validate_document_link(db, payload.document_id, patient_id)
     record = MedicalReport(**payload.model_dump(exclude={"patient_id"}), patient_id=patient_id, recorded_by_id=user.id)
     db.add(record)
+    notify_patient_team(db, patient_id, user, "Medical report added", "reports")
     db.commit()
     db.refresh(record)
     return record
@@ -63,6 +65,7 @@ def update_report(
         if value is None and key in ("report_type", "title", "report_date", "original_language"):
             continue  # required columns cannot be nulled
         setattr(record, key, value)
+    notify_patient_team(db, record.patient_id, user, "Medical report updated", "reports")
     db.commit()
     db.refresh(record)
     return record
@@ -72,4 +75,5 @@ def update_report(
 def delete_report(report_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     record = get_record_for_user(db, MedicalReport, report_id, user)
     db.delete(record)
+    notify_patient_team(db, record.patient_id, user, "Medical report removed", "reports")
     db.commit()

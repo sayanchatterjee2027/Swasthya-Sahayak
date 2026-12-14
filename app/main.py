@@ -12,6 +12,8 @@ from .constants import Role
 from .database import Base, SessionLocal, engine
 from .models import ChatConversation, ChatMessage, PatientProfile, User  # noqa: F401  (imports register all models)
 from .routers import (
+    appointments,
+    notifications,
     auth,
     content,
     discharge_summaries,
@@ -20,6 +22,7 @@ from .routers import (
     medical_reports,
     prescriptions,
     reminders,
+    facilities,
     users,
 )
 from .routers import ai as ai_router
@@ -58,6 +61,7 @@ def _seed_admin() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    reminder_scheduler = None
     if ON_VERCEL:
         # Vercel's filesystem is ephemeral. Use it only for temporary upload
         # processing; configure durable object storage before relying on files.
@@ -69,7 +73,14 @@ async def lifespan(app: FastAPI):
         Base.metadata.create_all(bind=engine)
         Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
         _seed_admin()
-    yield
+    if not ON_VERCEL:
+        from .reminder_scheduler import start_reminder_scheduler
+        reminder_scheduler = start_reminder_scheduler()
+    try:
+        yield
+    finally:
+        if reminder_scheduler is not None:
+            reminder_scheduler.shutdown(wait=False)
 
 
 app = FastAPI(
@@ -88,6 +99,8 @@ app.add_middleware(
 
 for r in (
     auth.router,
+    appointments.router,
+    notifications.router,
     users.router,
     prescriptions.router,
     discharge_summaries.router,
@@ -96,6 +109,7 @@ for r in (
     history.router,
     content.router,
     reminders.router,
+    facilities.router,
 ):
     app.include_router(r, prefix=settings.API_PREFIX)
 

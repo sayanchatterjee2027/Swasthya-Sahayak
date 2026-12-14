@@ -3,6 +3,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from ..notifications import notify_patient_team
 from ..constants import Role
 from ..database import get_db
 from ..deps import (
@@ -34,6 +35,7 @@ def create_prescription(
     rx = Prescription(**data, patient_id=patient_id, recorded_by_id=user.id)
     rx.items = [PrescriptionItem(**item.model_dump()) for item in payload.items]
     db.add(rx)
+    notify_patient_team(db, patient_id, user, "Prescription added", "prescriptions")
     db.commit()
     db.refresh(rx)
     return rx
@@ -79,6 +81,7 @@ def update_prescription(
         setattr(rx, key, value)
     if payload.items is not None:
         rx.items = [PrescriptionItem(**item.model_dump()) for item in payload.items]
+    notify_patient_team(db, rx.patient_id, user, "Prescription updated", "prescriptions")
     db.commit()
     db.refresh(rx)
     return rx
@@ -107,4 +110,5 @@ def delete_prescription(prescription_id: int, db: Session = Depends(get_db), use
             if not shared and worker_can_delete:
                 db.delete(document)
 
+    notify_patient_team(db, rx.patient_id, user, "Prescription removed", "prescriptions")
     db.commit()

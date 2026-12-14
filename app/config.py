@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     AI_PROVIDER: str = "auto"
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_MODEL: str = "gpt-4o-mini"
+    OPENAI_SEARCH_MODEL: str = "gpt-5.4-mini"
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
     # Optional local Indic-Speak service; leave empty to use browser speech fallback.
     INDIC_SPEAK_URL: Optional[str] = "http://127.0.0.1:8765/synthesize"
@@ -31,6 +32,12 @@ class Settings(BaseSettings):
     TWILIO_ACCOUNT_SID: Optional[str] = None
     TWILIO_AUTH_TOKEN: Optional[str] = None
     TWILIO_FROM_NUMBER: Optional[str] = None
+
+    # Scheduled medication dispatch and Web Push (configure deployment secrets to enable).
+    REMINDER_CRON_SECRET: Optional[str] = None
+    VAPID_PUBLIC_KEY: Optional[str] = None
+    VAPID_PRIVATE_KEY: Optional[str] = None
+    VAPID_SUBJECT: str = "mailto:admin@example.com"
 
     FIRST_ADMIN_PHONE: Optional[str] = None
     FIRST_ADMIN_EMAIL: Optional[str] = None

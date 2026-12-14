@@ -3,24 +3,27 @@ import hashlib
 import json
 import tempfile
 import base64
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..ai_models import AiExplanation
 from ..config import settings
-from ..constants import SUPPORTED_LANGUAGES, Role
+from ..constants import ALLOWED_UPLOADS, SUPPORTED_LANGUAGES, DocumentType, Role
 from ..database import get_db
-from ..deps import get_accessible_patient, get_current_user, get_record_for_user, require_roles
-from ..models import DischargeSummary, Document, HealthContent, MedicalReport, Prescription, User
+from ..deps import get_accessible_patient, get_current_user, get_record_for_user, require_roles, resolve_patient_id, user_has_permission
+from ..models import (DischargeSummary, Document, HealthContent, MedicalReport, Prescription, User,
+                      PatientProfile, MedicationReminder, MedicationReminderLog)
 from ..nlp import llm, nlp_engine, ocr, simplifier, translator
 from ..nlp.seed_data import SEED
+from .documents import _signature_ok, MAX_BYTES
 
 router = APIRouter(prefix="/ai", tags=["AI: OCR, NLP, Translation, Symptom Guide"])
 
@@ -104,24 +107,49 @@ def extract_from_text(payload: TextIn, _: User = Depends(get_current_user)):
     return {"provider": used, "entities": entities, "form": _form_fields(entities)}
 
 
+def _recognize_document(data: bytes, suffix: str, content_type: str) -> dict:
+    with tempfile.TemporaryDirectory() as temp_dir:
+        temp_path = Path(temp_dir) / f"document{suffix}"
+        temp_path.write_bytes(data)
+        text, method = _ai_call(ocr.read_text, temp_path, content_type)
+    if not text.strip():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No readable text found. Try a clearer file.")
+    entities, used = _ai_call(nlp_engine.extract, text)
+    return {"method": method, "provider": used, "text": text, "entities": entities, "form": _form_fields(entities)}
+
+
+@router.post("/documents/preview")
+def preview_document(
+    file: UploadFile = File(...),
+    patient_id: Optional[int] = Form(None),
+    document_type: DocumentType = Form(DocumentType.other),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Read a temporary upload without creating a medical document or record."""
+    pid = resolve_patient_id(user, patient_id)
+    get_accessible_patient(db, user, pid)
+    if user.role == Role.healthcare_worker.value and not user_has_permission(db, user, "upload_patient_documents"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not allowed to upload patient documents")
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in ALLOWED_UPLOADS or file.content_type not in ALLOWED_UPLOADS[suffix]:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose a supported PDF or image")
+    data = file.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "File too large")
+    if not data or not _signature_ok(suffix, data[:16]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "File content does not match its type")
+    return _recognize_document(data, suffix, file.content_type)
+
+
 @router.post("/documents/{document_id}/read")
 def read_document(document_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """OCR an uploaded prescription or report, then extract the medicines from the text."""
+    """OCR a saved document, within the same patient access rules as viewing it."""
     doc = get_record_for_user(db, Document, document_id, user)
     if doc.file_data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File content is unavailable; please upload this document again")
     suffix = Path(doc.original_filename).suffix or ".bin"
-    try:
-        # Windows does not allow reopening a NamedTemporaryFile while its handle is open.
-        # Write into a temporary directory so the file is closed before OCR reads it.
-        with tempfile.TemporaryDirectory() as temp_dir:
-            temp_path = Path(temp_dir) / f"document{suffix}"
-            temp_path.write_bytes(doc.file_data)
-            text, method = _ai_call(ocr.read_text, temp_path, doc.content_type)
-    except ocr.OCRError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
-    entities, used = _ai_call(nlp_engine.extract, text)
-    return {"method": method, "provider": used, "text": text, "entities": entities, "form": _form_fields(entities)}
+    return _recognize_document(doc.file_data, suffix, doc.content_type)
 
 
 # ---------- Modules 1, 2, 3: explain a record in the patient's language ----------
@@ -475,6 +503,105 @@ def health_assistant(
     references = personal_rx_refs if wants_personal_rx else [{"title": item.title, "category": item.category} for item in guides[:12]]
     return {"answer": answer, "language": language, "provider": "openai",
             "references": references, "translated": language != "en"}
+
+
+
+@router.get("/recommendations")
+def personalized_health_recommendations(
+    patient_id: Optional[int] = None,
+    language: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Offer non-diagnostic health education based on the selected patient's own saved profile and dose log."""
+    pid = resolve_patient_id(user, patient_id)
+    patient = get_accessible_patient(db, user, pid)
+    lang = _lang(language, patient.preferred_language)
+    profile = db.query(PatientProfile).filter(PatientProfile.user_id == pid).first()
+    reminders = db.query(MedicationReminder).filter(
+        MedicationReminder.patient_id == pid, MedicationReminder.is_active.is_(True)
+    ).all()
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(days=7)
+    logs = db.query(MedicationReminderLog).filter(
+        MedicationReminderLog.patient_id == pid,
+        MedicationReminderLog.scheduled_for >= since,
+        MedicationReminderLog.scheduled_for <= now
+    ).all()
+    taken = sum(1 for item in logs if item.status == "taken")
+    skipped = sum(1 for item in logs if item.status == "skipped")
+    missed = sum(1 for item in logs if item.status == "missed")
+    recommendations = []
+
+    if skipped or missed:
+        recommendations.append({
+            "type": "medication_follow_up",
+            "title": "Review your recent medicine schedule",
+            "description": (f"Your last 7 days show {taken} recorded taken, {skipped} skipped and {missed} missed doses. "
+                            "Review the schedule with your healthcare worker if it is difficult to follow. "
+                            "Do not double a dose or change instructions on your own."),
+            "reason": "Recent medication dose records",
+            "content": None,
+        })
+    # An active reminder alone is not a follow-up issue. Empty profiles need no prompt.
+    # Ignore common placeholders and explicitly negated entries rather than treating
+    # "none" or "no known allergies" as a positive medical record.
+    def recorded_entries(value):
+        placeholders = {"", "-", "none", "nil", "n/a", "na", "not applicable", "unknown",
+                        "not known", "not recorded", "normal", "healthy", "no", "nka", "nkda"}
+        entries = str(value or "").lower().replace(";", ",").replace("\n", ",").split(",")
+        return [p.strip() for p in entries if p.strip().rstrip(".") not in placeholders
+                and not p.strip().startswith(("no ", "none ", "not ", "negative for ", "denies "))]
+
+    conditions = recorded_entries(profile.chronic_conditions if profile else None)
+    allergies = recorded_entries(profile.allergies if profile else None)
+    health_context = " ".join(conditions)
+    topic_rules = [
+        (("diabetes", "blood sugar"), ("diabetes", "blood sugar")),
+        (("blood pressure", "hypertension"), ("blood pressure", "hypertension")),
+        (("pregnan", "maternal"), ("pregnancy", "maternal")),
+        (("child", "infant", "baby"), ("child", "feeding", "vaccin")),
+        (("elder", "older"), ("older", "elder")),
+    ]
+    topics = []
+    for needles, terms in topic_rules:
+        if any(term in health_context for term in needles):
+            topics.extend(terms)
+    if topics:
+        content_query = db.query(HealthContent).filter(HealthContent.is_published.is_(True))
+        content_rows = content_query.filter(HealthContent.language.in_([lang, "en"])).order_by(HealthContent.created_at.desc()).limit(100).all()
+        used_ids = set()
+        for row in content_rows:
+            haystack = ((row.title or "") + " " + (row.tags or "") + " " + (row.body or "")[:500]).lower()
+            if not any(term in haystack for term in topics):
+                continue
+            if row.id in used_ids:
+                continue
+            used_ids.add(row.id)
+            recommendations.append({
+                "type": "health_education",
+                "title": row.title,
+                "description": (row.body or "")[:420],
+                "reason": "Related to health information saved in your profile",
+                "content": {"id": row.id, "title": row.title, "language": row.language},
+            })
+            if len([item for item in recommendations if item["type"] == "health_education"]) >= 3:
+                break
+    if allergies:
+        recommendations.insert(0, {
+            "type": "profile_safety",
+            "title": "Keep your allergy information updated",
+            "description": "Your profile lists allergies. Make sure your healthcare worker and treating clinician know about them, and update the profile if anything changes.",
+            "reason": "Allergy information is saved in your patient profile",
+            "content": None,
+        })
+    return {
+        "patient_id": patient.id,
+        "language": lang,
+        "medication_summary": {"taken": taken, "skipped": skipped, "missed": missed, "active_reminders": len(reminders)},
+        "recommendations": recommendations[:5],
+        "disclaimer": "These are general education and follow-up prompts, not diagnosis or treatment instructions. Ask a qualified healthcare professional about medical decisions.",
+    }
 
 
 @router.get("/symptoms")

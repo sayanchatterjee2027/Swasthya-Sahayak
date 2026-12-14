@@ -3,13 +3,22 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v3';
+const CACHE_NAME = 'swasthya-app-shell-v19';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
+  '/app/icons/icon-192.png',
+  '/app/icons/icon-512.png',
   '/app/icons/icon-192.svg',
   '/app/icons/icon-512.svg',
-  '/app/i18n.js'
+  '/app/i18n.js',
+  '/app/nearby-labs.js',
+  '/app/lab-map.html',
+  '/app/record-center.js',
+  '/app/portal-notifications.js?v=3',
+  '/app/portal-notifications.css',
+  '/app/admin-dashboard.js?v=2',
+  '/app/admin-dashboard.css'
 ];
 
 self.addEventListener('install', event => {
@@ -28,7 +37,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('swasthya-app-shell-') && key !== CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -42,7 +51,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/')) return;
   if (!url.pathname.startsWith('/app/')) return;
 
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' && (url.pathname === '/app/' || url.pathname === '/app/index.html')) {
     event.respondWith(
       fetch(request)
         .then(response => {
@@ -67,5 +76,40 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
     }
     return response;
+  })());
+});
+
+
+// Background medication alerts are delivered here when Web Push is configured.
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; }
+  catch (_) { payload = { body: event.data ? event.data.text() : '' }; }
+  const title = payload.title || 'Swasthya Sahayak';
+  const options = {
+    body: payload.body || 'You have a medication reminder.',
+    icon: '/app/icons/icon-192.svg',
+    badge: '/app/icons/icon-192.svg',
+    tag: payload.tag || 'swasthya-medication',
+    renotify: false,
+    data: { url: payload.url || '/app/' }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/app/', self.location.origin);
+  if (target.origin !== self.location.origin || !target.pathname.startsWith('/app/')) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.focus();
+        if ('navigate' in client) await client.navigate(target.href);
+        return;
+      }
+    }
+    await self.clients.openWindow(target.href);
   })());
 });

@@ -7,7 +7,7 @@ Patients in rural areas often cannot understand prescriptions, discharge summari
 |---|---|---|
 | 1 (Weeks 1-2) | Patient and healthcare information management system | Done |
 | 2 (Weeks 3-4) | Medical language translation and simplification engine (with OCR, NLP, symptom guide, knowledge base) | Done, see the limits below |
-| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | In progress — reminder records, dose logs, browser voice guidance and emergency card added; automated delivery/alerts remain planned |
+| 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | In progress — reminder records, idempotent dose logs, always-on scheduler, Web Push support, caregiver SMS integration, emergency card, voice health-guide access and personalized follow-up prompts added; deployment credentials and end-to-end delivery validation remain |
 | 4 (Weeks 7-8) | Mobile apps, testing, deployment | Planned |
 
 ## Technology
@@ -41,6 +41,16 @@ uvicorn app.main:app --reload
 - API documentation (Swagger): http://localhost:8000/docs
 
 Tables are created automatically at startup, and the first admin is created from the `FIRST_ADMIN_*` settings. To start with a clean database, stop the server and delete `demo.db`.
+
+### Free maps for Labs & Test Centres
+
+The app uses MapLibre GL JS and OpenFreeMap tiles, Photon geocoding for typed places, and Overpass for OpenStreetMap healthcare listings. Public facility search checks diagnostic names as well as healthcare tags, retries one alternate Overpass instance on failure, and uses a geographically bounded Photon place search if matching listings are missing. If no exact results are available, related healthcare facilities are shown separately without implying they offer the requested test. No API key, paid account or Google Maps configuration is needed. Searches run only when requested, with short-lived in-memory caching; no automatic background location queries are made. The radius filters public and staff results by straight-line distance. The staff directory is independent of OSM.
+
+Public lookups first use the authenticated same-origin API (/facilities/public-map), avoiding browser CORS problems; older deployments can fall back to browser requests. The server uses a fixed bounding-box query and a bounded in-memory cache. Public endpoints are best-effort services intended for modest usage; they may be throttled or unavailable. The app keeps the staff directory and external OpenStreetMap links usable when public search or map tiles fail. Large deployments should host their own geocoder/Overpass or arrange appropriate service access. OpenStreetMap listings may be incomplete or outdated; confirm test availability directly with the centre. Location and search area are sent to the relevant public mapping services, not patient records.
+
+#### Optional OpenAI online facility search
+
+Choose **Search online (AI)** to look up public healthcare facility listings through OpenAI web search. It uses the existing server-side `OPENAI_API_KEY`, configured `OPENAI_BASE_URL`, and optional `OPENAI_SEARCH_MODEL` (defaults to `gpt-5.4-mini`). Search is explicit, not automatic, because model and web-search usage may incur charges. Results must have a supporting web source; each result links to its source and opens a standard Google Maps search URL for the facility name and address without a Google API key. Online search radius is a preference, not a verified distance filter. No patient records or account identifiers are sent to OpenAI.
 
 ### Docker (API + PostgreSQL)
 ```bash
@@ -185,5 +195,12 @@ The first implementation slice is available on the `development` branch. See `do
 - Consent-based caregiver SMS can be sent through Twilio when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are configured; without them, no SMS is sent.
 - Browser notifications require permission and the reminder screen to remain open; there is no background scheduler or guaranteed alert delivery while the app is closed/offline. Voice locale codes are configured for all app languages, but actual regional speech support depends on browser/device language packs and is not yet validated across all 23 languages.
 
-## Next: Milestone 3 completion
-Add reliable scheduled notifications, missed-dose detection, consent-based caregiver notifications, broader multilingual voice support, voice navigation for health education, and tests across browsers/devices. Emergency guidance must continue to direct users to local emergency services; this app is not an emergency dispatch service.
+## Milestone 3 deployment configuration still required
+
+- Always-on local/Docker deployments run the APScheduler reminder worker automatically. Serverless deployments must call `GET /api/v1/reminders/cron` from an external scheduler using `Authorization: Bearer $REMINDER_CRON_SECRET`.
+- Configure `REMINDER_CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to enable protected serverless dispatch and background Web Push. Configure Twilio credentials separately for caregiver SMS. These values are secrets and must be added by the project owner; they are not committed.
+- Apply `migrations/20261210_add_push_and_reminder_idempotency.sql` to existing PostgreSQL databases before relying on the new push-subscription table and unique dose-occurrence index.
+- Validate delivery on HTTPS browsers/devices and test supported voice locales before production use.
+
+## Next: Milestone 4
+Complete the patient and healthcare-worker mobile experiences, administrative analytics and monitoring, full system testing, project documentation, Docker/cloud deployment validation, and final demonstration.
