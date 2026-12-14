@@ -3224,6 +3224,45 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
  #app,#app:not(.mini) .app-sidebar,#app #dots,#app #mobile-menu{transition:none!important}
 }
 </style>
+<style>
+/* Shared portal surfaces and state colours, loaded after feature styles. */
+html[data-theme=dark] #app #main[data-view]{
+ --section-soft:#193438;--section-accent:#76e3d4;
+ --success-bg:#163f36;--success-text:#97efd0;
+ --pending-bg:#47371e;--pending-text:#ffda91;
+ --error-bg:#482932;--error-text:#ffb9b9;
+}
+html[data-theme=dark] #app #main[data-view] :is(.ad-queue-row .ad-attention,.appt-badge.requested){
+ background:var(--pending-bg);color:var(--pending-text)
+}
+html[data-theme=dark] #app #main[data-view] :is(.ad-badge.active,.user-status.active,.appt-badge.confirmed,.appt-badge.completed){
+ background:var(--success-bg);color:var(--success-text)
+}
+html[data-theme=dark] #app #main[data-view] :is(.ad-badge.inactive,.user-status.inactive,.appt-badge.cancelled,.appt-badge.declined,.appt-badge.no_show,button.del){
+ background:var(--error-bg);color:var(--error-text);border-color:#854d56
+}
+html[data-theme=dark] #app #main .ad-kpi i,
+html[data-theme=dark] #app #main .notification-symbol{background:#173f40;color:#80e7da}
+html[data-theme=dark] #app #main .ad-kpi.blue i{background:#1e354e;color:#afceff}
+html[data-theme=dark] #app #main .ad-kpi.violet i{background:#342d50;color:#d5bcff}
+html[data-theme=dark] #app #main .ad-kpi.amber i{background:var(--pending-bg);color:var(--pending-text)}
+html[data-theme=dark] #app #main[data-view] summary,
+html[data-theme=dark] #app #main .rx-page .rx-upload-copy small em{color:#a7d6ff!important}
+html[data-theme=dark] #app #main :is(.health-orb-core,.health-mic-icon){background:#19484a;color:#e7fffb}
+html[data-theme=dark] #app #main .notification-kicker{color:var(--accent)}
+html[data-theme=dark] #app #main .notification-new{background:#17554e;color:#b1fff0}
+html[data-theme=dark] #app #main article.notification-unread{border-left:4px solid var(--accent)!important;background:#153336!important}
+html[data-theme=dark] #app #main[data-view] button:is([aria-pressed=true],[data-review][aria-expanded=true],.pri){
+ background:#11645e;color:#fff;border-color:#62cbbd
+}
+html[data-theme=dark] #app #main[data-view] button.pri:hover{background:#15726a}
+html[data-theme=dark] #app #main[data-view] button.del:hover{background:#643440}
+html[data-theme=dark] #app #main :is(input,textarea)::placeholder{color:#9bb1b5;opacity:1}
+html[data-theme=dark] #app :is(button,summary,input,select,textarea,a):focus-visible{outline:2px solid #79e5d7;outline-offset:2px}
+html[data-theme=dark] #app #portal-notification-badge,
+html[data-theme=dark] #app #nav button[data-unread]::after{background:#b62040;color:#fff}
+html[data-theme=dark] #app.drawer-open #menu-shade{background:rgba(2,10,14,.66)!important}
+</style>
 </head>
 <body>
 <div id="auth">
