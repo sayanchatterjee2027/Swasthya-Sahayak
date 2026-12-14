@@ -2,7 +2,7 @@
 from datetime import timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,7 @@ from ..models import PatientWorkerLink, PortalNotification, User, utcnow
 from ..notifications import RETENTION, purge_expired
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
-portal_user = require_roles(Role.patient, Role.healthcare_worker)
+portal_user = require_roles(Role.patient, Role.healthcare_worker, Role.admin)
 
 
 def _visible(db, user):
@@ -64,6 +64,19 @@ def inbox(response: Response, skip: int = Query(0, ge=0), limit: int = Query(50,
 
 class ReadState(BaseModel):
     read: bool
+
+
+class ViewedNotifications(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)
+
+
+@router.post("/viewed")
+def mark_viewed(payload: ViewedNotifications, db: Session = Depends(get_db), user: User = Depends(portal_user)):
+    _visible(db, user).filter(
+        PortalNotification.id.in_(payload.ids), PortalNotification.read_at.is_(None)
+    ).update({PortalNotification.read_at: utcnow()}, synchronize_session=False)
+    db.commit()
+    return {"unread_count": _visible(db, user).filter(PortalNotification.read_at.is_(None)).count()}
 
 
 @router.post("/read-all")

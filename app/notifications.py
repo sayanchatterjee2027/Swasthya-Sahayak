@@ -16,6 +16,16 @@ def notify_user(db, recipient_id, title, message, route, category="account", pat
                               title=title, message=message, route=route))
 
 
+def notify_admins(db, title, message, route="users", category="account", permission=None, actor_id=None):
+    """Create independent alerts for active administrators who can review the update."""
+    admins = db.query(User).filter_by(role=Role.admin.value, is_active=True)
+    for admin in admins:
+        if admin.id == actor_id or (permission and not user_has_permission(db, admin, permission)):
+            continue
+        db.add(PortalNotification(recipient_id=admin.id, category=category, title=title,
+                                  message=message, route=route))
+
+
 def notify_patient_team(db, patient_id, actor, title, route, category="records", include_actor=False):
     """Send to the patient and authorized assigned workers, not unrelated accounts."""
     actor_id = actor.id if actor else None

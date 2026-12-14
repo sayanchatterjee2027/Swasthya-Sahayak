@@ -9,7 +9,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from ..notifications import notify_user
+from ..notifications import notify_admins, notify_user
 from ..constants import NATIVE_NAMES, SUPPORTED_LANGUAGES, Role
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
@@ -362,6 +362,8 @@ def create_password_reset_request(payload: PasswordResetRequestCreate, db: Sessi
         db.add(PasswordResetRequest(user_id=target.id, assigned_reviewer_id=reviewer_id))
         if reviewer_id is not None:
             notify_user(db, reviewer_id, "Password reset request", "A patient has requested an account password reset.", "patients")
+        else:
+            notify_admins(db, "Password reset request", "A staff account needs a password reset. Review it in Users Authentication.")
         db.commit()
     return {"detail": "If the account is eligible, its reset request has been sent to the responsible reviewer."}
 

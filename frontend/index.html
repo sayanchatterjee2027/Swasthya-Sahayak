@@ -3221,7 +3221,7 @@ body.system-admin-session #sahajjo-panel{display:none!important;visibility:hidde
 
 <script src="/app/nearby-labs.js"></script>
 <script src="/app/record-center.js"></script>
-<script src="/app/portal-notifications.js"></script>
+<script src="/app/portal-notifications.js?v=2"></script>
 <script src="/app/admin-dashboard.js"></script>
 <script>
 const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
@@ -3549,7 +3549,7 @@ async function boot() {
   const voice = ['voice','Voice assistant'];
   const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['notifications','Notifications'], ['appointments','Appointments'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['notifications','Notifications'], ['patients','My patients'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : [['stats','Admin Dashboard'], ['users','Users Authentication'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
+    : [['stats','Admin Dashboard'], ['notifications','Notifications'], ['users','Users Authentication'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
   const isSystemAdmin=String(me.role||'').toLowerCase().includes('admin');
@@ -3582,7 +3582,7 @@ async function boot() {
   navHistory = []; navCurrent = null;
   workerPermissionsEditRequested = false;
   pid = me.role === 'patient' ? me.id : null;
-  window.PortalNotifications.start({api,go,enabled:me.role==='patient'||me.role==='healthcare_worker'});
+  window.PortalNotifications.start({api,go,enabled:['patient','healthcare_worker','admin'].includes(me.role)});
   await loadPats(); go(N.find(n=>Array.isArray(n))?.[0] || N[0][0]);
 }
 async function loadPats() {
@@ -4133,6 +4133,7 @@ function openRecordCenter(kind){
 const V = {
   notifications: () => window.PortalNotifications.render($('#main'), {api,esc,toast,active:()=>!!me&&view==='notifications',open:async item=>{
     const routes=['prescriptions','discharge','reports','documents','history','reminders','appointments','patients','profile'];
+    if(me.role==='admin') routes.push('users');
     if(!routes.includes(item.route)) return;
     if(me.role==='healthcare_worker'&&item.patient_id&&REC.includes(item.route)){
       await loadPats();

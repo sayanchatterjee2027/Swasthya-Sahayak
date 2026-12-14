@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload
 
-from ..notifications import notify_patient_team
+from ..notifications import notify_admins, notify_patient_team
 from ..constants import Role
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
@@ -84,6 +84,8 @@ def book_appointment(payload: AppointmentCreate, db: Session = Depends(get_db),
     _check_slot(db, patient.id, payload.scheduled_at)
     row = Appointment(patient_id=patient.id, **payload.model_dump(), status="requested")
     db.add(row)
+    notify_admins(db, "Appointment requested", "Check Appointment requests for the updated booking details.",
+                  "appointments", "appointments", permission="manage_appointments")
     notify_patient_team(db, row.patient_id, patient, "Appointment requested", "appointments", "appointments", include_actor=True)
     return _save(db, row)
 
@@ -102,6 +104,8 @@ def reschedule_appointment(appointment_id: int, payload: AppointmentTime, db: Se
     row.scheduled_at = payload.scheduled_at
     row.status = "requested"
     row.staff_note = None
+    notify_admins(db, "Appointment rescheduled", "Check Appointment requests for the updated booking details.",
+                  "appointments", "appointments", permission="manage_appointments")
     notify_patient_team(db, row.patient_id, patient, "Appointment rescheduled", "appointments", "appointments", include_actor=True)
     return _save(db, row)
 
@@ -114,6 +118,8 @@ def cancel_appointment(appointment_id: int, db: Session = Depends(get_db),
         raise HTTPException(409, "This appointment can no longer be cancelled")
     row.status = "cancelled"
     row.staff_note = None
+    notify_admins(db, "Appointment cancelled", "Check Appointment requests for the updated booking details.",
+                  "appointments", "appointments", permission="manage_appointments")
     notify_patient_team(db, row.patient_id, patient, "Appointment cancelled", "appointments", "appointments", include_actor=True)
     return _save(db, row)
 
@@ -132,5 +138,7 @@ def update_appointment_status(appointment_id: int, payload: AppointmentStaffUpda
         raise HTTPException(409, "This appointment status change is not allowed")
     row.status = payload.status
     row.staff_note = payload.staff_note
+    notify_admins(db, "Appointment " + payload.status.replace("_", " "), "Check Appointment requests for the updated status.",
+                  "appointments", "appointments", permission="manage_appointments", actor_id=staff.id)
     notify_patient_team(db, row.patient_id, staff, "Appointment " + payload.status.replace("_", " "), "appointments", "appointments", include_actor=True)
     return _save(db, row)
