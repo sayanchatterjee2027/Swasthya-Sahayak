@@ -3398,7 +3398,7 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 #auth[hidden],#app[hidden]{display:none!important}
 body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
-<link rel="stylesheet" href="/app/mobile.css?v=40">
+<link rel="stylesheet" href="/app/mobile.css?v=41">
 <link rel="stylesheet" href="/app/appointment-directory.css">
 </head>
 <body>
@@ -3907,20 +3907,33 @@ function adminAuthActionCards(registrations,resets){
     {key:'registration',label:'New registration requests',icon:'filecheck',tone:'registration',count:registrations.error?null:registrations.patients.length+registrations.workers.length},
     {key:'reset',label:'Pending password reset requests',icon:'lock',tone:'reset',count:resets.length}
   ];
-  return '<div class="admin-auth-actions" aria-label="Account management actions">'+actions.map(action=>'<button type="button" id="admin-auth-'+action.key+'" class="admin-auth-action '+action.tone+'" data-auth-action="'+action.key+'" aria-expanded="false" aria-controls="admin-auth-'+action.key+'-panel"><span class="admin-auth-action-icon">'+ico(action.icon)+'</span><span class="admin-auth-action-label">'+action.label+'</span>'+(action.count===null?'<span class="admin-auth-action-count unavailable" aria-label="Request count unavailable">—</span>':Number.isInteger(action.count)?'<span class="admin-auth-action-count'+(action.count?' has-pending':'')+'" aria-label="'+action.count+' pending">'+action.count+'</span>':'')+'<span class="admin-auth-action-chevron" aria-hidden="true">⌄</span></button>').join('')+'</div>';
+  return '<div class="admin-auth-actions" aria-label="Account management actions">'+actions.map(action=>'<button type="button" id="admin-auth-'+action.key+'" class="admin-auth-action '+action.tone+'" data-auth-action="'+action.key+'" aria-expanded="false" aria-controls="admin-auth-'+action.key+'-panel"><span class="records-home-icon admin-auth-action-icon">'+ico(action.icon)+'</span><span class="admin-auth-action-label">'+action.label+'</span>'+(action.count===null?'<span class="admin-auth-action-count unavailable" aria-label="Request count unavailable">—</span>':Number.isInteger(action.count)?'<span class="admin-auth-action-count'+(action.count?' has-pending':'')+'" aria-label="'+action.count+' pending">'+action.count+'</span>':'')+'<span class="records-home-arrow admin-auth-action-chevron" aria-hidden="true">›</span></button>').join('')+'</div>';
 }
 function bindAdminAuthActions(main,initial=null){
   const buttons=[...main.querySelectorAll('[data-auth-action]')];
+  // Pair each action with its own panel: stacked on phones, full-width below the cards on desktop.
+  const entries=buttons.map(button=>{
+    const panel=main.querySelector('#'+button.getAttribute('aria-controls'));
+    if(panel) button.after(panel);
+    return {button,panel};
+  });
   let current=null;
   function activate(key){
     current=current===key?null:key;
-    buttons.forEach(button=>{
-      const active=button.dataset.authAction===current,panel=main.querySelector('#'+button.getAttribute('aria-controls'));
+    entries.forEach(({button,panel})=>{
+      const active=button.dataset.authAction===current;
       button.setAttribute('aria-expanded',String(active));
-      if(panel){panel.hidden=!active;panel.open=active;}
+      if(panel){
+        if(active){panel.open=true;panel.hidden=false;}
+        else{panel.hidden=true;panel.open=false;}
+      }
     });
   }
-  buttons.forEach(button=>button.onclick=()=>activate(button.dataset.authAction));
+  buttons.forEach(button=>button.onclick=()=>{
+    activate(button.dataset.authAction);
+    // Collapsing a tall panel above the tapped card can otherwise leave the new card off-screen.
+    if(matchMedia('(max-width:900px)').matches) button.scrollIntoView({block:'nearest',behavior:'instant'});
+  });
   activate(initial);
 }
 function adminResetPanel(resets,expanded=false){

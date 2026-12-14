@@ -10,8 +10,8 @@ const helpers=html.slice(html.indexOf('function recordNavigationItems('),html.in
 const rec=['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 
 test('mobile-only styles are loaded and cached, and the shortcuts are in the authenticated portal',()=>{
-  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=40">/);
-  assert.match(sw,/'\/app\/mobile\.css\?v=40'/);
+  assert.match(html,/<link rel="stylesheet" href="\/app\/mobile\.css\?v=41">/);
+  assert.match(sw,/'\/app\/mobile\.css\?v=41'/);
   assert.match(css,/\.mobile-welcome-heading\{display:none\}/);
   assert.match(html,/<span class="mobile-welcome-heading">Healthcare, made simpler\.<\/span>/);
   assert.match(css,/#auth:not\(\[hidden\]\)::before\s*\{[\s\S]*?grid-area:2\/1\/5\/-1/);
@@ -240,30 +240,39 @@ test('prescription selector is persistent and enlarged, with no list-view button
   assert.match(records,/kind==='discharge'\?'':'\+ '\)\+'Add \/ upload/);
 });
 
-test('admin authentication action cards expose request counts and open one full-width panel at a time',()=>{
+test('admin auth record-style cards expose request counts and pair each button with one panel',()=>{
   const src=html.slice(html.indexOf('function adminAuthActionCards('),html.indexOf('function adminResetPanel('));
   const states=['add','registration','reset'].map(key=>({
     dataset:{authAction:key},attributes:{'aria-controls':'admin-auth-'+key+'-panel'},
     getAttribute(name){return this.attributes[name]},
-    setAttribute(name,value){this.attributes[name]=value}
+    setAttribute(name,value){this.attributes[name]=value},
+    after(panel){this.followingPanel=panel},
+    scrollIntoView(){this.scrolled=true}
   }));
   const panels=Object.fromEntries(states.map(b=>['#'+b.getAttribute('aria-controls'),{hidden:true,open:false}]));
   const mock={querySelectorAll:()=>states,querySelector:selector=>panels[selector]};
-  const f=vm.runInNewContext(src+'\n({adminAuthActionCards,bindAdminAuthActions})',{ico:()=>'<svg></svg>'});
+  const f=vm.runInNewContext(src+'\n({adminAuthActionCards,bindAdminAuthActions})',{ico:()=>'<svg></svg>',matchMedia:()=>({matches:true})});
   const markup=f.adminAuthActionCards({patients:[{},{}],workers:[{}]},[{}]);
   assert.match(markup,/Add user/);
   assert.match(markup,/New registration requests[\s\S]*?aria-label="3 pending"/);
   assert.match(markup,/Pending password reset requests[\s\S]*?aria-label="1 pending"/);
+  assert.equal((markup.match(/records-home-arrow admin-auth-action-chevron" aria-hidden="true">›/g)||[]).length,3);
   f.bindAdminAuthActions(mock,'registration');
+  states.forEach(b=>assert.equal(b.followingPanel,panels['#'+b.getAttribute('aria-controls')]));
   assert.equal(panels['#admin-auth-registration-panel'].open,true);
   assert.equal(panels['#admin-auth-add-panel'].hidden,true);
   states[0].onclick();
   assert.equal(states[0].getAttribute('aria-expanded'),'true');
+  assert.equal(states[0].scrolled,true);
   assert.equal(panels['#admin-auth-add-panel'].open,true);
   assert.equal(panels['#admin-auth-registration-panel'].hidden,true);
   states[0].onclick();
   assert.ok(Object.values(panels).every(p=>p.hidden&&!p.open));
   assert.match(css,/\.admin-auth-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.admin-auth-action-chevron\{transform:rotate\(90deg\)/);
+  assert.match(css,/\.admin-auth-panel\[open\]\{\s*grid-column:1\/-1;grid-row:2/);
+  assert.match(css,/\.admin-auth-panel\[open\]\{grid-row:auto;grid-column:1/);
+  assert.match(sw,/swasthya-app-shell-v43/);
 });
 
 test('theme label reports the current mode, while accessibility text names the switching action',()=>{
