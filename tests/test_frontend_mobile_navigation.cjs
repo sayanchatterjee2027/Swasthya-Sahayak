@@ -111,3 +111,36 @@ test('admin profile shortcut displays own account information without patient AP
   assert.doesNotMatch(main.innerHTML,/Patient ID|<form|<Admin>/);
   assert.match(html,/if\(me.role==='admin'\)return renderAdminOwnProfile\(\$\('#main'\),me,langs\);\s*const p = await api\('\/patients\/me\/profile'\)/);
 });
+
+test('mobile chatbot launcher is larger and remains above the footer',()=>{
+  assert.match(css,/@media\(max-width:700px\)\{\s*:root\{[^}]*--mobile-bot-size:88px/);
+  assert.match(css,/#sahajjo-widget #sahajjo-launcher\{\s*width:var\(--mobile-bot-size\)!important;height:var\(--mobile-bot-size\)!important/);
+  assert.match(css,/#sahajjo-widget #sahajjo-launcher img\{width:100%!important;height:100%!important/);
+  assert.doesNotMatch(html,/#sahajjo-widget #sahajjo-launcher,#sahajjo-widget #sahajjo-launcher img\{width:56px/);
+  assert.match(html,/\.sahajjo-launcher\{width:112px!important;height:112px!important\}/);
+});
+
+test('both mobile Sahayak AI entry points use the full visual viewport with safe exit controls',()=>{
+  assert.match(css,/\.sahajjo-phone-header\{display:none\}/);
+  assert.match(css,/#sahajjo-widget \.sahajjo-panel\{\s*position:fixed!important;inset:var\(--sahayak-viewport-top,0px\) 0 auto!important/);
+  assert.match(css,/#main\[data-view="sahajjo"\]\{\s*position:fixed!important;inset:var\(--sahayak-viewport-top,0px\) 0 auto!important/);
+  assert.equal((css.match(/height:var\(--sahayak-viewport-height,100dvh\)!important/g)||[]).length,2);
+  assert.match(css,/body\.sahajjo-popup-open #sahajjo-launcher\{visibility:hidden\}/);
+  assert.match(css,/\.sahajjo-layout:not\(\.history-open\) \.sahajjo-history\{display:none!important\}/);
+  assert.match(html,/id="sahajjo-page-back"[^>]*aria-label="Back to portal"/);
+  assert.match(html,/el\('sahajjo-page-back'\)\.onclick=\(\)=>navHistory.length\?goBack\(\):go\(/);
+  assert.match(html,/await fresh\(!mobileMenu.matches\)/);
+  assert.match(html,/window.visualViewport\?\.addEventListener\('resize',updateChatViewport\)/);
+  assert.match(html,/document.getElementById\('sahajjo-panel-min'\).onclick=hideSahayak/);
+  assert.match(html,/document.getElementById\('sahajjo-panel-close'\).onclick=hideSahayak/);
+});
+test('full-screen popup makes the background inert only while open on mobile',()=>{
+  const src=html.slice(html.indexOf('function syncMobileSahayakOverlay()'),html.indexOf("mobileMenu.addEventListener('change',syncMobileSahayakOverlay)"));
+  const panel={hidden:false,setAttribute(key,value){this[key]=value;}},app={inert:false};
+  let open=true,mobileMenu={matches:true};
+  const sync=vm.runInNewContext(src+'\nsyncMobileSahayakOverlay',{mobileMenu,$:id=>id==='#app'?app:panel,document:{body:{classList:{contains:()=>open}}}});
+  sync();assert.equal(app.inert,true);assert.equal(panel['aria-modal'],'true');
+  open=false;sync();assert.equal(app.inert,false);assert.equal(panel['aria-modal'],'false');
+  open=true;mobileMenu.matches=false;sync();assert.equal(app.inert,false);
+  mobileMenu.matches=true;panel.hidden=true;sync();assert.equal(app.inert,false);
+});

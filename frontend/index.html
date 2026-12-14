@@ -3316,7 +3316,6 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
  #app #main :is(.notification-actions,.record-actions,.dose-history-actions,.filters){flex-wrap:wrap;min-width:0}
  #app #main :is(.notification-actions,.record-actions,.dose-history-actions,.filters) button{min-height:44px}
  #app #main :is(input,textarea,select){font-size:16px}
- #sahajjo-widget #sahajjo-launcher,#sahajjo-widget #sahajjo-launcher img{width:56px!important;height:56px!important;min-width:0!important}
  body:has(#app:not([hidden]).drawer-open){overflow:hidden}
  body:has(#app:not([hidden]).drawer-open) #sahajjo-widget{visibility:hidden}
 }
@@ -3395,7 +3394,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </div>
 <div id="sahajjo-widget" class="sahajjo-widget" hidden>
   <button id="sahajjo-launcher" class="sahajjo-launcher" type="button" aria-label="Open Sahayak AI" title="Chat with Sahayak"><img class="sahayak-bot-image launcher-image" src="/app/assets/sahayak-bot.png" alt=""></button>
-  <section id="sahajjo-panel" class="sahajjo-panel" aria-label="Sahayak AI chat" hidden>
+  <section id="sahajjo-panel" class="sahajjo-panel" role="dialog" aria-label="Sahayak AI chat" aria-modal="false" hidden>
     <header class="sahajjo-panel-head"><span class="sahajjo-bot-avatar"><img class="sahayak-bot-image" src="/app/assets/sahayak-bot.png" alt=""></span><span><b>Sahayak AI</b><small>Health support assistant</small></span><div class="sahajjo-panel-actions"><button id="sahajjo-panel-min" type="button" aria-label="Minimize chat" title="Minimize">−</button><button id="sahajjo-panel-close" type="button" aria-label="Close chat" title="Close">×</button></div></header>
     <div id="sahajjo-panel-body"></div>
   </section>
@@ -3473,6 +3472,24 @@ theme(document.documentElement.dataset.theme || savedTheme);
 try { localStorage.removeItem('mini'); } catch (e) {}
 $('#app').classList.remove('mini');
 const mobileMenu = matchMedia('(max-width:700px)');
+// The phone keyboard can shrink the visual viewport without shrinking 100dvh.
+function updateChatViewport() {
+  const viewport=window.visualViewport;
+  if(!viewport)return;
+  document.documentElement.style.setProperty('--sahayak-viewport-height',viewport.height+'px');
+  document.documentElement.style.setProperty('--sahayak-viewport-top',viewport.offsetTop+'px');
+}
+window.visualViewport?.addEventListener('resize',updateChatViewport);
+window.visualViewport?.addEventListener('scroll',updateChatViewport);
+updateChatViewport();
+function syncMobileSahayakOverlay() {
+  const panel=$('#sahajjo-panel');
+  const active=mobileMenu.matches&&!panel.hidden&&document.body.classList.contains('sahajjo-popup-open');
+  $('#app').inert=active;
+  panel.setAttribute('aria-modal',String(active));
+}
+mobileMenu.addEventListener('change',syncMobileSahayakOverlay);
+
 function setDrawer(open) {
   const app = $('#app');
   const wasOpen = app.classList.contains('drawer-open');
@@ -3818,6 +3835,7 @@ function out() {
   tok = null; me = null; sessionStorage.removeItem('t');
   resetMenu();
   $('#app').hidden = true;
+  $('#app').inert = false;
   $('#mobile-shortcuts').replaceChildren();
   $('#sahajjo-widget').hidden = true;
   $('#sahajjo-panel').hidden = true;
@@ -3850,10 +3868,26 @@ async function boot() {
   widget.hidden=isSystemAdmin;
   if(isSystemAdmin){widget.setAttribute('aria-hidden','true');panel.hidden=true;}
   else widget.removeAttribute('aria-hidden');
-  let sahajjoInitialized=false;
-  const hideSahayak=()=>{document.body.classList.remove('sahajjo-popup-open');panel.classList.remove('is-open');panel.classList.add('is-closing');setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);};
-  const openSahayak=async()=>{document.body.classList.add('sahajjo-popup-open');panel.hidden=false;panel.classList.remove('is-closing');requestAnimationFrame(()=>panel.classList.add('is-open'));launcher.setAttribute('aria-label','Sahayak AI is open');if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}};
+  let sahajjoInitialized=false,closeTimer;
+  const hideSahayak=()=>{
+    clearTimeout(closeTimer);
+    document.body.classList.remove('sahajjo-popup-open');
+    panel.classList.remove('is-open');panel.classList.add('is-closing');
+    syncMobileSahayakOverlay();
+    launcher.setAttribute('aria-label','Open Sahayak AI');
+    if(mobileMenu.matches){panel.hidden=true;panel.classList.remove('is-closing');launcher.focus();}
+    else closeTimer=setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-closing');},190);
+  };
+  const openSahayak=async()=>{
+    clearTimeout(closeTimer);
+    document.body.classList.add('sahajjo-popup-open');panel.hidden=false;panel.classList.remove('is-closing');
+    syncMobileSahayakOverlay();
+    requestAnimationFrame(()=>{if(!panel.hidden&&!panel.classList.contains('is-closing')){panel.classList.add('is-open');if(mobileMenu.matches)$('#sahajjo-panel-close').focus();}});
+    launcher.setAttribute('aria-label','Sahayak AI is open');
+    if(!sahajjoInitialized){sahajjoInitialized=true;try{await V.sahajjo('#sahajjo-panel-body',true);}catch(e){document.getElementById('sahajjo-panel-body').innerHTML='<p class="err">'+esc(e.message)+'</p>';}}
+  };
   launcher.onclick=()=>panel.hidden?openSahayak():hideSahayak();
+  panel.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();hideSahayak();}};
   document.getElementById('sahajjo-panel-min').onclick=hideSahayak;
   document.getElementById('sahajjo-panel-close').onclick=hideSahayak;
   $('#nav').innerHTML = N.map(n => Array.isArray(n)
@@ -3935,6 +3969,7 @@ function go(v, goingBack=false) {
   if (v === 'sahajjo') {
     document.body.classList.remove('sahajjo-popup-open');
     if (sahajjoPanel) { sahajjoPanel.hidden = true; sahajjoPanel.classList.remove('is-open','is-closing'); }
+    syncMobileSahayakOverlay();
   }
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'patient' ? (me.role === 'admin' ? 'users' : 'patients') : v)));
   const activeMenu = document.querySelector('#nav button.on');
@@ -4481,24 +4516,35 @@ const V = {
     let conversations=[],activeId=null,sending=false,currentLanguage=me.preferred_language||'en',recognition=null;
     const options=langs.map(l=>'<option value="'+esc(l.code)+'" '+(l.code===currentLanguage?'selected':'')+'>'+lname(l)+'</option>').join('');
     const welcomeMarkup=compact ? '<div class="sahajjo-empty"><b>How can I help?</b><p>Ask a health question in your preferred language. You can type or use your microphone.</p></div>' : "<div class=\"sahajjo-main-welcome\"><div class=\"sahajjo-main-orb\"><img src=\"/app/assets/sahayak-bot.png\" alt=\"Sahayak AI\"></div><span class=\"sahajjo-main-kicker\">YOUR HEALTH COMPANION</span><h2>Namaste! I’m Sahayak AI</h2><p>How can I help with your health today?</p><div class=\"sahajjo-main-suggestions\"><button type=\"button\" data-main-prompt=\"What should I do if I have a fever?\"><span>♨</span>What to do for fever?</button><button type=\"button\" data-main-prompt=\"When should I take my medicine?\"><span>✚</span>When should I take my medicine?</button><button type=\"button\" data-main-prompt=\"What can help relieve a headache?\"><span>ϟ</span>Headache guidance</button><button type=\"button\" data-main-prompt=\"What are important pregnancy care tips?\"><span>♡</span>Pregnancy care tips</button></div><small class=\"sahajjo-main-private\">◈ Private · Health guidance · Voice enabled</small></div>";
-    $(target).innerHTML=`<div class="sahajjo-layout"><aside class="sahajjo-history" ${compact?'hidden':''}><div class="sahajjo-history-head"><button class="pri" id="sahajjo-new">＋ New chat</button></div><input class="sahajjo-search" id="sahajjo-search" placeholder="Search conversations" aria-label="Search conversations"><div class="sahajjo-list" id="sahajjo-list">Loading…</div></aside><section class="sahajjo-workspace"><div class="sahajjo-top"><h3 id="sahajjo-title">New conversation</h3><select id="sahajjo-language" aria-label="Choose conversation language">${options}</select></div><div class="sahajjo-messages" id="sahajjo-messages"></div><div class="sahajjo-compose"><div class="sahajjo-input-bar"><textarea id="sahajjo-input" maxlength="2000" placeholder="Message Sahayak AI…" aria-label="Message Sahayak AI"></textarea><button class="sahajjo-input-action" id="sahajjo-mic" type="button" aria-label="Start voice input" title="Voice input"><svg class="sahajjo-mic-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.8" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.5 21.2h7"></path></svg></button><button class="sahajjo-input-action send" id="sahajjo-send" type="button" aria-label="Send message" title="Send">➤</button></div></div><div class="sahajjo-disclaimer">For urgent symptoms such as trouble breathing, chest pain, unconsciousness or severe bleeding, seek emergency medical care immediately.</div></section></div>`;
-    const el=id=>document.getElementById(id),box=el('sahajjo-messages');
+    const host=$(target);
+    const mobileHeader=compact?'':'<header class="sahajjo-phone-header"><button id="sahajjo-page-back" type="button" aria-label="Back to portal">← Back</button><b>Sahayak AI</b><button id="sahajjo-history-toggle" type="button" aria-controls="sahajjo-page-history" aria-expanded="false">History</button></header>';
+    host.innerHTML=`<div class="sahajjo-layout">${mobileHeader}<aside ${compact?'':'id="sahajjo-page-history"'} class="sahajjo-history" ${compact?'hidden':''}><div class="sahajjo-history-head"><button class="pri" id="sahajjo-new">＋ New chat</button></div><input class="sahajjo-search" id="sahajjo-search" placeholder="Search conversations" aria-label="Search conversations"><div class="sahajjo-list" id="sahajjo-list">Loading…</div></aside><section class="sahajjo-workspace"><div class="sahajjo-top"><h3 id="sahajjo-title">New conversation</h3><select id="sahajjo-language" aria-label="Choose conversation language">${options}</select></div><div class="sahajjo-messages" id="sahajjo-messages"></div><div class="sahajjo-compose"><div class="sahajjo-input-bar"><textarea id="sahajjo-input" maxlength="2000" placeholder="Message Sahayak AI…" aria-label="Message Sahayak AI"></textarea><button class="sahajjo-input-action" id="sahajjo-mic" type="button" aria-label="Start voice input" title="Voice input"><svg class="sahajjo-mic-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.8" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.5 21.2h7"></path></svg></button><button class="sahajjo-input-action send" id="sahajjo-send" type="button" aria-label="Send message" title="Send">➤</button></div></div><div class="sahajjo-disclaimer">For urgent symptoms such as trouble breathing, chest pain, unconsciousness or severe bleeding, seek emergency medical care immediately.</div></section></div>`;
+    const el=id=>host.querySelector('#'+id),box=el('sahajjo-messages');
+    const toggleHistory=open=>{
+      if(compact)return;
+      host.querySelector('.sahajjo-layout')?.classList.toggle('history-open',open);
+      el('sahajjo-history-toggle')?.setAttribute('aria-expanded',String(open));
+    };
+    if(!compact){
+      el('sahajjo-page-back').onclick=()=>navHistory.length?goBack():go(mobileShortcutLinks(me.role)[0][0]);
+      el('sahajjo-history-toggle').onclick=()=>toggleHistory(el('sahajjo-history-toggle').getAttribute('aria-expanded')!=='true');
+    }
     if(!compact) box.querySelectorAll('[data-main-prompt]').forEach(button=>button.onclick=()=>{el('sahajjo-input').value=button.dataset.mainPrompt||'';el('sahajjo-input').focus();});
     const draw=(rows,scrollToLatest=true)=>{if(!rows.length){box.innerHTML=welcomeMarkup;if(!compact)box.querySelectorAll('[data-main-prompt]').forEach(button=>button.onclick=()=>{el('sahajjo-input').value=button.dataset.mainPrompt||'';el('sahajjo-input').focus();});return;}box.innerHTML=rows.map((m,i)=>'<div class="sahajjo-msg '+(m.role==='user'?'user':'assistant')+'"><div class="sahajjo-msg-content">'+esc(m.content)+'</div>'+(m.role==='assistant'?'<div class="sahajjo-msg-tools"><button type="button" class="sahajjo-speak" data-speak="'+i+'" aria-label="Read this reply aloud" title="Read this reply aloud"><svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg></button><small>'+new Date(m.created_at).toLocaleString()+'</small></div>':'<small>'+new Date(m.created_at).toLocaleString()+'</small>')+'</div>').join('');box.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>speak(rows[+b.dataset.speak].content,b));requestAnimationFrame(()=>{box.scrollTop=scrollToLatest?box.scrollHeight:0;});};
     const list=async q=>{conversations=await api('/chat/conversations'+(q?'?q='+encodeURIComponent(q):''));el('sahajjo-list').innerHTML=conversations.length?conversations.map(c=>'<div class="sahajjo-chat-item '+(c.id===activeId?'active':'')+'"><button class="sahajjo-chat-open" data-open="'+c.id+'"><strong>'+esc(c.title)+'</strong><small>'+esc(c.last_message||'No messages yet')+'</small></button><details class="sahajjo-chat-menu"><summary aria-label="Conversation options" title="Conversation options">⋯</summary><div class="sahajjo-chat-menu-pop"><button type="button" data-rename="'+c.id+'">✎ Rename</button><button type="button" data-delete="'+c.id+'">⌫ Delete</button></div></details></div>').join(''):'<p class="note">No saved conversations yet.</p>';
-      el('sahajjo-list').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(+b.dataset.open));
+      el('sahajjo-list').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{toggleHistory(false);return open(+b.dataset.open);});
       el('sahajjo-list').querySelectorAll('[data-rename]').forEach(b=>b.onclick=async()=>{const c=conversations.find(x=>x.id===+b.dataset.rename),t=prompt('Rename conversation',c?.title||'');if(!t||!t.trim())return;try{await api('/chat/conversations/'+b.dataset.rename,{method:'PATCH',json:{title:t.trim()}});await list(el('sahajjo-search').value);}catch(e){toast(e.message,1);}});
       el('sahajjo-list').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this conversation and its messages?'))return;try{await api('/chat/conversations/'+b.dataset.delete,{method:'DELETE'});if(activeId===+b.dataset.delete){activeId=null;el('sahajjo-title').textContent='New conversation';draw([]);}await list(el('sahajjo-search').value);}catch(e){toast(e.message,1);}});};
     const open=async id=>{try{const c=await api('/chat/conversations/'+id);activeId=id;currentLanguage=c.language||currentLanguage;el('sahajjo-language').value=currentLanguage;el('sahajjo-title').textContent=c.title;draw(c.messages||[],false);await list(el('sahajjo-search').value);}catch(e){toast(e.message,1);}};
-    const fresh=async()=>{activeId=null;el('sahajjo-title').textContent='New conversation';draw([]);el('sahajjo-input').value='';el('sahajjo-input').focus();};
+    const fresh=async(focusInput=true)=>{activeId=null;el('sahajjo-title').textContent='New conversation';draw([]);el('sahajjo-input').value='';toggleHistory(false);if(focusInput)el('sahajjo-input').focus();};
      let speakingButton=null;const resetSpeakButton=()=>{if(speakingButton){speakingButton.classList.remove('is-speaking');speakingButton.innerHTML='<svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>';speakingButton.setAttribute('aria-label','Read this reply aloud');speakingButton.title='Read this reply aloud';speakingButton=null;}};const speak=(text,button)=>{if(speakingButton===button&&(activeAudio||activeSpeech||('speechSynthesis'in window&&window.speechSynthesis.speaking))){stopVoiceOutput();resetSpeakButton();return;}stopVoiceOutput();resetSpeakButton();speakingButton=button;voiceLanguage=currentLanguage||'en';speakReminder(text,button).finally(()=>{if(!activeAudio&&!activeSpeech&&speakingButton===button)resetSpeakButton();});};
     const send=async()=>{const input=el('sahajjo-input'),q=input.value.trim();if(!q||sending)return;if(!activeId){const c=await api('/chat/conversations',{method:'POST',json:{language:currentLanguage}});activeId=c.id;}sending=true;el('sahajjo-send').disabled=true;const previous=[...box.querySelectorAll('.sahajjo-msg')].map(n=>({role:n.classList.contains('user')?'user':'assistant',content:n.childNodes[0]?.textContent||'',created_at:new Date().toISOString()}));draw([...previous,{role:'user',content:q,created_at:new Date().toISOString()},{role:'assistant',content:'Sahayak AI is preparing a response…',created_at:new Date().toISOString()}]);input.value='';
       try{const data=await api('/chat/conversations/'+activeId+'/messages',{method:'POST',json:{message:q,language:currentLanguage}});const c=await api('/chat/conversations/'+activeId);el('sahajjo-title').textContent=c.title;draw(c.messages||[]);await list(el('sahajjo-search').value);/* Replies are read aloud only when the user taps their speaker button. */}catch(e){toast(e.message,1);input.value=q;try{const c=await api('/chat/conversations/'+activeId);draw(c.messages||[]);}catch(_){}}finally{sending=false;el('sahajjo-send').disabled=false;input.focus();}};
-    el('sahajjo-send').onclick=send;el('sahajjo-input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}};el('sahajjo-new').onclick=fresh;el('sahajjo-language').onchange=e=>{currentLanguage=e.target.value;stopVoiceOutput();};el('sahajjo-search').oninput=()=>list(el('sahajjo-search').value).catch(e=>toast(e.message,1));
+    el('sahajjo-send').onclick=send;el('sahajjo-input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}};el('sahajjo-new').onclick=()=>fresh();el('sahajjo-language').onchange=e=>{currentLanguage=e.target.value;stopVoiceOutput();};el('sahajjo-search').oninput=()=>list(el('sahajjo-search').value).catch(e=>toast(e.message,1));
     
     el('sahajjo-mic').onclick=()=>{const button=el('sahajjo-mic'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(recognition){try{recognition.stop();}catch(e){}recognition=null;button.classList.remove('is-listening');button.setAttribute('aria-label','Start voice input');button.title='Voice input';return;}if(!SR){toast('Speech recognition is not supported in this browser.',1);return;}recognition=new SR();recognition.lang=VOICE_LOCALES[currentLanguage]||'en-IN';recognition.continuous=false;recognition.interimResults=true;recognition.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;if(t)el('sahajjo-input').value=t;};recognition.onerror=e=>{toast('Microphone: '+e.error,1);};recognition.onend=()=>{recognition=null;button.classList.remove('is-listening');button.setAttribute('aria-label','Start voice input');button.title='Voice input';};try{recognition.start();button.classList.add('is-listening');button.setAttribute('aria-label','Stop voice input');button.title='Stop voice input';toast('Listening…');}catch(e){recognition=null;toast('Could not start the microphone.',1);}};
     await list('');
-    await fresh();
+    await fresh(!mobileMenu.matches);
   },
 
   async prescriptions() {

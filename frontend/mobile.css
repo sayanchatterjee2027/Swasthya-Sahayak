@@ -1,5 +1,6 @@
 /* Mobile-only presentation. Desktop layouts and features remain unchanged. */
 .mobile-welcome-heading,#mobile-shortcuts{display:none}
+.sahajjo-phone-header{display:none}
 
 @media(max-width:800px), (max-width:950px) and (max-height:500px){
   #auth:not([hidden]){gap:11px 8px}
@@ -42,7 +43,7 @@
 }
 
 @media(max-width:700px){
-  :root{--mobile-shortcuts-height:76px}
+  :root{--mobile-shortcuts-height:76px;--mobile-bot-size:88px}
   #app .top{
     min-height:64px;gap:9px;padding:9px 12px!important;
     background:var(--card);border-bottom:1px solid var(--line);
@@ -93,8 +94,69 @@
   /* Keep focused inputs and document/chat controls clear of fixed mobile UI. */
   body:has(#app input:not([type=checkbox]):not([type=radio]):focus,#app textarea:focus) #mobile-shortcuts{visibility:hidden}
   body:has(#app:not([hidden])) #sahajjo-widget{bottom:calc(86px + env(safe-area-inset-bottom));right:10px}
-  body:has(#app:not([hidden])) #sahajjo-widget .sahajjo-panel{max-height:calc(100dvh - 174px - env(safe-area-inset-bottom))}
+  #sahajjo-widget #sahajjo-launcher{
+    width:var(--mobile-bot-size)!important;height:var(--mobile-bot-size)!important;min-width:0!important
+  }
+  #sahajjo-widget #sahajjo-launcher img{width:100%!important;height:100%!important;object-fit:contain}
+  /* On phones the bubble opens a full-screen conversation, not a small popup. */
+  body.sahajjo-popup-open:has(#app:not([hidden])),
+  body:has(#app:not([hidden]) #main[data-view="sahajjo"]){overflow:hidden}
+  body.sahajjo-popup-open #sahajjo-widget{z-index:10020}
+  body.sahajjo-popup-open #sahajjo-launcher{visibility:hidden}
+  body:has(#app:not([hidden])) #sahajjo-widget .sahajjo-panel{
+    position:fixed!important;inset:var(--sahayak-viewport-top,0px) 0 auto!important;
+    width:100%!important;max-width:none!important;height:var(--sahayak-viewport-height,100dvh)!important;
+    min-height:0!important;max-height:none!important;margin:0!important;transform:none!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--card)!important;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;
+  }
+  #sahajjo-widget #sahajjo-panel .sahajjo-panel-head{
+    padding-right:110px!important;border-radius:0!important
+  }
+  #sahajjo-widget #sahajjo-panel .sahajjo-panel-actions{
+    grid-template-columns:44px 44px!important;grid-template-rows:44px!important;
+    gap:4px!important;width:92px!important;height:44px!important;right:8px!important
+  }
+  #sahajjo-widget #sahajjo-panel .sahajjo-panel-actions>button{
+    width:44px!important;min-width:44px!important;max-width:44px!important;
+    height:44px!important;min-height:44px!important;max-height:44px!important
+  }
+  #sahajjo-widget .sahajjo-panel #sahajjo-panel-body{border-radius:0!important}
+  #sahajjo-panel #sahajjo-panel-body .sahajjo-compose textarea{font-size:16px!important}
+  /* The menu entry also uses the phone viewport, with its own Back/History header. */
+  #app:not([hidden]) #main[data-view="sahajjo"]{
+    position:fixed!important;inset:var(--sahayak-viewport-top,0px) 0 auto!important;z-index:10020;
+    display:flex!important;flex-direction:column!important;width:100%!important;max-width:none!important;
+    height:var(--sahayak-viewport-height,100dvh)!important;min-height:0!important;max-height:none!important;
+    margin:0!important;overflow:hidden!important;background:var(--card);
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;
+  }
+  #app:has(#main[data-view="sahajjo"]) :is(.top,#app-navigation-back,#mobile-shortcuts){visibility:hidden}
+  #app #main[data-view="sahajjo"] .sahajjo-layout{
+    display:flex!important;flex-direction:column!important;flex:1 1 0!important;
+    gap:0!important;height:100%!important;min-height:0!important;overflow:hidden!important
+  }
+  #app #main[data-view="sahajjo"] .sahajjo-phone-header{
+    display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;
+    min-height:60px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);color:var(--ink)
+  }
+  #app #main[data-view="sahajjo"] .sahajjo-phone-header button{
+    min-height:44px;white-space:nowrap;color:var(--accent);font-weight:700
+  }
+  #app #main[data-view="sahajjo"] .sahajjo-layout:not(.history-open) .sahajjo-history{display:none!important}
+  #app #main[data-view="sahajjo"] .sahajjo-layout.history-open .sahajjo-history{
+    display:flex!important;flex:0 1 auto!important;max-height:min(38%,250px);min-height:0!important;border-radius:0
+  }
+  #app #main[data-view="sahajjo"] .sahajjo-layout.history-open .sahajjo-list{min-height:0!important;max-height:none!important;overflow:auto!important}
+  #app #main[data-view="sahajjo"] .sahajjo-workspace{
+    flex:1 1 0!important;height:auto!important;min-height:0!important;width:100%!important;border:0!important;border-radius:0!important
+  }
+  #app #main[data-view="sahajjo"] .sahajjo-messages{min-height:0!important;max-height:none!important;overflow-y:auto!important}
+  #app #main[data-view="sahajjo"] .sahajjo-compose textarea{font-size:16px!important}
   body:has(#app:not([hidden])) #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+  body.sahajjo-popup-open #toast,body:has(#app:not([hidden]) #main[data-view="sahajjo"]) #toast{
+    z-index:10030;top:calc(var(--sahayak-viewport-top,0px) + 12px + env(safe-area-inset-top));bottom:auto!important
+  }
   html[data-theme=dark] #app #main :is(.ad-panel,.dose-panel,.overview-panel,.appt-panel,.lab-panel,.record-card,.notification-item){box-shadow:0 3px 12px #09172555}
   html[data-theme=dark] #mobile-shortcuts button[aria-current="page"] .quick-icon{background:#28565e}
 }
