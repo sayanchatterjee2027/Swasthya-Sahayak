@@ -1,0 +1,35 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {test}=require('node:test');
+const html=fs.readFileSync('frontend/index.html','utf8');
+const source=html.slice(html.indexOf('function patientAllocationCell('),html.indexOf('function openPatientMedicationDashboard('));
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+test('approved patient displays saved worker name and hides the editor until Change',()=>{
+  const cell=vm.runInNewContext(source+'\npatientAllocationCell',{esc});
+  const workers=[{id:4,full_name:'HW1'},{id:5,full_name:'Dr. Sunil Roy'}];
+  const allocated=cell({id:8,worker_id:5,worker_name:'Dr. Sunil Roy',worker_is_active:true},workers);
+  assert.match(allocated,/allocation-name">Dr. Sunil Roy/);
+  assert.match(allocated,/data-allocation-edit>Change/);
+  assert.match(allocated,/allocation-edit" hidden/);
+  assert.match(allocated,/value="5" selected>Dr. Sunil Roy/);
+  assert.match(allocated,/data-allocation-save disabled/);
+  const inactive=cell({id:8,worker_id:7,worker_name:'Inactive Worker',worker_is_active:false},workers);
+  assert.match(inactive,/allocation-name">Inactive Worker <small>\(inactive\)/);
+  assert.match(inactive,/value="7" selected disabled/);
+  const unallocated=cell({id:8,worker_id:null},workers);
+  assert.match(unallocated,/Not allocated/);
+  assert.match(unallocated,/data-allocation-edit>Assign/);
+  assert.match(html,/patientAllocationCell\(u,workers\)/);
+});
+test('allocation changes require a deliberate new selection and save',async()=>{
+  const read={hidden:false},select={value:'5',disabled:false,focus(){}},save={disabled:true},cancel={disabled:false},change={},editor={hidden:true,querySelector:s=>({'select':select,'[data-allocation-save]':save,'[data-allocation-cancel]':cancel})[s]};
+  const cell={dataset:{patientId:'8',currentWorker:'5'},querySelector:s=>({'.allocation-read':read,'.allocation-edit':editor,'[data-allocation-edit]':change})[s]};
+  const root={querySelectorAll:()=>[cell]},calls=[];
+  const bind=vm.runInNewContext(source+'\nbindPatientAllocations',{esc,api:async(path,options)=>calls.push({path,options}),toast(){},view:'users',render:async()=>calls.push('render')});
+  bind(root);change.onclick();
+  assert.equal(editor.hidden,false);assert.equal(select.value,'5');assert.equal(save.disabled,true);
+  select.value='4';select.onchange();assert.equal(save.disabled,false);
+  cancel.onclick();assert.equal(editor.hidden,true);assert.equal(select.value,'5');assert.equal(calls.length,0);
+  change.onclick();select.value='4';select.onchange();await save.onclick();
+  assert.equal(calls[0].path,'/admin/users/8/assign-worker?worker_id=4');
+  assert.equal(calls[1],'render');
+});

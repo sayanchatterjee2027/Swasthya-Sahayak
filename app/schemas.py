@@ -542,6 +542,8 @@ class AdminUserOut(UserOut):
 
     password_hash_preview: str = ""
     worker_id: Optional[int] = None
+    worker_name: Optional[str] = None
+    worker_is_active: Optional[bool] = None
     is_verified: Optional[bool] = None
     worker_type: Optional[str] = None
 

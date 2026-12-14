@@ -572,11 +572,15 @@ def admin_reassign_patient(user_id: int, worker_id: int, db: Session = Depends(g
     if worker is None or worker.role != Role.healthcare_worker.value or not worker.is_active:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Active health worker not found")
     previous = db.query(PatientWorkerLink).filter_by(patient_id=user_id).all()
+    if len(previous) == 1 and previous[0].worker_id == worker_id:
+        return {"detail": "Patient already assigned to this healthcare worker"}
     for link in previous:
         if link.worker_id != worker_id:
             notify_user(db, link.worker_id, "Care list updated", "A patient assignment has been removed.", "patients")
-    db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id == user_id).delete(synchronize_session=False)
-    db.add(PatientWorkerLink(patient_id=user_id, worker_id=worker_id))
+            db.delete(link)
+    db.flush()
+    if not any(link.worker_id == worker_id for link in previous):
+        db.add(PatientWorkerLink(patient_id=user_id, worker_id=worker_id))
     notify_user(db, user_id, "Care team updated", "Your healthcare worker allocation has changed.", "profile")
     notify_user(db, worker_id, "Patient assigned", "A patient has been added to your care list.", "patients")
     db.commit()
@@ -600,9 +604,13 @@ def admin_list_users(
         query = query.filter((User.full_name.ilike(like)) | (User.phone.like(like)))
     rows = query.order_by(User.id).offset(skip).limit(limit).all()
     patient_ids = [u.id for u in rows if u.role == Role.patient.value]
-    links = db.query(PatientWorkerLink).filter(PatientWorkerLink.patient_id.in_(patient_ids)).all() if patient_ids else []
-    worker_by_patient = {link.patient_id: link.worker_id for link in links}
-    return [AdminUserOut.from_user(u).model_copy(update={"worker_id": worker_by_patient.get(u.id)}) for u in rows]
+    links = (db.query(PatientWorkerLink, User.full_name, User.is_active)
+             .join(User, User.id == PatientWorkerLink.worker_id)
+             .filter(PatientWorkerLink.patient_id.in_(patient_ids))
+             .order_by(PatientWorkerLink.id).all() if patient_ids else [])
+    worker_by_patient = {link.patient_id: {"worker_id": link.worker_id, "worker_name": name,
+                                           "worker_is_active": active} for link, name, active in links}
+    return [AdminUserOut.from_user(u).model_copy(update=worker_by_patient.get(u.id, {})) for u in rows]
 
 
 @router.get("/admin/workers/{worker_id}/records", response_model=AdminWorkerRecordsOut, tags=["Admin"])
