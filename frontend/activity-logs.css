@@ -29,3 +29,11 @@
 @media(max-width:700px){.activity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-heading{align-items:flex-start}.activity-pager{justify-content:space-between}.activity-page{gap:12px}.activity-metric{padding:12px!important}}
 
 .activity-metric,.activity-controls,.activity-list{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+
+.activity-result{margin:0;padding:0;border:0;background:none;box-shadow:none}
+.activity-result > summary{cursor:pointer;list-style:none;width:max-content;max-width:100%;margin:0}
+.activity-result > summary::-webkit-details-marker{display:none}
+.activity-result > summary::marker{content:""}
+.activity-result > summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.activity-result[open] > summary{margin-bottom:4px}
+.activity-http-status{white-space:normal;line-height:1.4}

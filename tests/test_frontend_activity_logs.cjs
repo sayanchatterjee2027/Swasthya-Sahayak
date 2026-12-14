@@ -32,3 +32,17 @@ test('Users Authentication links to admin-only logs and service worker includes 
   const sw=fs.readFileSync('frontend/service-worker.js','utf8');
   assert.ok(sw.includes('/app/activity-logs.js') && sw.includes('/app/activity-logs.css'));
 });
+
+test('result badges display friendly labels and reveal HTTP codes only on expansion', () => {
+  for (const [code,label,reason] of [[204,'Success','No Content'],[403,'Rejected','Forbidden'],[500,'Error','Internal Server Error']]) {
+    const html = logs.statusDetails(code);
+    assert.match(html, /^<details class="activity-result">/);
+    assert.equal(html.match(/<summary[^>]*>(.*?)<\/summary>/)[1], label);
+    assert.ok(html.includes('HTTP '+code+' · '+reason));
+    assert.ok(!html.includes(' open'));
+    assert.ok(!html.includes(label+' · '+code));
+  }
+  const row = logs.tableRows([{status_code:204}]);
+  assert.match(row, /<summary[^>]*>Success<\/summary>/);
+  assert.ok(!row.includes('Success · 204'));
+});

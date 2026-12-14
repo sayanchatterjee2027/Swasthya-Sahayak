@@ -19,6 +19,13 @@
   function statusLabel(code) {
     return code >= 200 && code < 400 ? 'Success' : code >= 400 && code < 500 ? 'Rejected' : 'Error';
   }
+  function statusDetails(code) {
+    const label = statusLabel(code);
+    const descriptions = {200:'OK',201:'Created',202:'Accepted',204:'No Content',304:'Not Modified',400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',409:'Conflict',422:'Unprocessable Content',429:'Too Many Requests',500:'Internal Server Error',502:'Bad Gateway',503:'Service Unavailable',504:'Gateway Timeout'};
+    const description = descriptions[code] || '';
+    return '<details class="activity-result"><summary class="activity-status '+(label==='Success'?'ok':'bad')+'" title="View HTTP status" aria-label="'+label+' — view HTTP status">'+label+'</summary>'+
+      '<small class="activity-http-status">HTTP '+escape(code ?? '—')+(description?' · '+escape(description):'')+'</small></details>';
+  }
   function tableRows(items) {
     return items.map(item => {
       const date = new Date(item.occurred_at);
@@ -29,7 +36,7 @@
         '<td>'+escape(roles[item.actor_role] || 'Public / unknown')+'</td>'+
         '<td><span class="activity-event">'+escape(events[item.event_type] || 'Activity')+'</span></td>'+
         '<td>'+escape(item.action)+'</td><td>'+escape(item.device)+'</td>'+
-        '<td><span class="activity-status '+(item.status_code<400?'ok':'bad')+'">'+escape(statusLabel(item.status_code))+' · '+escape(item.status_code)+'</span></td></tr>';
+        '<td>'+statusDetails(item.status_code)+'</td></tr>';
     }).join('');
   }
   async function render({main, api, isCurrent, go}) {
@@ -51,7 +58,7 @@
       <p id="activity-empty" class="empty" hidden>No activity matches your filters.</p>
       <div class="activity-pager"><button type="button" id="activity-prev" disabled>Previous</button><span id="activity-range"></span><button type="button" id="activity-next" disabled>Next</button></div>
       </section>
-      <p class="activity-note">Logs cover activity recorded after this feature is enabled and are retained for up to 90 days. Website visits count HTML requests reaching the server, not unique people; cached or offline visits may be missing. Page views and sign-outs are reported by the portal. No passwords, medical content, IP addresses or exact location are collected.</p>
+      <p class="activity-note">Logs cover activity recorded after this feature is enabled and are retained for up to 90 days. Website visits count HTML requests reaching the server, not unique people; cached or offline visits may be missing. Page views and sign-outs are reported by the portal. Select a result badge to view its HTTP status. No passwords, medical content, IP addresses or exact location are collected.</p>
     </section>`;
     const page = main.querySelector('.activity-page');
     const q = id => page.querySelector('#activity-'+id);
@@ -97,7 +104,7 @@
     q('next').onclick = () => {state.offset += 50;load();};
     await load();
   }
-  const helpers = {render,params,tableRows,statusLabel};
+  const helpers = {render,params,tableRows,statusLabel,statusDetails};
   root.ActivityLogs = helpers;
   if (typeof module !== 'undefined' && module.exports) module.exports = helpers;
 })(typeof window === 'undefined' ? globalThis : window);
