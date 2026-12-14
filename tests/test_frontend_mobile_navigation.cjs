@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const html=fs.readFileSync('frontend/index.html','utf8');
 const css=fs.readFileSync('frontend/mobile.css','utf8');
 const sw=fs.readFileSync('frontend/service-worker.js','utf8');
-const helpers=html.slice(html.indexOf('function mobileShortcutLinks('),html.indexOf('const NAT ='));
+const helpers=html.slice(html.indexOf('function recordNavigationItems('),html.indexOf('const NAT ='));
 const rec=['timeline','prescriptions','discharge','reports','documents','history','reminders','emergency','medicationProgress'];
 
 test('mobile-only styles are loaded and cached, and the shortcuts are in the authenticated portal',()=>{
@@ -17,8 +17,10 @@ test('mobile-only styles are loaded and cached, and the shortcuts are in the aut
   assert.match(css,/#auth:not\(\[hidden\]\)::before\s*\{[\s\S]*?grid-area:2\/1\/5\/-1/);
   assert.match(html,/<div id="app" hidden>[\s\S]*?<main id="main"><\/main>\s*<\/div>\s*<nav id="mobile-shortcuts"/);
   assert.match(css,/#app:not\(\[hidden\]\) #mobile-shortcuts:not\(:empty\)\s*\{[\s\S]*?position:fixed;inset:auto 0 0/);
-  assert.match(css,/#app #main\{[^}]*padding-bottom:calc\(92px \+ env\(safe-area-inset-bottom\)\)/);
-  assert.match(css,/body:has\(#app:not\(\[hidden\]\)\) #sahajjo-widget\{bottom:calc\(78px/);
+  assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(css,/#mobile-shortcuts \.quick-label\{[^}]*overflow-wrap:anywhere/);
+  assert.match(css,/#app #main\{[^}]*padding-bottom:calc\(104px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(css,/body:has\(#app:not\(\[hidden\]\)\) #sahajjo-widget\{bottom:calc\(86px/);
   assert.match(css,/#app\.drawer-open #mobile-shortcuts[^}]*visibility:hidden/);
   assert.match(html,/\$\('#mobile-shortcuts'\)\.inert = open/);
   assert.match(css,/html\[data-theme=dark\] #mobile-shortcuts/);
@@ -40,24 +42,72 @@ test('all role shortcuts navigate through go(), and the active state follows the
     REC:rec,$:()=>bar,ico:()=>'<svg></svg>',go:v=>navigated.push(v)
   });
   for(const [role,expected,subview] of [
-    ['patient',['dashboard','appointments','labs','timeline'],'prescriptions'],
-    ['healthcare_worker',['workerOverview','appointments','labs','patients'],'patient'],
-    ['admin',['stats','appointments','labs','users'],'patient']
+    ['patient',['dashboard','appointments','recordsHome','voice','profile'],'prescriptions'],
+    ['healthcare_worker',['workerOverview','appointments','recordsHome','voice','profile'],'patient'],
+    ['admin',['stats','appointments','recordsHome','voice','profile'],'patient']
   ]){
     assert.deepEqual(Array.from(api.mobileShortcutLinks(role),link=>link[0]),expected);
+    assert.deepEqual(Array.from(api.mobileShortcutLinks(role),link=>link[1]),['Home','Appointments',role==='patient'?'My Records':'Patient Records','Voice Assistance','My Profile']);
     api.renderMobileShortcuts(role);
     assert.deepEqual(buttons.map(b=>b.dataset.quick),expected);
     for(const button of buttons)button.onclick();
-    assert.deepEqual(navigated.slice(-4),expected);
+    assert.deepEqual(navigated.slice(-5),expected);
     api.updateMobileShortcuts(role,expected[0]);
     assert.equal(buttons[0].attributes['aria-current'],'page');
     api.updateMobileShortcuts(role,subview);
     assert.equal(buttons[0].attributes['aria-current'],undefined);
-    assert.equal(buttons[3].attributes['aria-current'],'page');
+    assert.equal(buttons[2].attributes['aria-current'],'page');
+    for(let i=1;i<expected.length;i++){
+      api.updateMobileShortcuts(role,expected[i]);
+      assert.equal(buttons[i].attributes['aria-current'],'page');
+      assert.equal(buttons.filter(b=>b.attributes['aria-current']==='page').length,1);
+    }
+    for(const route of rec){
+      api.updateMobileShortcuts(role,route);
+      assert.equal(buttons[2].attributes['aria-current'],'page');
+    }
     api.updateMobileShortcuts(role,'notifications');
     assert.ok(buttons.every(b=>!b.attributes['aria-current']));
   }
   assert.match(html,/renderMobileShortcuts\(me\.role\)/);
   assert.match(html,/updateMobileShortcuts\(me\.role,v\)/);
   assert.match(html,/if\(mobileMenu\.matches&&changedView\)window\.scrollTo\(0,0\)/);
+});
+
+
+test('My Records opens all existing record sections with role-appropriate management links',()=>{
+  let routes=[],navigated=[];
+  const main={
+    set innerHTML(markup){this.markup=markup;routes=Array.from(markup.matchAll(/data-record-route="([^"]+)"/g),m=>({dataset:{recordRoute:m[1]}}));},
+    querySelectorAll(){return routes;}
+  };
+  const api=vm.runInNewContext(helpers+'\n({renderRecordsHome,recordNavigationItems})',{
+    NAVI:Object.fromEntries([...rec,'patients','users'].map(v=>[v,'folder'])),ico:()=>'<svg></svg>',go:v=>navigated.push(v)
+  });
+  const base=['prescriptions','discharge','reports','documents','history','reminders','timeline'];
+  for(const [role,expected] of [
+    ['patient',[...base,'emergency']],
+    ['healthcare_worker',['patients',...base,'medicationProgress']],
+    ['admin',['users',...base,'medicationProgress']]
+  ]){
+    api.renderRecordsHome(main,role);
+    assert.deepEqual(routes.map(b=>b.dataset.recordRoute),expected);
+    for(const button of routes)button.onclick();
+    assert.deepEqual(navigated.slice(-expected.length),expected);
+  }
+  assert.match(html,/recordsHome\(\) \{ renderRecordsHome\(\$\('#main'\),me.role\); \}/);
+  assert.match(html,/const records = recordNavigationItems\(me.role\)/);
+});
+
+test('admin profile shortcut displays own account information without patient APIs',()=>{
+  const esc=s=>String(s??'').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const render=vm.runInNewContext(helpers+'\nrenderAdminOwnProfile',{esc});
+  const main={innerHTML:''};
+  render(main,{id:12,full_name:'Test <Admin>',email:'admin@example.test',phone:'1234',preferred_language:'en'},[{code:'en',name:'English'}]);
+  assert.match(main.innerHTML,/Test &lt;Admin&gt;/);
+  assert.match(main.innerHTML,/admin@example.test/);
+  assert.match(main.innerHTML,/Account ID/);
+  assert.match(main.innerHTML,/English/);
+  assert.doesNotMatch(main.innerHTML,/Patient ID|<form|<Admin>/);
+  assert.match(html,/if\(me.role==='admin'\)return renderAdminOwnProfile\(\$\('#main'\),me,langs\);\s*const p = await api\('\/patients\/me\/profile'\)/);
 });

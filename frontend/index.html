@@ -3604,6 +3604,7 @@ const IC = {
   plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   building: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M9 8h2M13 8h2M9 12h2M13 12h2"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5M5 10v10h5v-6h4v6h5V10"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M18 14.5c2.5.3 4 1.8 4 4.5"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
@@ -3619,19 +3620,33 @@ const IC = {
 };
 const NAVI = { notifications: 'bell', labs: 'flask', appointments: 'clock', workerDirectory: 'users', workerProfiles: 'user', workerAssignments: 'folder', workerPermissions: 'lock', workerOverview: 'grid', dashboard: 'grid', symptoms: 'search', timeline: 'clock', prescriptions: 'pill', discharge: 'filecheck', reports: 'flask', documents: 'folder', history: 'heart', content: 'book', profile: 'user', patients: 'users', stats: 'grid', users: 'users', reminders: 'clock', emergency: 'phone', medicationProgress: 'heart', voice: 'mic' };
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+function recordNavigationItems(role) {
+  const items=[['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
+  if(role!=='patient')items.push(['medicationProgress','Medication & progress']);
+  return items;
+}
 function mobileShortcutLinks(role) {
   const home=role==='patient'?'dashboard':role==='healthcare_worker'?'workerOverview':'stats';
-  const records=role==='patient'?['timeline','Records','folder']:role==='healthcare_worker'?['patients','Patients','users']:['users','Users','users'];
-  return [[home,'Home','grid'],['appointments','Appointments','cal'],['labs','Labs','flask'],records];
+  return [[home,'Home','home'],['appointments','Appointments','cal'],['recordsHome',role==='patient'?'My Records':'Patient Records','folder'],['voice','Voice Assistance','mic'],['profile','My Profile','user']];
 }
 function mobileShortcutCurrent(role,v) {
-  if(role==='patient'&&REC.includes(v))return 'timeline';
-  if(v==='patient')return role==='admin'?'users':role==='healthcare_worker'?'patients':v;
+  if(REC.includes(v)||v==='patient'||(role==='healthcare_worker'&&v==='patients')||(role==='admin'&&v==='users'))return 'recordsHome';
   return v;
+}
+function renderRecordsHome(main,role) {
+  const items=recordNavigationItems(role);
+  if(role==='patient')items.push(['emergency','Emergency information']);
+  else items.unshift(role==='admin'?['users','Users Authentication']:['patients','My patients']);
+  main.innerHTML='<section class="records-home"><h2>'+(role==='patient'?'My Records':'Patient Records')+'</h2><div class="records-home-grid">'+items.map(([v,label])=>'<button type="button" data-record-route="'+v+'"><span class="records-home-icon">'+ico(NAVI[v])+'</span><span>'+label+'</span><span aria-hidden="true" class="records-home-arrow">›</span></button>').join('')+'</div></section>';
+  main.querySelectorAll('button[data-record-route]').forEach(button=>button.onclick=()=>go(button.dataset.recordRoute));
+}
+function renderAdminOwnProfile(main,account,languages) {
+  const language=languages.find(l=>l.code===account.preferred_language)?.name||account.preferred_language||'Not set';
+  main.innerHTML='<section class="profile-v2"><h2>My profile</h2><section class="profile-v2-identity"><div class="profile-v2-avatar" aria-hidden="true">'+esc((account.full_name||'A').trim().charAt(0).toUpperCase())+'</div><div class="profile-v2-person"><h3>'+esc(account.full_name||'')+'</h3><p>'+esc(account.phone||'Phone not added')+'</p><span>'+esc(account.email||'Email not added')+'</span></div><span class="profile-v2-role">Admin</span></section><div class="profile-v2-section"><h3>Account information</h3><div class="profile-v2-fields"><div class="profile-v2-field"><div class="profile-v2-field-head"><span>Account ID</span></div><div class="profile-v2-value">'+esc(account.id)+'</div></div><div class="profile-v2-field"><div class="profile-v2-field-head"><span>Preferred language</span></div><div class="profile-v2-value">'+esc(language)+'</div></div></div></div></section>';
 }
 function renderMobileShortcuts(role) {
   const bar=$('#mobile-shortcuts');
-  bar.innerHTML=mobileShortcutLinks(role).map(([v,label,icon])=>'<button type="button" data-quick="'+v+'"><span class="quick-icon">'+ico(icon)+'</span><span>'+label+'</span></button>').join('');
+  bar.innerHTML=mobileShortcutLinks(role).map(([v,label,icon])=>'<button type="button" data-quick="'+v+'"><span class="quick-icon">'+ico(icon)+'</span><span class="quick-label">'+label+'</span></button>').join('');
   bar.querySelectorAll('button[data-quick]').forEach(button=>button.onclick=()=>go(button.dataset.quick));
 }
 function updateMobileShortcuts(role,v) {
@@ -3821,8 +3836,7 @@ async function boot() {
   const initials = String(me.full_name || 'U').trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
   $('#who').innerHTML = `<span class="user-avatar">${esc(initials)}</span><span class="user-greeting"><b>${esc(me.full_name)}</b><small>${esc(adminUserRoleLabel({...me,worker_type:me.worker_profile?.worker_type}))}${me.role === 'patient' ? ' · Patient ID ' + me.id : ''}</small></span>`;
   $('#lang').innerHTML = langs.map(l => `<option value="${l.code}" ${l.code === me.preferred_language ? 'selected' : ''}>${lname(l)}</option>`).join('');
-  const records = [['prescriptions','Prescriptions'],['discharge','Discharge summaries'],['reports','Reports'],['documents','Documents'],['history','Medical history'],['reminders','Medication reminders'],['timeline','Timeline']];
-  if (me.role !== 'patient') records.push(['medicationProgress','Medication & progress']);
+  const records = recordNavigationItems(me.role);
   const recordGroup = {group:'records',label:me.role==='patient'?'My Records':'Patient Records',items:records};
   const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:[['workerDirectory','Worker directory'],['workerProfiles','Worker profiles'],['workerAssignments','Assigned patients'],['workerPermissions','Permissions']]};
   const voice = ['voice','Voice assistant'];
@@ -4460,6 +4474,7 @@ const V = {
     go(item.route);
   }}),
 
+  recordsHome() { renderRecordsHome($('#main'),me.role); },
   async labs() { await LabFinder.render($('#main'), api, esc); },
   async appointments() { await renderAppointments(); },
   async sahajjo(target='#main',compact=false) {
@@ -4992,6 +5007,7 @@ const V = {
   },
   async profile() {
     if(me.role==='healthcare_worker')return renderWorkerOwnProfile();
+    if(me.role==='admin')return renderAdminOwnProfile($('#main'),me,langs);
     const p = await api('/patients/me/profile');
     const F = [
       { title:'Personal details', icon:'♙', fields:[['date_of_birth','Date of birth','date'],['blood_group','Blood group','text'],['gender','Gender','text']] },
