@@ -12,7 +12,7 @@
     background:radial-gradient(ellipse at 100% 0%,#b9eee5 0,transparent 65%),linear-gradient(135deg,#e8f9f6,#f4fbfd);
   }
   #auth .hero :is(.tag,.chips,.points){position:relative;z-index:1}
-  #auth .hero .brand .logo{box-shadow:0 4px 12px #087c7333}
+  #auth .hero .brand .logo{box-shadow:0 3px 6px rgba(7,95,89,.24),0 6px 12px rgba(7,95,89,.26)}
   #auth .hero .tag{margin:15px 16px 0;color:var(--ink);font-size:.87rem;line-height:1.5}
   #auth .hero .mobile-welcome-heading{
     display:block;margin-bottom:7px;font-size:clamp(1.2rem,5.5vw,1.65rem);

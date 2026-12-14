@@ -37,7 +37,7 @@ label{display:block;font-size:.88rem;font-weight:500;color:var(--mute);margin:12
 input,select,textarea{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--teal2);box-shadow:0 0 0 4px rgba(20,184,166,.15)}
 textarea{min-height:88px}
-.logo{flex:none;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--teal2),var(--teal));position:relative;box-shadow:0 6px 16px rgba(15,118,110,.3)}
+.logo{flex:none;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#0b897f,#075f59);position:relative;box-shadow:0 4px 7px rgba(7,95,89,.20),0 8px 16px rgba(7,95,89,.26)}
 .logo:before,.logo:after{content:"";position:absolute;background:#fff;border-radius:2px;left:50%;top:50%;transform:translate(-50%,-50%)}
 .logo:before{width:18px;height:5px}.logo:after{width:5px;height:18px}
 .brand{display:flex;align-items:center;gap:12px}.brand b{font-size:1.2rem;color:var(--ink);letter-spacing:-.01em}
@@ -164,7 +164,7 @@ label.attach:hover{background:var(--tint)}
 aside .brand{padding:0 14px 20px;gap:10px}
 aside .brand b{white-space:normal;font-size:1.05rem;line-height:1.2}
 aside .logo{width:38px;height:38px;border-radius:12px}
-aside .logo:before{width:16px;height:4px}aside .logo:after{width:4px;height:16px}
+aside .logo:before{width:20px;height:5px}aside .logo:after{width:5px;height:20px}
 .expl{padding:20px 26px;max-width:760px;width:100%;text-align:left;background:var(--card)}
 .ebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.ebar select{width:auto;margin:0}
 .esum{font-size:1.1rem;font-weight:600}.emed{background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:8px}
@@ -434,7 +434,7 @@ table{display:block;overflow-x:auto}
 #app aside{background:linear-gradient(165deg,var(--nav-a) 0%,#075b68 48%,var(--nav-b) 100%);border-right:0;color:var(--nav-ink);box-shadow:4px 0 22px rgba(8,48,65,.12)}
 #app aside .brand b{color:#fff}
 #app aside .logo{background:linear-gradient(135deg,#d9fff5,#ffffff);box-shadow:0 5px 18px rgba(0,0,0,.18)}
-#app aside .logo:before,#app aside .logo:after{background:#08796e}
+#app aside .logo:before,#app aside .logo:after{background:#fff}
 #nav button{color:rgba(239,255,252,.86);background:transparent;border:1px solid transparent}
 #nav button svg{color:currentColor}
 #nav button:hover{background:rgba(255,255,255,.12);color:#fff}
@@ -541,7 +541,7 @@ table{display:block;overflow-x:auto}
 #app .app-sidebar .brand{display:grid;grid-template-columns:34px 38px minmax(0,1fr);align-items:center;gap:8px;padding:2px 7px 22px;color:#0f2b2e}
 #app .app-sidebar .brand b{font-size:1.02rem;line-height:1.1;color:#0f2b2e;white-space:normal}
 #app .app-sidebar .brand .dots{width:30px;height:34px;margin:0;color:#0f766e}
-#app .app-sidebar .brand .logo{width:36px;height:36px;border-radius:11px;background:#fff}
+#app .app-sidebar .brand .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(145deg,#0b897f,#075f59);box-shadow:0 3px 5px rgba(7,95,89,.20),0 7px 13px rgba(7,95,89,.24)}
 #app .app-sidebar #nav{display:flex;flex:1;min-height:0;flex-direction:column;gap:4px;overflow-y:auto;padding:0 1px 10px}
 #app .app-sidebar #nav button{width:100%;min-height:43px;flex:none;display:flex;align-items:center;gap:11px;margin:0;padding:10px 12px;border-radius:12px;border:0;background:transparent;color:#40575b;text-align:left;font-size:.9rem}
 #app .app-sidebar #nav button svg{width:18px;height:18px}
@@ -2045,7 +2045,7 @@ html[data-theme="dark"] #app #main .users-table-wrap .users .user-actions button
 /* Collapsed sidebar: match the light white-and-mint application theme. */
 #app.mini .app-sidebar{background:linear-gradient(180deg,#fff 0%,#f8fbfb 58%,#edf8f6 100%)!important;border-right:1px solid #e2eceb!important;box-shadow:3px 0 14px rgba(25,65,72,.045);color:#304b50!important}
 #app.mini .app-sidebar .brand{border-bottom:1px solid #edf2f2;margin:0 3px 12px;padding:0 0 14px!important}
-#app.mini .app-sidebar .brand .logo{background:#e5f6f2!important;border:1px solid #d7eeea;border-radius:12px}
+#app.mini .app-sidebar .brand .logo{background:linear-gradient(145deg,#0b897f,#075f59)!important;border:1px solid #ffffff26;border-radius:10px}
 #app.mini .app-sidebar .brand .dots{color:#0f766e!important}
 #app.mini .app-sidebar #nav{gap:8px;padding:0 2px 12px}
 #app.mini .app-sidebar #nav button{width:48px;min-width:48px;min-height:48px;margin:0 auto!important;padding:0!important;display:flex;align-items:center;justify-content:center;border:1px solid transparent!important;border-radius:14px!important;background:transparent!important;color:#668087!important;box-shadow:none!important}
@@ -2527,7 +2527,8 @@ button,a{touch-action:manipulation}
 [data-theme="dark"] #app .app-sidebar .brand b {color:var(--ink)!important}
 [data-theme="dark"] #app .app-sidebar .brand .dots {color:#b5e8df!important}
 html[data-theme="dark"] #app .app-sidebar .brand .logo {
-  background:linear-gradient(135deg,#35c7b2,#0d7775)!important;
+  background:linear-gradient(145deg,#0b897f,#075f59)!important;
+  box-shadow:0 3px 6px rgba(0,0,0,.32),0 7px 14px rgba(0,0,0,.25);
 }
 html[data-theme="dark"] #app .app-sidebar .brand .logo::before,
 html[data-theme="dark"] #app .app-sidebar .brand .logo::after {
