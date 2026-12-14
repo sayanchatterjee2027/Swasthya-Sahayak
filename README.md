@@ -50,7 +50,7 @@ Public lookups first use the authenticated same-origin API (/facilities/public-m
 
 #### Optional OpenAI online facility search
 
-Choose **Search online (AI)** to look up public healthcare facility listings through OpenAI web search. It uses the existing server-side `OPENAI_API_KEY`, configured `OPENAI_BASE_URL`, and optional `OPENAI_SEARCH_MODEL` (defaults to `gpt-5.4-mini`). Search is explicit, not automatic, because model and web-search usage may incur charges. Results must have a supporting web source; each result links to its source and opens a standard Google Maps search URL for the facility name and address without a Google API key. Online search radius is a preference, not a verified distance filter. No patient records or account identifiers are sent to OpenAI.
+Choose **Search centres online** to look up public healthcare facility listings through OpenAI web search. It uses the existing server-side `OPENAI_API_KEY`, configured `OPENAI_BASE_URL`, and optional `OPENAI_SEARCH_MODEL` (defaults to `gpt-5.4-mini`). Search is explicit, not automatic, because model and web-search usage may incur charges. Results must have a supporting web source; each result links to its source and opens a standard Google Maps search URL for the facility name and address without a Google API key. Online search radius is a preference, not a verified distance filter. No patient records or account identifiers are sent to OpenAI.
 
 ### Docker (API + PostgreSQL)
 ```bash
