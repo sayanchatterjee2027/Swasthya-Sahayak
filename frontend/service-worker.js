@@ -3,19 +3,21 @@
  */
 'use strict';
 
-const CACHE_NAME = 'swasthya-app-shell-v18';
+const CACHE_NAME = 'swasthya-app-shell-v19';
 const APP_SHELL = [
   '/app/',
   '/app/manifest.webmanifest',
+  '/app/icons/icon-192.png',
+  '/app/icons/icon-512.png',
   '/app/icons/icon-192.svg',
   '/app/icons/icon-512.svg',
   '/app/i18n.js',
   '/app/nearby-labs.js',
   '/app/lab-map.html',
   '/app/record-center.js',
-  '/app/portal-notifications.js',
+  '/app/portal-notifications.js?v=3',
   '/app/portal-notifications.css',
-  '/app/admin-dashboard.js',
+  '/app/admin-dashboard.js?v=2',
   '/app/admin-dashboard.css'
 ];
 
@@ -35,7 +37,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('swasthya-app-shell-') && key !== CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });

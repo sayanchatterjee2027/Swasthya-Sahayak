@@ -10,7 +10,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="/app/icons/icon-192.svg">
+<meta name="apple-mobile-web-app-title" content="Swasthya Sahayak">
+<meta name="application-name" content="Swasthya Sahayak">
+<link rel="apple-touch-icon" href="/app/icons/icon-192.png">
+<link rel="icon" type="image/png" href="/app/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -3275,6 +3278,48 @@ html[data-theme=dark] #app #main[data-view] button[data-review][aria-expanded=tr
 html[data-theme=dark] #app #main .ad-bar-rail i{background:linear-gradient(#77ffec,#16cbb9)}
 html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small,.ad-footer){opacity:1;color:var(--mute)}
 </style>
+<style>
+#mobile-settings{display:none}
+@media(max-width:700px){
+ #app .top{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;padding:10px 14px!important}
+ #app .top #who,#app .top .user-greeting{min-width:0;max-width:100%}
+ #app .top #who :is(b,small){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #app .top .r{width:44px!important;flex-wrap:nowrap!important}
+ #app .top #mobile-menu,#app .top .r #portal-notifications-bell{height:44px!important;width:44px!important}
+ #app #portal-sidebar{display:flex!important;flex-direction:column!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+ #app #portal-sidebar #nav{flex:1 1 auto;min-height:0!important}
+ #app #portal-sidebar #nav button{min-height:44px!important}
+ #app #mobile-settings{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;flex:none;padding:10px 4px;border-top:1px solid var(--line)}
+ #app #mobile-settings :is(select,button){height:44px;min-width:0;width:100%;margin:0;padding:6px 9px;font-size:14px;border-radius:10px}
+ #app #mobile-settings .top-language{min-width:0;width:100%}
+ #app #mobile-settings .pwa-tools{grid-column:1/-1;width:100%;justify-content:center}
+ #app #mobile-settings #pwa-status{display:none}
+ #app #mobile-settings #pwa-status.offline{display:block}
+ #app #mobile-settings .pwa-tools:not(:has(#pwa-install[style*="inline-block"],.offline)){display:none}
+ #app #main{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+ #app #main .ad-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:6px}
+ #app #main .ad-tools :is(label,select,button){min-width:0;width:100%;margin:0}
+ #app #main .ad-tools :is(select,button){height:44px;padding:6px}
+ #app #main .ad-approvals .ad-queues{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app #main .ad-queues button{display:grid;grid-template-columns:1fr auto;gap:5px;white-space:normal;overflow-wrap:anywhere}
+ #app #main .ad-queues button:last-child{grid-column:1/-1}
+ #app #main .ad-queues button span:last-child{display:none}
+ #app #main :is(.dose-stats,.overview-metrics)>article{margin:0!important}
+ #app #main .sahajjo-workspace .sahajjo-top{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px;height:auto!important;min-width:0}
+ #app #main .sahajjo-workspace .sahajjo-top #sahajjo-language{grid-column:1!important;height:44px!important;min-height:44px!important;max-height:44px!important}
+ #app #main .sahajjo-top select{min-width:0!important;max-width:100%!important;width:100%!important}
+ #app #main :is(.notification-actions,.record-actions,.dose-history-actions,.filters){flex-wrap:wrap;min-width:0}
+ #app #main :is(.notification-actions,.record-actions,.dose-history-actions,.filters) button{min-height:44px}
+ #app #main :is(input,textarea,select){font-size:16px}
+ #sahajjo-widget #sahajjo-launcher,#sahajjo-widget #sahajjo-launcher img{width:56px!important;height:56px!important;min-width:0!important}
+ body:has(#app.drawer-open){overflow:hidden}
+ body:has(#app.drawer-open) #sahajjo-widget{visibility:hidden}
+}
+@media(max-width:700px) and (max-height:540px){
+ #app #portal-sidebar{overflow-y:auto!important}
+ #app #portal-sidebar #nav{flex:none!important;overflow:visible!important}
+}
+</style>
 </head>
 <body>
 <div id="auth">
@@ -3297,7 +3342,7 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 </div>
 
 <div id="app" hidden>
-  <div id="menu-shade" aria-hidden="true"></div><aside class="app-sidebar" id="portal-sidebar"><div class="sidebar-resize-handle" id="sidebar-resize" tabindex="0" aria-valuemin="220" aria-valuemax="360" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" title="Drag to resize sidebar"></div><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav><div class="sidebar-actions"><a class="emergency-action" href="tel:108" aria-label="Call ambulance 108"><span class="action-icon">☎</span><span>108 Emergency call</span></a><button id="out" class="logout-action" type="button"><span class="action-icon">↪</span><span>Log out</span></button></div></aside>
+  <div id="menu-shade" aria-hidden="true"></div><aside class="app-sidebar" id="portal-sidebar"><div class="sidebar-resize-handle" id="sidebar-resize" tabindex="0" aria-valuemin="220" aria-valuemax="360" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" title="Drag to resize sidebar"></div><div class="brand"><button type="button" class="dots" id="dots" title="Menu" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo"></span><b>Swasthya Sahayak</b></div><nav id="nav"></nav><section id="mobile-settings" aria-label="App settings"></section><div class="sidebar-actions"><a class="emergency-action" href="tel:108" aria-label="Call ambulance 108"><span class="action-icon">☎</span><span>108 Emergency call</span></a><button id="out" class="logout-action" type="button"><span class="action-icon">↪</span><span>Log out</span></button></div></aside>
   <div>
     <div class="top">
       <button type="button" id="mobile-menu" aria-label="Open menu" aria-controls="portal-sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
@@ -3404,6 +3449,15 @@ function setMini(mini) {
   $('#dots').setAttribute('aria-label', mobileMenu.matches ? 'Close menu' : mini ? 'Expand menu' : 'Collapse menu');
 }
 function resetMenu() { setMini(false); setDrawer(false); }
+const headerTools = document.querySelector('#app .top .r');
+const mobileSettings = $('#mobile-settings');
+const preferences = ['.top-language','.theme','.pwa-tools'].map(selector=>headerTools.querySelector(selector));
+function arrangeTools(){
+  if (mobileMenu.matches) mobileSettings.append(...preferences);
+  else headerTools.append(preferences[2],preferences[0],preferences[1]);
+}
+arrangeTools();
+mobileMenu.addEventListener('change', arrangeTools);
 mobileMenu.addEventListener('change', resetMenu);
 $('#mobile-menu').onclick = () => setDrawer(true);
 $('#menu-shade').onclick = () => setDrawer(false);
@@ -5109,6 +5163,7 @@ if (tok) boot();
 (() => {
   const status = document.getElementById('pwa-status');
   const installButton = document.getElementById('pwa-install');
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const updateConnection = () => {
     const online = navigator.onLine;
     status.textContent = online ? 'Online' : 'Offline · app shell saved';
@@ -5129,6 +5184,7 @@ if (tok) boot();
   let installPrompt = null;
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
+    if (standalone()) return;
     installPrompt = event;
     installButton.style.display = 'inline-block';
   });
