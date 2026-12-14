@@ -74,3 +74,11 @@ test('worker-linked doctor cards identify verified records and use public profes
  assert.ok(directory.card({...linked,worker_verified:false,is_active:false,available_slots:0},true,esc).includes('not verified or inactive'));
  assert.match(source,/identityFields\.forEach\(k=>form\.elements\[k\]\.readOnly=true\)/);
 });
+
+
+test('appointment request doctor editor uses the Add label without a plus prefix',()=>{
+ assert.match(source,/ownOnly\?'Edit my appointment profile':'Add external doctor \/ edit profile'/);
+ assert.doesNotMatch(source,/\+ Add external doctor/);
+ assert.match(html,/appointment-directory\.js\?v=2/);
+ assert.match(fs.readFileSync('frontend/service-worker.js','utf8'),/appointment-directory\.js\?v=2/);
+});
