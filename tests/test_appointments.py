@@ -50,6 +50,12 @@ def test_patient_appointment_lifecycle_and_access(client):
     assert client.post(url, headers=h, json=body).status_code == 409
     assert client.post(url, headers=other, json=body).status_code == 409
     assert [slot["id"] for slot in client.get(f"{url}/doctors/{doctor['id']}/slots", headers=other).json()] == [slots[1]["id"]]
+    # Visual booking can show occupied times, without exposing patient identities.
+    display = client.get(f"{url}/doctors/{doctor['id']}/slots?include_booked=true", headers=other)
+    assert display.status_code == 200, display.text
+    assert [(item["id"], item["booked"]) for item in display.json()] == [(slots[0]["id"], True), (slots[1]["id"], False)]
+    assert all(set(item) == {"id", "doctor_id", "starts_at", "ends_at", "booked"} for item in display.json())
+
     assert client.delete(f"{url}/doctors/{doctor['id']}/slots/{slots[0]['id']}", headers=admin).status_code == 409
     assert client.get(url, headers=other).json()["items"] == []
     assert client.get(url, headers=outsider).json()["items"] == []

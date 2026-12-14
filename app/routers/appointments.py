@@ -242,7 +242,7 @@ def edit_doctor(doctor_id: int, payload: AppointmentDoctorInput, db: Session = D
 
 
 @router.get("/doctors/{doctor_id}/slots")
-def list_doctor_slots(doctor_id: int, manage: bool = False, db: Session = Depends(get_db),
+def list_doctor_slots(doctor_id: int, manage: bool = False, include_booked: bool = False, db: Session = Depends(get_db),
                       user: User = Depends(get_current_user)):
     doctor = _doctor(db, doctor_id)
     if manage and not _can_edit_doctor(db, user, doctor):
@@ -252,7 +252,9 @@ def list_doctor_slots(doctor_id: int, manage: bool = False, db: Session = Depend
     query = (db.query(AppointmentSlot, AppointmentSlotBooking.slot_id)
              .outerjoin(AppointmentSlotBooking, AppointmentSlotBooking.slot_id == AppointmentSlot.id)
              .filter(AppointmentSlot.doctor_id == doctor_id, AppointmentSlot.starts_at > now()))
-    if not manage:
+    # Public booking grids may show occupancy, but never patient or reservation details.
+    # Keep the available-only default for existing clients.
+    if not manage and not include_booked:
         query = query.filter(AppointmentSlotBooking.slot_id.is_(None))
     return [_slot_payload(slot, booked is not None) for slot, booked in query.order_by(AppointmentSlot.starts_at).limit(1000).all()]
 
