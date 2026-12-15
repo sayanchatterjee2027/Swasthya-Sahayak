@@ -27,7 +27,9 @@ test('Users Authentication links to admin-only logs and service worker includes 
   const source=fs.readFileSync('frontend/index.html','utf8');
   assert.match(source,/onclick="go\('activityLogs'\)"/);
   assert.match(source,/async activityLogs\(\)\s*\{\s*if\(me\?\.role!=='admin'\)/);
-  assert.match(source,/trackPortalActivity\('logout'\)/);
+  assert.match(source,/finishPendingLogout\(previous\)/);
+  const activity=fs.readFileSync('app/activity.py','utf8');
+  assert.match(activity,/route == "\/auth\/logout"[\s\S]*?event, action = "logout", "Sign out"/);
   assert.match(source,/trackPortalActivity\('page_view',v\)/);
   const sw=fs.readFileSync('frontend/service-worker.js','utf8');
   assert.ok(sw.includes('/app/activity-logs.js') && sw.includes('/app/activity-logs.css'));

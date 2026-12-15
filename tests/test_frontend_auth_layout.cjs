@@ -23,13 +23,14 @@ test('sign-out closes drawer and hides portal and AI widget before showing login
   }
   let reset=false,stopped=false,tokenRemoved=false,shortcutsCleared=false,screen;
   nodes['#mobile-shortcuts']={replaceChildren(){shortcutsCleared=true;}};
+  nodes['#main']={replaceChildren(){}};nodes['#who']={replaceChildren(){}};nodes['#sahajjo-panel-body']={replaceChildren(){}};
   const body={classList:{remove(...values){this.removed=values;}}};
   const source=html.match(/function out\(\) \{[\s\S]*?\n\}/)[0];
-  const result=vm.runInNewContext('let tok="token",me={id:1};'+source+'\nout(); ({tok,me})',{
+  const result=vm.runInNewContext('let tok="token",me={id:1},authEpoch=0,restoreWhenOnline=true;'+source+'\nout(); ({tok,me})',{
     $:id=>nodes[id],
     window:{PortalNotifications:{stop(){stopped=true;}}},
     sessionStorage:{removeItem(key){tokenRemoved=key==='t';}},
-    resetMenu(){reset=true;},
+    resetMenu(){reset=true;},closeV(){},
     document:{body},
     authForm(mode){screen=mode;assert.equal(nodes['#app'].hidden,true);assert.equal(nodes['#auth'].hidden,false);}
   });

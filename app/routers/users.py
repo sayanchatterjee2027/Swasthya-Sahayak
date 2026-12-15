@@ -15,6 +15,7 @@ from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, require_roles, user_has_permission
 from ..models import (
     ActivityLog,
+    BrowserSession,
     Appointment,
     AppointmentDoctorWorker,
     ChatConversation,
@@ -109,6 +110,7 @@ def change_password(payload: PasswordChange, db: Session = Depends(get_db), user
     if not verify_password(payload.current_password, user.hashed_password):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
     user.hashed_password = hash_password(payload.new_password)
+    db.query(BrowserSession).filter_by(user_id=user.id).delete(synchronize_session=False)
     db.commit()
 
 
@@ -557,6 +559,7 @@ def approve_password_reset(request_id: int, db: Session = Depends(get_db), revie
     alphabet = string.ascii_letters + string.digits
     temporary_password = "T-" + "".join(secrets.choice(alphabet) for _ in range(14)) + "9!"
     target.hashed_password = hash_password(temporary_password)
+    db.query(BrowserSession).filter_by(user_id=target.id).delete(synchronize_session=False)
     row.status = "approved"
     row.reviewed_at = datetime.now(timezone.utc)
     notify_user(db, target.id, "Password reset approved", "Your password reset request was approved.", "profile")
@@ -649,6 +652,8 @@ def admin_set_active(
     if target.id == admin.id and not is_active:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot deactivate yourself")
     target.is_active = is_active
+    if not is_active:
+        db.query(BrowserSession).filter_by(user_id=target.id).delete(synchronize_session=False)
     notify_user(db, target.id, "Account status updated", "Your portal account status has changed.", "profile")
     db.commit()
     db.refresh(target)

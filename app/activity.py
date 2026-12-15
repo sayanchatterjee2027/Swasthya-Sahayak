@@ -153,6 +153,8 @@ async def activity_middleware(request, call_next):
             action = "Sign in" if code == 200 else "Unsuccessful sign in"
             if code != 200:
                 actor = None
+        elif route == "/auth/logout" and method == "POST" and actor:
+            event, action = "logout", "Sign out"
         elif route in PUBLIC_ACTIONS and method == "POST":
             event, action = "account", PUBLIC_ACTIONS[route]
         elif route in ACCOUNT_ACTIONS and method in METHOD_LABELS:

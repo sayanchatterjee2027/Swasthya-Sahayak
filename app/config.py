@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Optional
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
+    REMEMBERED_SESSION_DAYS: int = Field(default=30, ge=1, le=90)
 
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_MB: int = 4

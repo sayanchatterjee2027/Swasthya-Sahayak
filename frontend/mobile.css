@@ -491,3 +491,7 @@ html[data-theme=dark] #main .admin-auth-actions .admin-auth-action[aria-expanded
   #app #main :is(.record-activity-panel,.dose-recommendations){margin:10px 0}
   #app #main .record-activity-panel .dose-panel-heading>span{font-size:.73rem;white-space:nowrap}
 }
+
+/* Remembered sign-in is optional for shared devices. */
+#auth #af .remember-sign-in{display:flex;align-items:center;gap:9px;margin:12px 0;color:var(--mute);font-size:.85rem;cursor:pointer}
+#auth #af .remember-sign-in input{width:18px!important;height:18px!important;min-height:0!important;flex:none;padding:0!important;margin:0!important;accent-color:var(--accent)}

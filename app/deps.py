@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .constants import Role
 from .database import get_db
-from .models import Document, PatientWorkerLink, User, UserPermission
+from .models import BrowserSession, Document, PatientWorkerLink, User, UserPermission, utcnow
 from .security import decode_access_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_PREFIX}/auth/login")
@@ -23,10 +23,19 @@ def get_current_user(request: Request, token: str = Depends(oauth2_scheme), db: 
     try:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
+        session_id = payload["sid"]
+        if not isinstance(session_id, str):
+            raise ValueError("Invalid session")
     except (jwt.PyJWTError, KeyError, ValueError):
         raise credentials_error
-    user = db.get(User, user_id)
-    if user is None or not user.is_active:
+    user = (
+        db.query(User)
+        .join(BrowserSession, BrowserSession.user_id == User.id)
+        .filter(User.id == user_id, User.is_active.is_(True),
+                BrowserSession.id == session_id, BrowserSession.expires_at > utcnow())
+        .first()
+    )
+    if user is None:
         raise credentials_error
     request.state.activity_actor = (user.id, user.role)
     return user

@@ -215,3 +215,17 @@ Complete the patient and healthcare-worker mobile experiences, administrative an
 - The new tables are created by the application startup's `Base.metadata.create_all`. For managed PostgreSQL deployments where the app user cannot create tables, apply `migrations/20261214_add_doctor_directory.sql` with an appropriately authorized database user before deploying. No existing appointment rows are replaced.
 
 Verified, active Healthcare Worker Records with the worker type **Doctor** are automatically included in the appointment provider directory on access. The worker account supplies the doctor's name, clinic, registration number, languages and district/state; private contact details are not included. Add appointment-specific specialty, qualifications, clinic address and confirmed time slots using the directory. Deactivated/unverified doctors and workers who change their type cease to accept bookings; existing appointments are preserved. Changing a verified worker's type or medical registration number requires re-verification. The additive link table is created by application startup; manual PostgreSQL migration: `migrations/20261214_link_worker_doctors.sql` (apply after the doctor directory migration).
+
+### Remembered device sessions
+
+The sign-in screen defaults to **Keep me signed in**. On a personal device the
+PWA can reopen after a browser restart without asking for the password again,
+for up to `REMEMBERED_SESSION_DAYS` (30 days by default). Uncheck the option on
+a shared device. The server stores a hashed, revocable session credential;
+the browser stores the credential in an HttpOnly, same-origin cookie, not in
+localStorage. Access JWTs are renewed while the device session remains valid.
+Logout, account deactivation, deletion and password changes/reset revoke the
+corresponding session(s). The session table is created at startup by the
+existing SQLAlchemy schema initialization. Existing users sign in once after
+this upgrade. Deployment requires HTTPS for persistent cookies; HTTP
+localhost is supported for development.

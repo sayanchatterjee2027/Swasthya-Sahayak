@@ -193,6 +193,9 @@ def test_verified_worker_doctors_are_linked_automatically(client):
     assert client.post(f"{API}/appointments", headers=patient, json={"slot_id": slots.json()[1]["id"]}).status_code == 409
     assert client.patch(f"{API}/admin/users/{worker_id}/active?is_active=true", headers=admin).status_code == 200
     assert client.get(url, headers=patient).json()["items"][0]["id"] == doctor["id"]
+    # Reactivation restores availability, not the previously revoked device session.
+    assert client.get(f"{API}/auth/me", headers=worker).status_code == 401
+    worker = login(client, "9123456782")
     assert client.put(f"{API}/workers/me/profile", headers=worker, json={"worker_type": "nurse"}).json()["is_verified"] is False
     assert client.get(url, headers=patient).json()["items"] == []
     # An already-verified non-doctor cannot grant themselves doctor status.

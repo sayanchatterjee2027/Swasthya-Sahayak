@@ -17,6 +17,7 @@ import tempfile
 import time
 
 import httpx
+import jwt
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -209,7 +210,7 @@ def run_smoke(base, executable, screenshots):
         expect(p.locator('.record-activity-panel')).to_contain_text('Synthetic report for review')
         expect(p.locator('.dose-medicine-list')).to_contain_text('Synthetic medication')
         expect(p.locator('#dose-history-body')).to_contain_text('Synthetic dose log')
-        p.locator('#dose-filter-status').select_option('missed')
+        p.locator('#dose-filter-status').select_option('skipped')
         expect(p.locator('#dose-history-body')).to_contain_text('No dose records found.')
         p.locator('#dose-clear-filters').tap()
         expect(p.locator('#dose-history-body')).to_contain_text('Synthetic dose log')
@@ -332,7 +333,51 @@ def run_smoke(base, executable, screenshots):
         clickroute(p,'profile')
         expect(p.locator('#main')).to_contain_text('Test Doctor')
         expect(p.locator('#app-back')).to_be_hidden()
-        check_no_errors(e);ctx.close();browser.close()
+        check_no_errors(e);ctx.close()
+        # Close the browser context completely; reload only its persistent cookie
+        # and non-secret preferences (no sessionStorage/access token).
+        ctx,p,e=login(patient_phone,'Passw0rd!')
+        cookies=ctx.cookies()
+        remembered=next(c for c in cookies if c['name']=='swasthya_session')
+        assert remembered['httpOnly'] and remembered['sameSite']=='Strict'
+        assert remembered['expires']-time.time()>2*86400
+        assert p.evaluate("sessionStorage.getItem('t')===null")
+        assert p.evaluate("Object.keys(localStorage).every(k=>!String(localStorage.getItem(k)).includes(tok))")
+        saved=ctx.storage_state();ctx.close()
+        ctx=browser.new_context(viewport={'width':390,'height':844},device_scale_factor=1,is_mobile=True,has_touch=True,storage_state=saved)
+        p=ctx.new_page()
+        p.goto(base+'/app/')
+        expect(p.locator('#app')).to_be_visible(timeout=15000)
+        expect(p.locator('#who')).to_contain_text('Test Patient')
+        expect(p.locator('#auth')).to_be_hidden()
+        old=p.evaluate('tok')
+        claims=jwt.decode(old,options={'verify_signature':False})
+        claims['exp']=int(time.time())-60
+        expired=jwt.encode(claims,'local-browser-test-key-not-for-production',algorithm='HS256')
+        p.evaluate('(expired)=>{tok=expired}',expired)
+        p.locator('#dose-refresh').tap()
+        expect(p.locator('.dose-stats')).to_be_visible(timeout=15000)
+        p.wait_for_function('(expired)=>tok!==expired && Boolean(tok)',arg=expired)
+        expect(p.locator('#auth')).to_be_hidden()
+        # Network loss during logout must not reopen the account. The next
+        # online launch finishes the server-side logout before sign-in.
+        p.route('**/api/v1/auth/logout',lambda route:route.abort())
+        p.locator('#mobile-menu').tap()
+        p.locator('#out').tap()
+        expect(p.locator('#auth')).to_be_visible()
+        expect(p.locator('#app')).to_be_hidden()
+        p.wait_for_function("localStorage.getItem('swasthya_pending_logout')==='1'")
+        p.unroute('**/api/v1/auth/logout')
+        p.reload()
+        p.wait_for_function("localStorage.getItem('swasthya_pending_logout')===null")
+        expect(p.locator('#auth')).to_be_visible()
+        expect(p.locator('#app')).to_be_hidden()
+        assert not any(c['name']=='swasthya_session' for c in ctx.cookies())
+        p.reload()
+        expect(p.locator('#af input[name=username]')).to_be_visible()
+        expect(p.locator('#app')).to_be_hidden()
+        ctx.close();browser.close()
+        print('PASS persistent mobile session: browser restart, expired access-token renewal, offline logout and no automatic re-login',flush=True)
         print('PASS healthcare worker: 5 tabs, profile and root Back behavior',flush=True)
 
 

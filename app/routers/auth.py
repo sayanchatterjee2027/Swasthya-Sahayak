@@ -1,16 +1,20 @@
 import re
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from ..browser_sessions import (
+    bearer_session, clear_session_cookie, create_session, require_same_origin,
+    session_from_cookie, set_session_cookie,
+)
 from ..notifications import notify_admins, notify_user
 from ..constants import Role
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import PatientProfile, PatientWorkerLink, PatientRegistrationRequest, User, WorkerProfile, WorkerRegistrationRequest
+from ..models import BrowserSession, utcnow, PatientProfile, PatientWorkerLink, PatientRegistrationRequest, User, WorkerProfile, WorkerRegistrationRequest
 from ..schemas import PatientRegister, PatientRegistrationRequestCreate, Token, UserDetailOut, UserOut, WorkerRegister, WorkerRegistrationRequestCreate
 from ..security import create_access_token, hash_password, verify_password
 
@@ -122,8 +126,10 @@ def register_worker(payload: WorkerRegister, db: Session = Depends(get_db), _: U
 
 
 @router.post("/login", response_model=Token)
-def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(request: Request, response: Response, form: OAuth2PasswordRequestForm = Depends(),
+          remember_me: bool = Form(True), db: Session = Depends(get_db)):
     """Log in with phone number OR email in the `username` field."""
+    require_same_origin(request)
     identifier = form.username.strip()
     if "@" in identifier:
         user = db.query(User).filter(User.email == identifier.lower()).first()
@@ -138,8 +144,58 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
         )
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Account is deactivated")
+    session, secret, max_age = create_session(db, user, remember_me)
+    set_session_cookie(response, request, secret, max_age)
     request.state.activity_actor = (user.id, user.role)
-    return Token(access_token=create_access_token(user.id, user.role), user=UserOut.model_validate(user))
+    return Token(access_token=create_access_token(user.id, user.role, session.id),
+                 user=UserOut.model_validate(user))
+
+
+@router.post("/refresh", response_model=Token)
+def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Obtain a new access token using the remembered, server-side session."""
+    require_same_origin(request)
+    session = session_from_cookie(db, request)
+    expected = bearer_session(request)
+    invalid = HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in again to continue",
+                            headers={"Cache-Control": "no-store", "WWW-Authenticate": "Bearer"})
+    if not session or (request.headers.get("authorization") and
+                       expected != (session.id, session.user_id)):
+        raise invalid
+    # Compare in SQL so timezone-aware PostgreSQL and naive SQLite agree.
+    user = (db.query(User).join(BrowserSession, BrowserSession.user_id == User.id)
+            .filter(BrowserSession.id == session.id, BrowserSession.expires_at > utcnow(),
+                    User.is_active.is_(True)).first())
+    if user is None:
+        raise invalid
+    response.headers["Cache-Control"] = "no-store"
+    return Token(access_token=create_access_token(user.id, user.role, session.id),
+                 user=UserOut.model_validate(user))
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Revoke this device's session; do not sign out another tab's newer account."""
+    require_same_origin(request)
+    cookie_session = session_from_cookie(db, request)
+    expected = bearer_session(request)
+    if expected:
+        session = db.get(BrowserSession, expected[0])
+        if session and session.user_id != expected[1]:
+            session = None
+    else:
+        # The cookie is sufficient for logout even if the access token is
+        # malformed or the JWT signing key has changed since sign-in.
+        session = cookie_session
+    if session:
+        user = db.get(User, session.user_id)
+        if user:
+            request.state.activity_actor = (user.id, user.role)
+        db.delete(session)
+        db.commit()
+    if not cookie_session or (session and cookie_session.id == session.id):
+        clear_session_cookie(response, request)
+    response.headers["Cache-Control"] = "no-store"
 
 
 @router.get("/me", response_model=UserDetailOut)

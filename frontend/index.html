@@ -3398,7 +3398,7 @@ html[data-theme=dark] #app #main :is(.notification-meta,.notification-copy small
 #auth[hidden],#app[hidden]{display:none!important}
 body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 </style>
-<link rel="stylesheet" href="/app/mobile.css?v=42">
+<link rel="stylesheet" href="/app/mobile.css?v=43">
 <link rel="stylesheet" href="/app/appointment-directory.css">
 </head>
 <body>
@@ -3455,7 +3455,18 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 const API = location.protocol === 'file:' ? 'http://localhost:8000/api/v1' : '/api/v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let tok = sessionStorage.getItem('t'), me = null, pid = null, view = null, pats = [], langs = [], mode = 'login', cf = {};
+let tok = null, me = null, pid = null, view = null, pats = [], langs = [], mode = 'login', cf = {};
+// The access token stays in memory. A same-origin HttpOnly cookie restores it
+// after closing the app, without putting a long-lived credential in web storage.
+try { sessionStorage.removeItem('t'); } catch (_) {}
+let authEpoch=0, refreshRequest=null, logoutRequest=null, restoringSession=false, restoreWhenOnline=false;
+const PENDING_LOGOUT='swasthya_pending_logout';
+let pendingLogout=false;
+try { pendingLogout=localStorage.getItem(PENDING_LOGOUT)==='1'; } catch (_) {}
+function markPendingLogout(value){
+  pendingLogout=value;
+  try{if(value)localStorage.setItem(PENDING_LOGOUT,'1');else localStorage.removeItem(PENDING_LOGOUT);}catch(_){}
+}
 let workerRecordId = null;
 let navHistory = [], navCurrent = null;
 function rememberNavigationSelection(){if(navCurrent&&navCurrent.view===view){navCurrent.pid=pid;navCurrent.workerRecordId=workerRecordId;}}
@@ -3476,14 +3487,92 @@ const opt = (a, sel) => a.map(x => `<option ${x === sel ? 'selected' : ''}>${x}<
 
 function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = bad ? 'bad show' : 'show'; clearTimeout(t._t); t._t = setTimeout(() => t.className = '', 3500); }
 
+// Deduplicate renewal when several API requests discover an expired access token.
+async function refreshAccess(expected=tok){
+  const epoch=authEpoch;
+  if(refreshRequest?.epoch===epoch)return refreshRequest.promise;
+  const task=(async()=>{
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+    try{
+      const headers=expected?{Authorization:'Bearer '+expected}:{};
+      const r=await fetch(API+'/auth/refresh',{method:'POST',headers,credentials:'same-origin',cache:'no-store',signal:controller.signal});
+      if(r.status===401)return false;
+      if(!r.ok)throw new Error('Could not restore your sign-in. Please try again.');
+      const data=await r.json();
+      if(epoch!==authEpoch||!data.access_token)return false;
+      tok=data.access_token;
+      return true;
+    }finally{clearTimeout(timer);}
+  })();
+  const entry={epoch,promise:task};refreshRequest=entry;
+  try{return await task;}finally{if(refreshRequest===entry)refreshRequest=null;}
+}
+async function authenticatedFetch(path,options={}){
+  const before=tok,epoch=authEpoch;
+  const send=token=>{
+    const headers={...options.headers};
+    if(token)headers.Authorization='Bearer '+token;
+    else delete headers.Authorization;
+    return fetch(API+path,{...options,headers,credentials:'same-origin',cache:'no-store'});
+  };
+  let response=await send(before);
+  if(before&&epoch!==authEpoch)throw new Error('This sign-in has ended.');
+  // A rejected bearer token is safe to retry once; an account change is not.
+  if(response.status===401&&before&&!['/auth/login','/auth/refresh','/auth/logout'].includes(path)){
+    const refreshed=tok!==before?!!tok:await refreshAccess(before);
+    if(epoch!==authEpoch)throw new Error('This sign-in has ended.');
+    if(!refreshed){out();return response;}
+    response=await send(tok);
+    if(epoch!==authEpoch)throw new Error('This sign-in has ended.');
+    if(response.status===401)out();
+  }
+  return response;
+}
+async function finishPendingLogout(previous=null){
+  if(logoutRequest)return logoutRequest;
+  if(!pendingLogout)return true;
+  const task=(async()=>{
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+    try{
+      const headers=previous?{Authorization:'Bearer '+previous}:{};
+      const response=await fetch(API+'/auth/logout',{method:'POST',headers,credentials:'same-origin',cache:'no-store',signal:controller.signal,keepalive:true});
+      if(!response.ok)throw new Error('Could not finish signing out.');
+      markPendingLogout(false);return true;
+    }catch(_){return false;}finally{clearTimeout(timer);}
+  })();
+  logoutRequest=task;
+  try{return await task;}finally{if(logoutRequest===task)logoutRequest=null;}
+}
+async function restoreSession(){
+  if(restoringSession||me||isNew)return;
+  restoringSession=true;restoreWhenOnline=false;
+  const submit=$('#af button.pri');if(submit)submit.disabled=true;
+  const epoch=authEpoch;
+  try{
+    if(pendingLogout){
+      if(!await finishPendingLogout())$('#ps').textContent='Reconnect to finish signing out.';
+      return;
+    }
+    if(await refreshAccess(null)&&epoch===authEpoch)await boot();
+  }catch(_){
+    // A timeout/offline launch does not revoke the remembered cookie.
+    restoreWhenOnline=true;
+    if(!isNew&&!me)$('#ps').textContent='Reconnect or sign in to continue.';
+  }finally{restoringSession=false;if(submit?.isConnected)submit.disabled=false;}
+}
+window.addEventListener('online',()=>{
+  if(pendingLogout)finishPendingLogout();
+  else if(restoreWhenOnline&&!me&&!isNew)restoreSession();
+});
+
 async function api(p, o = {}) {
-  const h = {}; if (tok) h.Authorization = 'Bearer ' + tok;
+  const h = {};
   if (o.json) { h['Content-Type'] = 'application/json'; o.body = JSON.stringify(o.json); }
   const controller = new AbortController();
   const timeoutId = o.timeout ? setTimeout(() => controller.abort(), o.timeout) : null;
   let r;
   try {
-    r = await fetch(API + p, { method: o.method || 'GET', headers: h, body: o.body, signal: controller.signal });
+    r = await authenticatedFetch(p, { method: o.method || 'GET', headers: h, body: o.body, signal: controller.signal });
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('The server took too long to respond. Please try again.');
     throw new Error('Cannot reach the server. Check your internet connection and try again.');
@@ -3493,7 +3582,6 @@ async function api(p, o = {}) {
   if (r.status === 204) return null;
   let d = null; try { d = await r.json(); } catch (e) {}
   if (!r.ok) {
-    if (r.status === 401 && tok) out();
     let m = d && d.detail;
     if (Array.isArray(m)) m = m.map(x => (x.loc || []).slice(1).join('.') + ': ' + x.msg).join('; ');
     const error=new Error(m || r.statusText);error.status=r.status;throw error;
@@ -3812,7 +3900,8 @@ async function authForm(m) {
   if(isNew&&!role){$('#af').innerHTML='<p class="registration-choice-note">Patient accounts are allocated to a verified Health Worker. Healthcare Worker accounts are reviewed by an administrator.</p>';return;}
   let h;
   if (!isNew) {
-    h = field('username', 'Phone number or email', 'user', { req: 1, ph: 'Your phone number or email', attr: 'autocomplete="username"' }) + pw('current-password', false);
+    h = field('username', 'Phone number or email', 'user', { req: 1, ph: 'Your phone number or email', attr: 'autocomplete="username"' }) + pw('current-password', false)
+      + '<label class="remember-sign-in"><input type="checkbox" name="remember_me" checked> <span>Keep me signed in</span></label>';
   } else {
     h = field('full_name', 'Full name', 'user', { req: 1, ph: 'e.g. Aarav Sharma',attr:'maxlength="150"' })
       + '<div class="g2">' + field('phone', 'Phone number', 'phone', { req: 1, ph: '10-digit mobile', attr: 'inputmode="tel" autocomplete="tel"' }) + field('preferred_language', 'Preferred language', 'globe', { req: 1, sel: langOpts }) + '</div>'
@@ -3854,8 +3943,12 @@ $('#af').onsubmit = async e => {
   const d = Object.fromEntries(new FormData(form));const role=registrationRole;
   try {
     if (!isNew) {
-      const loginResult = await api('/auth/login', { method: 'POST', body: new URLSearchParams(d) });
-      tok = loginResult.access_token;
+      if(restoringSession)throw new Error('Checking your sign-in. Please wait.');
+      restoreWhenOnline=false;
+      if(pendingLogout&&!await finishPendingLogout())throw new Error('Reconnect to finish signing out first.');
+      const params=new URLSearchParams(d);params.set('remember_me',String(d.remember_me==='on'));
+      const loginResult = await api('/auth/login', { method: 'POST', body: params });
+      authEpoch++;tok=loginResult.access_token;restoreWhenOnline=false;
     } else {
       if(!role)throw new Error('Choose an account type.');
       const b = { full_name: d.full_name, phone: d.phone, password: d.password, preferred_language: d.preferred_language };
@@ -3874,7 +3967,7 @@ $('#af').onsubmit = async e => {
       toast('Registration request submitted');
       return;
     }
-    sessionStorage.setItem('t', tok); await boot();
+    await boot();
   } catch (x) { toast(x.message, 1); }
   finally{if(submit.isConnected)submit.disabled=false;}
 };
@@ -3970,10 +4063,15 @@ async function approveReset(id) {
 
 function out() {
   window.PortalNotifications?.stop();
-  tok = null; me = null; sessionStorage.removeItem('t');
+  authEpoch++; tok = null; me = null; restoreWhenOnline=false;
+  try { sessionStorage.removeItem('t'); } catch (_) {}
   resetMenu();
   $('#app').hidden = true;
   $('#app').inert = false;
+  $('#main').replaceChildren();
+  $('#who').replaceChildren();
+  $('#sahajjo-panel-body').replaceChildren();
+  closeV();
   $('#mobile-shortcuts').replaceChildren();
   $('#sahajjo-widget').hidden = true;
   $('#sahajjo-panel').hidden = true;
@@ -3987,11 +4085,19 @@ function trackPortalActivity(event, page) {
   // Never include profile, medical, search or record data in these events.
   fetch(API+'/activity/event',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(page?{event,page}:{event}),keepalive:true}).catch(()=>{});
 }
-$('#out').onclick = () => {trackPortalActivity('logout');out();};
+$('#out').onclick = async () => {
+  const previous=tok;markPendingLogout(true);out();
+  if(!await finishPendingLogout(previous))toast('Signed out here. Reconnect to finish signing out.',1);
+};
 
 /* ---------- shell ---------- */
 async function boot() {
-  try { me = await api('/auth/me'); } catch (e) { return out(); }
+  try { me = await api('/auth/me'); }
+  catch(e){
+    if(e.status===401){if(tok)out();}
+    else{restoreWhenOnline=true;toast(e.message,1);}
+    return;
+  }
   $('#auth').hidden = true; $('#app').hidden = false;
   resetMenu();
   const initials = String(me.full_name || 'U').trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
@@ -4168,7 +4274,7 @@ let activeSpeech=null;
 let activeAudio=null;
 function setVoiceButtons(speaking){['rx-speak'].forEach(id=>{const b=document.getElementById(id);if(b){b.innerHTML="<svg class=\"listen-speaker-icon\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 17h10L31 7v34L15 31H5z\" fill=\"currentColor\"/><path d=\"M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>"+'<span>'+(speaking?'Reading aloud · Stop':'Listen')+'</span>';b.setAttribute('aria-pressed',speaking?'true':'false');b.setAttribute('aria-label',speaking?'Stop reading aloud':'Read aloud');b.title=speaking?'Stop reading aloud':'Read aloud';b.classList.toggle('is-speaking',speaking);}});}
 function stopVoiceOutput(){if('speechSynthesis' in window)window.speechSynthesis.cancel();if(activeAudio){activeAudio.pause();activeAudio.src='';activeAudio=null;}activeSpeech=null;setVoiceButtons(false);}
-async function speakReminder(text,button=null){stopVoiceOutput();const spoken=String(text||'').replace(/\*\*(.*?)\*\*/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/^\s*(?:[•●▪◦*-]|\d+[.)])\s*/gm,'').replace(/#+\s*/g,'').replace(/\s*\n+\s*/g,'. ').replace(/\s+/g,' ').trim();if(!spoken)return;const locale=voiceLocale();const languageCode=locale.split('-')[0].toLowerCase();const resetButton=()=>{if(button){button.classList.remove('is-speaking');button.innerHTML='<svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>';button.setAttribute('aria-label','Read this reply aloud');button.title='Read this reply aloud';}};if(button){button.classList.add('is-speaking');button.innerHTML='<span class="listen-stop-mark">■</span>';button.setAttribute('aria-label','Stop speaking');button.title='Stop speaking';}try{const headers={'Content-Type':'application/json'};if(tok)headers.Authorization='Bearer '+tok;const response=await fetch(API+'/ai/speech',{method:'POST',headers,body:JSON.stringify({text:spoken,language:languageCode})});if(response.ok){const audioBlob=await response.blob();const audioUrl=URL.createObjectURL(audioBlob);const audio=new Audio(audioUrl);activeAudio=audio;audio.onended=()=>{URL.revokeObjectURL(audioUrl);if(activeAudio===audio)activeAudio=null;setVoiceButtons(false);resetButton();};audio.onerror=()=>{URL.revokeObjectURL(audioUrl);if(activeAudio===audio)activeAudio=null;setVoiceButtons(false);resetButton();toast('Could not play Indic-Speak audio. Using your device voice.',1);};await audio.play();setVoiceButtons(true);return;}}catch(e){/* Local model is optional; use the device voice below. */}if(!('speechSynthesis'in window)){setVoiceButtons(false);resetButton();toast('Text-to-speech is not supported in this browser',1);return;}const synth=window.speechSynthesis;let voices=synth.getVoices();if(!voices.length){voices=await new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;synth.removeEventListener('voiceschanged',onChanged);resolve(synth.getVoices());};const onChanged=()=>finish();synth.addEventListener('voiceschanged',onChanged);setTimeout(finish,1800);});}const voice=voices.find(v=>String(v.lang||'').toLowerCase()===locale.toLowerCase())||voices.find(v=>String(v.lang||'').toLowerCase().startsWith(languageCode+'-'))||voices.find(v=>String(v.lang||'').toLowerCase()===languageCode);if(!voice){setVoiceButtons(false);resetButton();toast('No '+languageCode.toUpperCase()+' voice is available on this device.',1);return;}const u=new SpeechSynthesisUtterance(spoken);activeSpeech=u;u.voice=voice;u.lang=voice.lang||locale;u.rate=0.78;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;setVoiceButtons(false);resetButton();};u.onerror=()=>{if(activeSpeech===u)activeSpeech=null;setVoiceButtons(false);resetButton();};synth.speak(u);setVoiceButtons(true);}
+async function speakReminder(text,button=null){stopVoiceOutput();const spoken=String(text||'').replace(/\*\*(.*?)\*\*/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/^\s*(?:[•●▪◦*-]|\d+[.)])\s*/gm,'').replace(/#+\s*/g,'').replace(/\s*\n+\s*/g,'. ').replace(/\s+/g,' ').trim();if(!spoken)return;const locale=voiceLocale();const languageCode=locale.split('-')[0].toLowerCase();const resetButton=()=>{if(button){button.classList.remove('is-speaking');button.innerHTML='<svg class="listen-speaker-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 17h10L31 7v34L15 31H5z" fill="currentColor"/><path d="M36 16c4 4 4 12 0 16M41 10c8 8 8 20 0 28" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>';button.setAttribute('aria-label','Read this reply aloud');button.title='Read this reply aloud';}};if(button){button.classList.add('is-speaking');button.innerHTML='<span class="listen-stop-mark">■</span>';button.setAttribute('aria-label','Stop speaking');button.title='Stop speaking';}try{const headers={'Content-Type':'application/json'};if(tok)headers.Authorization='Bearer '+tok;const response=await authenticatedFetch('/ai/speech',{method:'POST',headers,body:JSON.stringify({text:spoken,language:languageCode})});if(response.ok){const audioBlob=await response.blob();const audioUrl=URL.createObjectURL(audioBlob);const audio=new Audio(audioUrl);activeAudio=audio;audio.onended=()=>{URL.revokeObjectURL(audioUrl);if(activeAudio===audio)activeAudio=null;setVoiceButtons(false);resetButton();};audio.onerror=()=>{URL.revokeObjectURL(audioUrl);if(activeAudio===audio)activeAudio=null;setVoiceButtons(false);resetButton();toast('Could not play Indic-Speak audio. Using your device voice.',1);};await audio.play();setVoiceButtons(true);return;}}catch(e){/* Local model is optional; use the device voice below. */}if(!('speechSynthesis'in window)){setVoiceButtons(false);resetButton();toast('Text-to-speech is not supported in this browser',1);return;}const synth=window.speechSynthesis;let voices=synth.getVoices();if(!voices.length){voices=await new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;synth.removeEventListener('voiceschanged',onChanged);resolve(synth.getVoices());};const onChanged=()=>finish();synth.addEventListener('voiceschanged',onChanged);setTimeout(finish,1800);});}const voice=voices.find(v=>String(v.lang||'').toLowerCase()===locale.toLowerCase())||voices.find(v=>String(v.lang||'').toLowerCase().startsWith(languageCode+'-'))||voices.find(v=>String(v.lang||'').toLowerCase()===languageCode);if(!voice){setVoiceButtons(false);resetButton();toast('No '+languageCode.toUpperCase()+' voice is available on this device.',1);return;}const u=new SpeechSynthesisUtterance(spoken);activeSpeech=u;u.voice=voice;u.lang=voice.lang||locale;u.rate=0.78;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;setVoiceButtons(false);resetButton();};u.onerror=()=>{if(activeSpeech===u)activeSpeech=null;setVoiceButtons(false);resetButton();};synth.speak(u);setVoiceButtons(true);}
 function answerMedicationQuestion(question,reminders){
   const q=question.toLocaleLowerCase();
   const named=reminders.filter(r=>q.includes(String(r.medicine_name||'').toLocaleLowerCase()));
@@ -4266,7 +4372,7 @@ let vurl = null;
 async function viewDoc(id) {
   try {
     const meta = await api('/documents/' + id);
-    const r = await fetch(API + '/documents/' + id + '/download', { headers: { Authorization: 'Bearer ' + tok } });
+    const r = await authenticatedFetch('/documents/' + id + '/download');
     if (!r.ok) throw new Error('Could not load the file');
     closeV(); $('#vdl').hidden = false; vurl = URL.createObjectURL(await r.blob());
     $('#vname').textContent = meta.original_filename;
@@ -4397,7 +4503,7 @@ async function del(k, id) {
 }
 async function dl(id) {
   const d = window.D.find(x => x.id === id);
-  const r = await fetch(API + '/documents/' + id + '/download', { headers: { Authorization: 'Bearer ' + tok } });
+  const r = await authenticatedFetch('/documents/' + id + '/download');
   if (!r.ok) return toast('Download failed', 1);
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = d.original_filename; a.click();
 }
@@ -4827,7 +4933,7 @@ const V = {
       const source=$('#rx-source');source.innerHTML='<div class="rx-source-placeholder">Loading original file…</div>';
       $('#rx-source-text').innerHTML='<p class="note">Doctor: '+esc(selected.doctor_name||'Not recorded')+' · Date: '+esc(selected.prescribed_date||'Not recorded')+' · Diagnosis: '+esc(selected.diagnosis||'Not recorded')+'</p><ul>'+selected.items.map(i=>'<li>'+esc(i.medicine_name)+' '+esc(i.dosage||'')+' · '+esc(i.frequency||'')+' '+(i.duration_days?'· '+i.duration_days+' days':'')+' '+esc(i.timing||'')+'</li>').join('')+'</ul>';
       if(selected.document_id){const btn=document.createElement('button');btn.type='button';btn.textContent='Read original text (OCR)';const docId=selected.document_id;btn.onclick=()=>RecordCenter.readSaved(docId,api,esc,showHtml,toast,()=>btn.isConnected&&view==='prescriptions');$('#rx-source-text').append(btn);}
-      if(selected.document_id){try{const response=await fetch(API+'/documents/'+selected.document_id+'/download',{headers:{Authorization:'Bearer '+tok}});if(!response.ok)throw new Error('File not available');const blob=await response.blob();if(!source.isConnected||selected?.id!==requestId)return;const meta=await api('/documents/'+selected.document_id);if(!source.isConnected||selected?.id!==requestId)return;objectUrl=URL.createObjectURL(blob);source.innerHTML=meta.content_type.startsWith('image/')?'<img src="'+objectUrl+'" alt="Original prescription">':'<iframe src="'+objectUrl+'" title="Original prescription"></iframe>';}catch(e){source.innerHTML='<div class="rx-source-placeholder">The original file could not be displayed. You can still read the saved prescription details on the right.</div>';}}else{source.innerHTML='<div class="rx-source-placeholder"><strong>No original file attached</strong>This prescription was entered manually. Its saved medicine details are shown below.</div>';}
+      if(selected.document_id){try{const response=await authenticatedFetch('/documents/'+selected.document_id+'/download');if(!response.ok)throw new Error('File not available');const blob=await response.blob();if(!source.isConnected||selected?.id!==requestId)return;const meta=await api('/documents/'+selected.document_id);if(!source.isConnected||selected?.id!==requestId)return;objectUrl=URL.createObjectURL(blob);source.innerHTML=meta.content_type.startsWith('image/')?'<img src="'+objectUrl+'" alt="Original prescription">':'<iframe src="'+objectUrl+'" title="Original prescription"></iframe>';}catch(e){source.innerHTML='<div class="rx-source-placeholder">The original file could not be displayed. You can still read the saved prescription details on the right.</div>';}}else{source.innerHTML='<div class="rx-source-placeholder"><strong>No original file attached</strong>This prescription was entered manually. Its saved medicine details are shown below.</div>';}
       if(source.isConnected&&selected?.id===requestId)await loadExplanation();
     };
     const loadExplanation=async()=>{
@@ -4974,7 +5080,7 @@ const V = {
       const resume=()=>{if(turn!==session||!conversationActive)return;busy=false;title.textContent='Your turn';status.textContent='Go ahead — I’m listening for your next question.';startListening();};
       try{
         const headers={'Content-Type':'application/json'};if(tok)headers.Authorization='Bearer '+tok;
-        const response=await fetch(API+'/ai/speech',{method:'POST',headers,body:JSON.stringify({text:spoken,language:voiceLocale().split('-')[0].toLowerCase()})});
+        const response=await authenticatedFetch('/ai/speech',{method:'POST',headers,body:JSON.stringify({text:spoken,language:voiceLocale().split('-')[0].toLowerCase()})});
         if(response.ok){
           const blob=await response.blob(),url=URL.createObjectURL(blob),audio=new Audio(url);
           activeAudio=audio;
@@ -5579,7 +5685,7 @@ async function delC(id) { if (!confirm('Delete this content?')) return; try { aw
 // Render sign-in immediately. A slow language endpoint must never block authentication UI.
 langs = [{ code: 'en', name: 'English' }];
 authForm('login');
-if (tok) boot();
+restoreSession();
 
 // Load the full language list independently, with a short timeout. If the request
 // fails, sign-in remains usable and registration falls back to English.
