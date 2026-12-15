@@ -224,6 +224,7 @@ def test_doctor_own_profile_permissions_and_schedule_without_patient_access(clie
     assert client.get(permissions_url, headers=patient).json()["permissions"] != ["manage_appointments"]
     assert client.put(permissions_url, headers=doctor, json={"permissions": ["manage_users"]}).status_code == 405
     directory = f"{API}/appointments/doctors"
+    assert client.post(directory, headers=doctor, json={"name": "External doctor", "facility_name": "Test clinic", "specialty": "General medicine"}).status_code == 403
     mine = directory + "?mine=true"
     assert client.get(mine, headers=patient).status_code == 403
     assert client.get(mine, headers=doctor).json()["items"] == []

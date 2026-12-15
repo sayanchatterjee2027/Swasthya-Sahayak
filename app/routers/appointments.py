@@ -150,7 +150,14 @@ def _doctor_owner(doctor):
     return doctor.worker_link.worker_id if doctor.worker_link else doctor.created_by_id
 
 
+def _doctor_account(user):
+    return bool(user.role == Role.healthcare_worker.value and user.worker_profile
+                and user.worker_profile.worker_type == WorkerType.doctor.value)
+
+
 def _can_edit_doctor(db: Session, user: User, doctor: Optional[AppointmentDoctor] = None):
+    if doctor is not None and _doctor_account(user) and _linked_worker(doctor) != user:
+        return False
     return (user.role in (Role.admin.value, Role.healthcare_worker.value)
             and user_has_permission(db, user, "manage_appointments")
             and (doctor is None or user.role == Role.admin.value or _doctor_owner(doctor) == user.id))
@@ -205,6 +212,8 @@ def list_doctors(mine: bool = False, db: Session = Depends(get_db), user: User =
     items = []
     for doctor in query.all():
         can_manage = manager and (user.role == Role.admin.value or _doctor_owner(doctor) == user.id)
+        if _doctor_account(user):
+            can_manage = manager and _linked_worker(doctor) == user
         if not _doctor_active(doctor) and not can_manage and not mine:
             continue
         items.append(_doctor_payload(doctor, can_manage, *availability.get(doctor.id, (0, None))))
@@ -214,7 +223,7 @@ def list_doctors(mine: bool = False, db: Session = Depends(get_db), user: User =
 @router.post("/doctors", status_code=201)
 def create_doctor(payload: AppointmentDoctorInput, db: Session = Depends(get_db),
                   user: User = Depends(require_roles(Role.admin, Role.healthcare_worker))):
-    if not _can_edit_doctor(db, user):
+    if _doctor_account(user) or not _can_edit_doctor(db, user):
         raise HTTPException(403, "You do not have permission to manage doctors")
     _sync_worker_doctors(db)
     _reject_linked_duplicate(db, payload)

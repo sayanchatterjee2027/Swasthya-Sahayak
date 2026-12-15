@@ -3452,7 +3452,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 <div id="toast" role="status"></div>
 
 <script src="/app/nearby-labs.js"></script>
-<script src="/app/appointment-directory.js?v=2"></script>
+<script src="/app/appointment-directory.js?v=3"></script>
 <script src="/app/record-center.js"></script>
 <script src="/app/portal-notifications.js?v=3"></script>
 <script src="/app/admin-dashboard.js?v=3"></script>
@@ -4676,13 +4676,15 @@ async function fetchAppointments(){
   for(let skip=0;;skip+=200){const page=await api('/appointments?limit=200&skip='+skip);items.push(...page.items);canManage=page.can_manage;if(page.items.length<200)return {items,canManage};}
 }
 async function renderAppointments(){
+  const ownOnly = me.role === 'healthcare_worker' && me.worker_profile?.worker_type === 'doctor';
+  const scheduleTitle = ownOnly ? 'My consultation schedule' : 'Doctor directory & appointment timing';
   const patient=me.role==='patient', main=$('#main');
   let data;
   try{data=await fetchAppointments();}catch(error){
     if(patient||error.status!==403)throw error;
     if(view!=='appointments')return;
-    main.innerHTML='<section class="appt-page"><header><h2>Appointment requests</h2><p class="note">You do not have permission to view assigned patient appointments. You can still manage doctor availability if the administrator has granted Manage appointments.</p></header><section class="appt-panel"><h3>Doctor directory & appointment timing</h3><div id="doctor-directory"></div></section></section>';
-    await DoctorDirectory.render($('#doctor-directory'),{api,esc,toast,staff:true,ownOnly:me.worker_profile?.worker_type==='doctor',complete:async message=>{toast(message);await render();}});
+    main.innerHTML='<section class="appt-page"><header><h2>Appointment requests</h2><p class="note">You do not have permission to view assigned patient appointments. You can still manage doctor availability if the administrator has granted Manage appointments.</p></header><section class="appt-panel"><h3>'+scheduleTitle+'</h3><div id="doctor-directory"></div></section></section>';
+    await DoctorDirectory.render($('#doctor-directory'),{api,esc,toast,staff:true,ownOnly,complete:async message=>{toast(message);await render();}});
     return;
   }
   const {items,canManage}=data;
@@ -4690,7 +4692,7 @@ async function renderAppointments(){
   const upcoming=items.filter(a=>apptOpen(a)&&apptFuture(a));
   const confirmed=upcoming.find(a=>a.status==='confirmed');
   const next=confirmed||upcoming.find(a=>a.status==='requested');
-  const booking=patient?'<section class="appt-panel" id="appt-book"><h3>Find a doctor & book appointment</h3><p class="note">Choose a listed doctor and one of their published appointment times. Times use your device time zone.</p><div id="doctor-directory"></div></section>':'<details class="appt-panel appt-book" id="appt-book"><summary>Doctor directory & appointment timing</summary><p class="note">Manage your authorized doctor profiles and publish confirmed availability.</p><div id="doctor-directory"></div></details>';
+  const booking=patient?'<section class="appt-panel" id="appt-book"><h3>Find a doctor & book appointment</h3><p class="note">Choose a listed doctor and one of their published appointment times. Times use your device time zone.</p><div id="doctor-directory"></div></section>':'<details class="appt-panel appt-book" id="appt-book"><summary>'+scheduleTitle+'</summary><p class="note">'+(ownOnly?'View your profile and publish your available consultation times.':'Manage your authorized doctor profiles and publish confirmed availability.')+'</p><div id="doctor-directory"></div></details>';
   const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Choose a doctor and available time to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
   main.innerHTML=`<section class="appt-page"><header><h2>${patient?'Appointments':'Appointment requests'}</h2><p class="note">${patient?'Manage your upcoming doctor visits and appointment history.':'Review appointments for patients within your authorized care list.'}</p></header>${summary}<div class="appt-metrics"><div><b>${upcoming.length}</b><span>Upcoming</span></div><div><b>${items.filter(a=>a.status==='requested').length}</b><span>Pending approval</span></div><div><b>${items.filter(a=>a.status==='completed').length}</b><span>Completed</span></div></div>${booking}<section class="appt-panel"><div class="appt-filter"><div class="appt-tabs" aria-label="Appointment filters"><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="pending">Pending</button><button type="button" data-filter="history">History</button><button type="button" data-filter="all">All</button></div><input id="appt-search" type="search" placeholder="Search doctor, clinic${patient?'':' or patient'}" aria-label="Search appointments"></div><div id="appt-list" class="appt-list"></div></section></section>`;
   let filter=patient?'upcoming':'pending';
@@ -4713,8 +4715,9 @@ async function renderAppointments(){
   const complete=async(message)=>{toast(message);if(view==='appointments')await render();};
   if(patient)$('#appt-new').onclick=()=>{const section=$('#appt-book');section.scrollIntoView({behavior:'smooth',block:'start'});section.querySelector('input')?.focus();};
   const directory=$('#doctor-directory');
-  const loadDirectory=()=>DoctorDirectory.render(directory,{api,esc,toast,staff:!patient,complete});
+  const loadDirectory=()=>DoctorDirectory.render(directory,{api,esc,toast,staff:!patient,ownOnly,complete});
   if(patient)loadDirectory();
+  else if(ownOnly){$('#appt-book').open=true;loadDirectory();}
   else $('#appt-book').ontoggle=()=>{if($('#appt-book')?.open&&!directory.dataset.loaded){directory.dataset.loaded='true';loadDirectory();}};
   list.onclick=async e=>{
     const button=e.target.closest('button[data-action]');if(!button||button.disabled)return;

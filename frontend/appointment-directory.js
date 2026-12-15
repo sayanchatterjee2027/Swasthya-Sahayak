@@ -77,16 +77,16 @@ const DoctorDirectory = (() => {
     try{directory=await api(root+(ownOnly?'?mine=true':''));}catch(error){if(live(host))host.innerHTML='<p class="err">'+esc(error.message)+'</p>';return;}
     if(!live(host))return;
     const doctors=Array.isArray(directory.items)?directory.items:[],manager=staff&&directory.can_manage&&(!ownOnly||doctors.some(d=>d.can_manage));
-    host.innerHTML=(manager&&!ownOnly?manageForm():'')+'<div class="doctor-search"><label '+(ownOnly?'hidden':'')+'>Find a doctor<input type="search" id="doctor-search" placeholder="Search name, specialty or clinic"></label><button type="button" id="doctor-refresh">Refresh availability</button></div><div class="doctor-grid" id="doctor-grid"></div>'+(manager&&ownOnly?manageForm(true):'')+'<div id="doctor-schedule" aria-live="polite"></div>';
+    host.innerHTML=(manager&&!ownOnly?manageForm():'')+'<div class="doctor-search">'+(ownOnly?'':'<label>Find a doctor<input type="search" id="doctor-search" placeholder="Search name, specialty or clinic"></label>')+'<button type="button" id="doctor-refresh">Refresh availability</button></div><div class="doctor-grid" id="doctor-grid"></div>'+(manager&&ownOnly?manageForm(true):'')+'<div id="doctor-schedule" aria-live="polite"></div>';
     const el=s=>host.querySelector(s),grid=el('#doctor-grid'),schedule=el('#doctor-schedule');
     let generation=0;
     function draw(){
-      const q=el('#doctor-search').value.trim().toLowerCase();
+      const q=el('#doctor-search')?.value.trim().toLowerCase() || '';
       const matches=doctors.filter(d=>[d.name,d.specialty,d.facility_name,d.address,d.qualification,d.service_area].some(v=>String(v||'').toLowerCase().includes(q)));
       grid.innerHTML=matches.map(d=>card(d,staff,esc)).join('')||'<p class="empty">'+(doctors.length?'No matching doctors. Try another search.':ownOnly?'Your verified doctor profile is not linked yet. Ask the administrator to verify your doctor record, then refresh.':staff?'No doctors listed yet. Verify an active worker with type Doctor in Healthcare Worker Records or add an external provider.':'No doctors are listed yet. Please check again after the care team verifies or adds a doctor.')+'</p>';
     }
     draw();
-    el('#doctor-search').oninput=draw;
+    if (!ownOnly) el('#doctor-search').oninput=draw;
     el('#doctor-refresh').onclick=()=>render(host,{api,esc,toast,staff,complete,ownOnly});
     if(manager){
       const form=el('#doctor-profile-form'),editor=form.closest('details'),note=el('#doctor-editor-note');
