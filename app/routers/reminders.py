@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..notifications import notify_patient_team, notify_user, purge_expired
 from ..config import settings
+from ..system_monitoring import record_service_check
 from ..database import get_db
 from ..deps import get_accessible_patient, get_current_user, resolve_patient_id, user_has_permission
 from ..models import MedicationReminder, MedicationReminderLog, PatientProfile, PushSubscription, User
@@ -200,15 +201,21 @@ def scheduled_reminder_dispatch(authorization: Optional[str] = Header(None),
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not supplied or not hmac.compare_digest(supplied, secret):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid scheduler authorization")
-    patient_ids = [row[0] for row in db.query(MedicationReminder.patient_id)
-                   .filter(MedicationReminder.is_active.is_(True)).distinct().all()]
-    now_utc = datetime.now(timezone.utc)
-    results = []
-    for patient_id in patient_ids:
-        results.extend(_dispatch_due_for_patient(db, patient_id, now_utc))
-    purge_expired(db)
-    db.commit()
-    return {"patients_checked": len(patient_ids), "notifications": len(results), "results": results}
+    try:
+        patient_ids = [row[0] for row in db.query(MedicationReminder.patient_id)
+                       .filter(MedicationReminder.is_active.is_(True)).distinct().all()]
+        now_utc = datetime.now(timezone.utc)
+        results = []
+        for patient_id in patient_ids:
+            results.extend(_dispatch_due_for_patient(db, patient_id, now_utc))
+        purge_expired(db)
+        db.commit()
+        record_service_check("scheduler_external", "healthy", "Reminder dispatch completed.")
+        return {"patients_checked": len(patient_ids), "notifications": len(results), "results": results}
+    except Exception:
+        db.rollback()
+        record_service_check("scheduler_external", "unavailable", "Reminder dispatch failed.")
+        raise
 
 
 def _out(row: MedicationReminder) -> dict:

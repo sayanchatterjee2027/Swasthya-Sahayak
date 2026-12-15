@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from .database import SessionLocal
+from .system_monitoring import record_service_check
 from .models import MedicationReminder
 from .notifications import purge_expired
 from .routers.reminders import _dispatch_due_for_patient
@@ -22,7 +23,12 @@ def dispatch_due_reminders() -> dict:
         sent = 0
         for patient_id in patient_ids:
             sent += len(_dispatch_due_for_patient(db, patient_id, now))
+        record_service_check("scheduler_local", "healthy", "Reminder dispatch completed.")
         return {"patients_checked": len(patient_ids), "notifications": sent}
+    except Exception:
+        db.rollback()
+        record_service_check("scheduler_local", "unavailable", "Reminder dispatch failed.")
+        raise
     finally:
         db.close()
 

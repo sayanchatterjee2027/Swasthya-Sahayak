@@ -100,3 +100,11 @@ test('brand icon has a contrasting teal square, white cross and shadow on deskto
   assert.match(dark,/box-shadow:/);
   assert.match(fs.readFileSync('frontend/mobile.css','utf8'),/#auth \.hero \.brand \.logo\{box-shadow:/);
 });
+
+test('registration grid aligns wrapped field labels and equal-height input boxes',()=>{
+  assert.match(html,/const field = .*?<label><span class="field-caption">/);
+  assert.match(html,/#auth #af \.g2>label\{display:grid;grid-template-rows:1fr auto;gap:5px;min-width:0;align-self:stretch\}/);
+  assert.match(html,/#auth #af \.g2>label>\.fl\{margin-top:0;min-width:0\}/);
+  assert.match(html,/#auth #af \.g2>label>\.fl :is\(input,select\)\{height:max\(44px,calc\(1.6em \+ 22px\)\)/);
+  assert.match(html,/#auth \.panel \.g2\{display:grid;grid-template-columns:minmax\(0,1fr\)\}/);
+});

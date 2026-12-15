@@ -8,7 +8,7 @@ Patients in rural areas often cannot understand prescriptions, discharge summari
 | 1 (Weeks 1-2) | Patient and healthcare information management system | Done |
 | 2 (Weeks 3-4) | Medical language translation and simplification engine (with OCR, NLP, symptom guide, knowledge base) | Done, see the limits below |
 | 3 (Weeks 5-6) | Voice guidance, medication reminders, emergency information | In progress — reminder records, idempotent dose logs, always-on scheduler, Web Push support, caregiver SMS integration, emergency card, voice health-guide access and personalized follow-up prompts added; deployment credentials and end-to-end delivery validation remain |
-| 4 (Weeks 7-8) | Mobile apps, testing, deployment | Planned |
+| 4 (Weeks 7-8) | Mobile apps, testing, deployment | In progress — mobile PWA, admin analytics and system monitoring implemented; cloud deployment validation pending |
 
 ## Technology
 Python 3.12+, FastAPI, SQLAlchemy 2, PostgreSQL (SQLite for local demos and tests), JWT authentication with bcrypt, Pydantic, pytest, Docker. The web app is a single HTML page served by the backend. AI features use the OpenAI API when a key is configured and an offline demo mode otherwise.
@@ -202,8 +202,8 @@ The first implementation slice is available on the `development` branch. See `do
 - Apply `migrations/20261210_add_push_and_reminder_idempotency.sql` to existing PostgreSQL databases before relying on the new push-subscription table and unique dose-occurrence index.
 - Validate delivery on HTTPS browsers/devices and test supported voice locales before production use.
 
-## Next: Milestone 4
-Complete the patient and healthcare-worker mobile experiences, administrative analytics and monitoring, full system testing, project documentation, Docker/cloud deployment validation, and final demonstration.
+## Milestone 4: Mobile apps, testing and deployment
+Responsive patient and healthcare-worker PWA experiences, administrative analytics and operational monitoring are implemented. Complete production notification checks, Docker/cloud deployment validation, project documentation and final demonstration.
 
 
 ### Doctor directory and appointment booking
@@ -229,3 +229,11 @@ corresponding session(s). The session table is created at startup by the
 existing SQLAlchemy schema initialization. Existing users sign in once after
 this upgrade. Deployment requires HTTPS for persistent cookies; HTTP
 localhost is supported for development.
+
+### Admin System Monitoring (Milestone 4)
+
+Open **System Monitoring** from the admin sidebar. The page shows aggregate API request volume, mean and maximum processing latency, 4xx client errors, 5xx server errors and error rate (1 hour, 24 hours or 7 days). It also checks database connectivity and reports current server-instance uptime, the last AI model access check, the reminder scheduler heartbeat, and the configured Web Push/SMS services. It refreshes every 30 seconds while visible; AI checks are manually triggered and use a model lookup, not a generation request.
+
+`GET /api/v1/admin/system-monitoring?hours=24` and `POST /api/v1/admin/system-monitoring/check-ai` require admin authentication. Public `/health` returns HTTP 503 if a database connection probe fails, without exposing connection details. Metrics are minute-level anonymous database aggregates (seven-day retention, hourly opportunistic cleanup), not a full external uptime monitor. Request processing is measured to response headers; errors outside the application, unavailable metric storage and unrecorded traffic are not captured. Uptime is per answering instance; metrics combined across instances sharing the database are not isolated by deployment. Scheduler checks are stale after five minutes; a successful dispatch does not prove device delivery. Web Push and SMS badges report configuration only. An AI model lookup verifies access, not remaining generation quota. Provider keys, prompts, URLs and patient identifiers are never stored in these monitoring tables.
+
+New tables are created by SQLAlchemy on startup. If the deployed database user has no DDL rights, apply `migrations/20261215_add_system_monitoring.sql`. No secrets or deployment settings are changed by this feature.

@@ -4,16 +4,18 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .activity import activity_middleware
+from .system_monitoring import database_health, monitoring_middleware
 from .config import settings
 from .constants import Role
 from .database import Base, SessionLocal, engine
 from .models import ChatConversation, ChatMessage, PatientProfile, User  # noqa: F401  (imports register all models)
 from .routers import (
     activity,
+    system_monitoring,
     appointments,
     notifications,
     auth,
@@ -100,9 +102,11 @@ app.add_middleware(
 )
 
 app.middleware("http")(activity_middleware)
+app.middleware("http")(monitoring_middleware)
 
 for r in (
     activity.router,
+    system_monitoring.router,
     auth.router,
     appointments.router,
     notifications.router,
@@ -130,4 +134,9 @@ def home():
 
 @app.get("/health", tags=["System"])
 def health():
-    return {"status": "ok", "database_configured": DATABASE_CONFIGURED}
+    reachable = database_health()["status"] == "healthy"
+    return JSONResponse({"status": "ok" if reachable else "degraded",
+                         "database_configured": DATABASE_CONFIGURED,
+                         "database_reachable": reachable},
+                        status_code=200 if reachable else 503,
+                        headers={"Cache-Control": "no-store"})

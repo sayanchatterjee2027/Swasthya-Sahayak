@@ -1,0 +1,39 @@
+#app #main[data-view=systemMonitoring]{max-width:none}
+.sm-page{display:grid;gap:14px;max-width:1500px;margin:0 auto;min-width:0;color:var(--ink)}
+.sm-page h2,.sm-page h3,.sm-page p{margin:0}
+.sm-heading,.sm-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sm-heading h2{font-size:clamp(1.4rem,2.5vw,1.9rem);letter-spacing:-.025em}
+.sm-heading p,.sm-panel header small,.sm-metric small,.sm-service small,.sm-chart-labels{color:var(--mute);font-size:.76rem}
+.sm-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#main .sm-controls label{margin:0;font-size:.75rem}
+#main .sm-controls select,#main .sm-controls button{margin:0;min-height:38px;padding:7px 11px;font-size:.82rem}
+#sm-body{display:grid;gap:14px;min-width:0}
+.sm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sm-page .sm-metric,.sm-panel,.sm-scope{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:15px;min-width:0;box-shadow:0 2px 8px rgba(20,60,65,.04)}
+.sm-page .sm-metric{margin:0;display:grid;gap:5px}
+.sm-metric span{font-weight:600;font-size:.82rem;color:var(--mute)}
+.sm-metric strong{font-size:clamp(1.3rem,2.6vw,1.9rem);line-height:1.15;font-variant-numeric:tabular-nums}
+.sm-panel>header{margin-bottom:12px}
+.sm-panel h3{font-size:1rem}
+.sm-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sm-page .sm-service{display:grid;gap:8px;margin:0;padding:13px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);box-shadow:none;overflow-wrap:anywhere}
+.sm-service-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sm-service h3{font-size:.91rem}
+.sm-service p{font-size:.82rem;line-height:1.4}
+.sm-badge{font-size:.7rem;font-weight:700;border-radius:30px;padding:3px 9px;white-space:nowrap;line-height:1.4}
+.sm-ok{color:#067647;background:#dcfce7}.sm-bad{color:#b42318;background:#fee4e2}.sm-warn{color:#92400e;background:#fef3c7}.sm-info{color:#1e40af;background:#dbeafe}
+[data-theme=dark] .sm-ok{color:#a7f3d0;background:#143e34}[data-theme=dark] .sm-bad{color:#fecaca;background:#602b30}[data-theme=dark] .sm-warn{color:#fde68a;background:#4a3718}[data-theme=dark] .sm-info{color:#bfdbfe;background:#223d67}
+.sm-chart{height:155px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+.sm-chart-col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.sm-chart-col>span{font-size:.65rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.sm-chart-rail{flex:1;display:flex;align-items:end;justify-content:center;width:100%;background:var(--bg);border-radius:6px;overflow:hidden}
+.sm-chart-bar{width:78%;background:#0d9488;border-radius:4px 4px 0 0;display:flex;align-items:end;overflow:hidden}
+.sm-chart-bar i{background:#dc5353;display:block;width:100%}
+.sm-chart-labels{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+.sm-legend,.sm-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.sm-legend span{display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--mute)}
+.sm-legend i{display:block;width:10px;height:10px;border-radius:3px;background:#0d9488}.sm-legend span:nth-child(2) i{background:#dc5353}
+.sm-scope summary{cursor:pointer;font-weight:600;font-size:.83rem}.sm-scope p{color:var(--mute);font-size:.8rem;margin-top:9px!important}
+.sm-empty{color:var(--mute);padding:20px 4px;text-align:center}
+@media(max-width:900px){.sm-services{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sm-page,#sm-body{gap:10px}.sm-metrics,.sm-services{gap:7px}.sm-page .sm-metric,.sm-panel,.sm-scope{padding:10px;border-radius:11px}.sm-heading{gap:5px}.sm-controls{width:100%}.sm-controls label{flex:1}.sm-page .sm-service{padding:9px;gap:5px}.sm-service-top{gap:5px}.sm-service h3{font-size:.81rem}.sm-service p,.sm-service small{font-size:.71rem}.sm-badge{font-size:.62rem;padding:2px 6px}.sm-chart{height:110px;gap:3px}.sm-chart-col>span{font-size:.54rem}.sm-actions{gap:5px}.sm-actions button{font-size:.76rem;padding:7px 9px}.sm-chart-labels{font-size:.65rem}}

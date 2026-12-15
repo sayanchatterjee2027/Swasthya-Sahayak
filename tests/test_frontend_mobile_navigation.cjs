@@ -272,7 +272,7 @@ test('admin auth record-style cards expose request counts and pair each button w
   assert.match(css,/\.admin-auth-action-chevron\{transform:rotate\(90deg\)/);
   assert.match(css,/\.admin-auth-panel\[open\]\{\s*grid-column:1\/-1;grid-row:2/);
   assert.match(css,/\.admin-auth-panel\[open\]\{grid-row:auto;grid-column:1/);
-  assert.match(sw,/swasthya-app-shell-v45/);
+  assert.match(sw,/swasthya-app-shell-v46/);
 });
 
 test('theme label reports the current mode, while accessibility text names the switching action',()=>{

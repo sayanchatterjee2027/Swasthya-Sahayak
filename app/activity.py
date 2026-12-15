@@ -25,7 +25,7 @@ PAGE_LABELS = {
     "sahajjo": "Sahayak AI", "patients": "My patients", "patient": "Patient records",
     "users": "Users Authentication", "workerDirectory": "Worker directory",
     "workerProfiles": "Worker profiles", "workerAssignments": "Assigned patients",
-    "workerPermissions": "Permissions", "activityLogs": "Activity logs",
+    "workerPermissions": "Permissions", "activityLogs": "Activity logs", "systemMonitoring": "System monitoring",
 }
 EVENT_TYPES = ("website_view", "page_view", "login_success", "login_failed",
                "logout", "account", "operation", "access_denied")
