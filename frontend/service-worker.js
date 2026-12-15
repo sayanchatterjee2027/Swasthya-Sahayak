@@ -24,7 +24,7 @@ const APP_SHELL = [
   '/app/system-monitoring.js',
   '/app/system-monitoring.css',
   '/app/mobile.css?v=43',
-  '/app/appointment-directory.js?v=3',
+  '/app/appointment-directory.js?v=4',
   '/app/appointment-directory.css'
 ];
 

@@ -3452,7 +3452,7 @@ body:has(#app[hidden]) #sahajjo-widget{display:none!important}
 <div id="toast" role="status"></div>
 
 <script src="/app/nearby-labs.js"></script>
-<script src="/app/appointment-directory.js?v=3"></script>
+<script src="/app/appointment-directory.js?v=4"></script>
 <script src="/app/record-center.js"></script>
 <script src="/app/portal-notifications.js?v=3"></script>
 <script src="/app/admin-dashboard.js?v=3"></script>
@@ -4115,7 +4115,7 @@ async function boot() {
   const workerGroup = {group:'worker-records',label:'Healthcare Worker Records',items:workerNavigationItems()};
   const voice = ['voice','Voice assistant'];
   const N = me.role === 'patient' ? [['dashboard','Dashboard'], ['notifications','Notifications'], ['appointments','Appointments'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
-    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['notifications','Notifications'], ['patients','My patients'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
+    : me.role === 'healthcare_worker' ? [['workerOverview','Dashboard'], ['notifications','Notifications'], ['patients','My patients'], ['appointments',isDoctorAccount(me)?'My appointments':'Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']]
     : [['stats','Admin Dashboard'], ['systemMonitoring','System Monitoring'], ['users','Users Authentication'], ['notifications','Notifications'], ['appointments','Appointment requests'], ['labs','Labs & Test Centres'], recordGroup, workerGroup, voice, ['content','Health content'], ['symptoms','Symptom guide'], ['profile','My profile'], ['sahajjo','Sahayak AI']];
   const widget=document.getElementById('sahajjo-widget'),panel=document.getElementById('sahajjo-panel'),launcher=document.getElementById('sahajjo-launcher');
   // Keep the floating Sahayak AI bubble hidden for System Admin; the menu entry remains available.
@@ -4552,13 +4552,14 @@ async function staffOverview(isAdmin=false) {
   const patientCount=isAdmin?(summary?.users?.patients??patients.length):patients.length;
   const workerCount=isAdmin?(summary?.users?.healthcare_workers??workerRows.length):null;
   const activeWorkers=workerRows.filter(worker=>worker.is_active!==false).length;
-  const heading=isAdmin?'Administration overview':'Healthcare worker dashboard';
+  const doctor = isDoctorAccount(me);
+  const heading=isAdmin?'Administration overview':doctor?'Doctor dashboard':'Healthcare worker dashboard';
   const intro=isAdmin?'A clear view of patient records, care teams and service activity.':'Your allocated patient list, recorded health conditions and care workload at a glance.';
   const metrics=isAdmin
     ? metric('♙',patientCount,'Total patients',count(activePatients.length)+' active accounts','teal')+metric('✚',workerCount,'Healthcare workers',count(activeWorkers)+' active staff','blue')+metric('♥',patientsWithConditions.length,'Patients with conditions','Based on saved patient profiles','violet')+metric('▤',summary?.documents,'Medical documents','Uploaded across patient records','amber')
     : metric('♙',patientCount,'Allocated patients','Patients assigned to your care','teal')+metric('♥',patientsWithConditions.length,'With recorded conditions','Based on saved patient profiles','violet')+metric('⚕',patientsWithAllergies.length,'With recorded allergies','Check individual patient records','amber')+metric('◷',incompleteProfiles.length,'Profiles to complete','Missing key health or emergency details','blue');
   const languageRows=isAdmin&&summary?.patients_by_language?Object.entries(summary.patients_by_language).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([code,total])=>'<div class="overview-language-row"><span>'+esc((langs.find(l=>l.code===code)||{}).name||code)+'</span><b>'+count(total)+'</b></div>').join(''):'';
-  $('#main').innerHTML='<section class="staff-overview"><header class="staff-overview-head"><div><span class="overview-eyebrow">'+(isAdmin?'SYSTEM MANAGEMENT':'MY CARE WORKLOAD')+'</span><h2><span class="dash-desktop-copy">'+heading+'</span><span class="dash-mobile-copy">Dashboard</span></h2><p class="dash-desktop-copy">'+intro+'</p></div><button class="overview-refresh" id="overview-refresh" type="button"><span class="dash-desktop-copy">↻ Refresh overview</span><span class="dash-mobile-copy">↻ Refresh</span></button></header>'+
+  $('#main').innerHTML='<section class="staff-overview"><header class="staff-overview-head"><div><span class="overview-eyebrow">'+(isAdmin?'SYSTEM MANAGEMENT':'MY CARE WORKLOAD')+'</span><h2><span class="dash-desktop-copy">'+heading+'</span><span class="dash-mobile-copy">'+(doctor?'Doctor dashboard':'Dashboard')+'</span></h2><p class="dash-desktop-copy">'+intro+'</p></div><button class="overview-refresh" id="overview-refresh" type="button"><span class="dash-desktop-copy">↻ Refresh overview</span><span class="dash-mobile-copy">↻ Refresh</span></button></header>'+
     '<div class="overview-metrics">'+metrics+'</div>'+
     '<div class="overview-panels"><section class="overview-panel"><div class="overview-panel-head"><div><span class="overview-eyebrow">PATIENT HEALTH SNAPSHOT</span><h3>Recorded health conditions</h3><p><span class="dash-desktop-copy">Counts are based only on conditions entered in patient profiles.</span><span class="dash-mobile-copy">From recorded patient profiles</span></p></div><span class="overview-panel-total">'+count(patientsWithConditions.length)+' patients</span></div><div class="overview-bars">'+bars+'</div><div class="overview-panel-foot"><span class="dash-desktop-copy">This is a record summary, not a clinical risk assessment.</span><span class="dash-mobile-copy">Not a clinical risk assessment.</span></div></section>'+
     '<section class="overview-panel"><div class="overview-panel-head"><div><span class="overview-eyebrow">RECORD COMPLETENESS</span><h3>Patient profile snapshot</h3><p class="dash-desktop-copy">Availability of key health information.</p></div></div><div class="overview-completion"><div><span>Active patient accounts</span><b>'+count(activePatients.length)+' / '+count(patientCount)+'</b></div><div class="overview-completion-track"><i style="width:'+(patientCount?Math.round(activePatients.length/patientCount*100):0)+'%"></i></div><div><span>Allergy information recorded</span><b>'+count(patientsWithAllergies.length)+' / '+count(patientCount)+'</b></div><div class="overview-completion-track"><i style="width:'+(patientCount?Math.round(patientsWithAllergies.length/patientCount*100):0)+'%"></i></div><div><span>Key details missing</span><b>'+count(incompleteProfiles.length)+'</b></div></div>'+(isAdmin?'<div class="overview-language-list"><h4>Patient language distribution</h4>'+(languageRows||'<p class="overview-empty">No language data available.</p>')+'</div>':'<div class="overview-panel-foot dash-desktop-copy">Open a patient record to review or update missing information.</div>')+'</section></div>'+
@@ -4676,14 +4677,14 @@ async function fetchAppointments(){
   for(let skip=0;;skip+=200){const page=await api('/appointments?limit=200&skip='+skip);items.push(...page.items);canManage=page.can_manage;if(page.items.length<200)return {items,canManage};}
 }
 async function renderAppointments(){
-  const ownOnly = me.role === 'healthcare_worker' && me.worker_profile?.worker_type === 'doctor';
+  const ownOnly = isDoctorAccount(me);
   const scheduleTitle = ownOnly ? 'My consultation schedule' : 'Doctor directory & appointment timing';
   const patient=me.role==='patient', main=$('#main');
   let data;
   try{data=await fetchAppointments();}catch(error){
     if(patient||error.status!==403)throw error;
     if(view!=='appointments')return;
-    main.innerHTML='<section class="appt-page"><header><h2>Appointment requests</h2><p class="note">You do not have permission to view assigned patient appointments. You can still manage doctor availability if the administrator has granted Manage appointments.</p></header><section class="appt-panel"><h3>'+scheduleTitle+'</h3><div id="doctor-directory"></div></section></section>';
+    main.innerHTML='<section class="appt-page"><header><h2>'+(ownOnly?'My appointments':'Appointment requests')+'</h2><p class="note">You do not have permission to view assigned patient appointments. You can still manage doctor availability if the administrator has granted Manage appointments.</p></header><section class="appt-panel"><h3>'+scheduleTitle+'</h3><div id="doctor-directory"></div></section></section>';
     await DoctorDirectory.render($('#doctor-directory'),{api,esc,toast,staff:true,ownOnly,complete:async message=>{toast(message);await render();}});
     return;
   }
@@ -4693,8 +4694,8 @@ async function renderAppointments(){
   const confirmed=upcoming.find(a=>a.status==='confirmed');
   const next=confirmed||upcoming.find(a=>a.status==='requested');
   const booking=patient?'<section class="appt-panel" id="appt-book"><h3>Find a doctor & book appointment</h3><p class="note">Choose a listed doctor and one of their published appointment times. Times use your device time zone.</p><div id="doctor-directory"></div></section>':'<details class="appt-panel appt-book" id="appt-book"><summary>'+scheduleTitle+'</summary><p class="note">'+(ownOnly?'View your profile and publish your available consultation times.':'Manage your authorized doctor profiles and publish confirmed availability.')+'</p><div id="doctor-directory"></div></details>';
-  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Choose a doctor and available time to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>Care-team appointment requests</b><p class="note">Confirm appointments only after arranging the requested visit with the doctor or clinic. ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
-  main.innerHTML=`<section class="appt-page"><header><h2>${patient?'Appointments':'Appointment requests'}</h2><p class="note">${patient?'Manage your upcoming doctor visits and appointment history.':'Review appointments for patients within your authorized care list.'}</p></header>${summary}<div class="appt-metrics"><div><b>${upcoming.length}</b><span>Upcoming</span></div><div><b>${items.filter(a=>a.status==='requested').length}</b><span>Pending approval</span></div><div><b>${items.filter(a=>a.status==='completed').length}</b><span>Completed</span></div></div>${booking}<section class="appt-panel"><div class="appt-filter"><div class="appt-tabs" aria-label="Appointment filters"><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="pending">Pending</button><button type="button" data-filter="history">History</button><button type="button" data-filter="all">All</button></div><input id="appt-search" type="search" placeholder="Search doctor, clinic${patient?'':' or patient'}" aria-label="Search appointments"></div><div id="appt-list" class="appt-list"></div></section></section>`;
+  const summary=patient?`<section class="appt-next"><div><small>${confirmed?'NEXT CONFIRMED APPOINTMENT':next?'NEXT REQUESTED APPOINTMENT':'NEXT APPOINTMENT'}</small><h3>${next?esc(next.doctor_name):'No upcoming appointment'}</h3><p>${next?esc(next.facility_name)+' · '+esc(apptDate(next.scheduled_at)):'Choose a doctor and available time to get started.'}</p>${next?apptBadge(next):''}</div><button class="pri" id="appt-new">+ Book appointment</button></section>`:`<section class="appt-panel"><b>${ownOnly?'My appointments':'Care-team appointment requests'}</b><p class="note">${ownOnly?'Review the requested visits and your published consultation times.':'Confirm appointments only after arranging the requested visit with the doctor or clinic.'} ${canManage?'You can review requests and update their status.':'You have read-only access; an admin can grant Manage appointments permission.'}</p></section>`;
+  main.innerHTML=`<section class="appt-page"><header><h2>${patient?'Appointments':ownOnly?'My appointments':'Appointment requests'}</h2><p class="note">${patient?'Manage your upcoming doctor visits and appointment history.':'Review appointments for patients within your authorized care list.'}</p></header>${summary}<div class="appt-metrics"><div><b>${upcoming.length}</b><span>Upcoming</span></div><div><b>${items.filter(a=>a.status==='requested').length}</b><span>Pending approval</span></div><div><b>${items.filter(a=>a.status==='completed').length}</b><span>Completed</span></div></div>${booking}<section class="appt-panel"><div class="appt-filter"><div class="appt-tabs" aria-label="Appointment filters"><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="pending">Pending</button><button type="button" data-filter="history">History</button><button type="button" data-filter="all">All</button></div><input id="appt-search" type="search" placeholder="Search doctor, clinic${patient?'':' or patient'}" aria-label="Search appointments"></div><div id="appt-list" class="appt-list"></div></section></section>`;
   let filter=patient?'upcoming':'pending';
   const list=$('#appt-list');
   const draw=()=>{
@@ -4751,13 +4752,13 @@ async function renderWorkerOwnProfile(){
   const langName=code=>langs.find(l=>l.code===code)?.name||code;
   const permissionRows=MANAGED_PERMISSION_ITEMS.map(([key,label])=>`<div class="own-permission-row"><span>${esc(label)}</span><span class="worker-record-status ${grants.has(key)&&grantsKnown?'':'pending'}">${permissionState(key)}</span></div>`).join('');
   const timingHelp=!profile.is_verified?'Your doctor record needs administrator verification before patients can book your appointments.':
-    grantsKnown&&!canManage?'Ask the administrator to enable Manage appointments in Healthcare Worker Records → Permissions.':
+    grantsKnown&&!canManage?'Ask the administrator to grant your account the Manage appointments permission.':
     'Set your consultation hours, visit duration and available slots. Patients can book your published times.';
   $('#main').innerHTML=`<section class="worker-records own-worker-profile">
-    <header class="worker-record-header"><div><h2>My profile</h2><p class="note">Your professional information, access permissions and availability.</p></div><button type="button" id="own-profile-refresh">Refresh profile</button></header>
+    <header class="worker-record-header"><div><h2>${doctor?'My doctor profile':'My profile'}</h2><p class="note">Your professional information, access permissions and availability.</p></div><button type="button" id="own-profile-refresh">Refresh profile</button></header>
     <section class="worker-record-panel">
-      <div class="worker-record-header"><div><h3>${esc(account.full_name)}</h3><p class="note">${esc(role)} · Worker ID ${Number(account.id)}</p></div><div>${workerRecordBadges(account,profile.is_verified===true)}</div></div>
-      ${workerRecordFields([['Phone',account.phone],['Email',account.email],['Worker type',profile.worker_type==='doctor'?'Doctor':profile.worker_type],['Registration number',profile.registration_number],['Health centre / clinic',profile.facility_name],['Location',[profile.village,profile.district,profile.state].filter(Boolean).join(', ')],['Languages spoken',(profile.languages_spoken||[]).map(langName).join(', ')],['Preferred language',langName(account.preferred_language)]])}
+      <div class="worker-record-header"><div><h3>${esc(account.full_name)}</h3><p class="note">${esc(role)} · ${doctor?'Doctor':'Worker'} ID ${Number(account.id)}</p></div><div>${workerRecordBadges(account,profile.is_verified===true)}</div></div>
+      ${workerRecordFields([['Phone',account.phone],['Email',account.email],[doctor?'Professional role':'Worker type',doctor?'Doctor':profile.worker_type],['Registration number',profile.registration_number],['Health centre / clinic',profile.facility_name],['Location',[profile.village,profile.district,profile.state].filter(Boolean).join(', ')],['Languages spoken',(profile.languages_spoken||[]).map(langName).join(', ')],['Preferred language',langName(account.preferred_language)]])}
     </section>
     ${doctor?`<section class="worker-record-panel"><div class="worker-record-header"><div><h3>My appointment timings</h3><p class="note">${esc(timingHelp)}</p></div><span class="worker-record-status ${canManage&&grantsKnown?'':'pending'}">Manage appointments: ${permissionState('manage_appointments')}</span></div><div id="own-doctor-directory"></div></section>`:''}
     <section class="worker-record-panel"><div class="worker-record-header"><div><h3>My permissions</h3><p class="note">Assigned by the administrator · read only</p></div><span class="worker-record-status">${grantsKnown?grants.size+' granted':'Unavailable'}</span></div>
@@ -5674,8 +5675,11 @@ async function delU(id) {
   if (!confirm('Delete this user? The account and all of their records and documents will be permanently removed. This cannot be undone.')) return;
   try { await api('/admin/users/' + id, { method: 'DELETE' }); toast('User deleted'); if (pid === id) pid = null; await loadPats(); render(); } catch (x) { toast(x.message, 1); }
 }
+function isDoctorAccount(user) {
+  return user?.role === 'healthcare_worker' && (user.worker_profile?.worker_type ?? user.worker_type) === 'doctor';
+}
 function adminUserRoleLabel(u) {
-  return u.role==='healthcare_worker' && u.worker_type==='doctor' ? 'Doctor' : u.role.replace('_',' ');
+  return isDoctorAccount(u) ? 'Doctor' : u.role.replace('_',' ');
 }
 function workerVerificationControl(u) {
   if (u.role !== 'healthcare_worker') return '';
